@@ -15,7 +15,8 @@
 //   es. 37=front,7=back,36=sleeve_left,39=sleeve_right tshirt src/features/configurator/garment/pieceModels.ts
 // Con gli ultimi due argomenti scrive anche i pezzi del modello (contorno normalizzato, righe, misure in
 // mm) per l'anteprima: le fasce vengono disegnate sulle cuciture del modello (spalle, giromanica).
-// Poi: KEEP_UV=1 node optimize.mjs <out.glb> public/models/<nome>.glb ...
+// Poi: KEEP_UV=1 node optimize.mjs <out.glb> public/models/<nome>.glb ... e infine cap_points.mjs (punti di
+// attacco delle maniche, da rifare ogni volta che questo script riscrive il file dati).
 // Dipendenze come optimize.mjs.
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'

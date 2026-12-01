@@ -30,7 +30,12 @@ export const PIECE_MODELS: Partial<Record<string, PieceCanvasKind[]>> = {
 export type PieceCanvases = Partial<Record<PieceCanvasKind, HTMLCanvasElement>>
 /** Contorno e riferimenti dei pezzi disegnati (per adattare le UV delle gambe). */
 export type PieceShapes = Partial<Record<PieceCanvasKind, { outline: Vec[]; anchor: PieceAnchor }>>
-export interface PieceSet { canvases: PieceCanvases; shapes: PieceShapes }
+/**
+ * Livello delle fasce disegnato sul pezzo del modello 3D (UV originali del modello): le righe restano
+ * dritte sulla stoffa e si incontrano sulla cucitura della spalla, senza le deformazioni
+ * dell'adattamento al cartamodello. Il file di produzione usa le fasce del cartamodello.
+ */
+export interface PieceSet { canvases: PieceCanvases; shapes: PieceShapes; overlays?: PieceCanvases }
 
 /**
  * UV delle gambe: da (t, s) del modello (giro attorno alla gamba dal bordo "davanti" del pezzo a
@@ -239,7 +244,8 @@ function modelPieceShape(kind: string, model: ModelPiece) {
   const [W, H] = model.mm
   const mOutline: Vec[] = model.outline.map(([u, v]) => [u * W, (1 - v) * H])
   const top = mOutline.reduce((a, p) => (p[1] > a[1] ? p : a))
-  const ax = kind === 'sleeve_left' || kind === 'sleeve_right' ? top[0] : W / 2
+  // maniche: righe centrate dove la spalla incontra la manica (cap), altrimenti sulla testa della manica
+  const ax = kind === 'sleeve_left' || kind === 'sleeve_right' ? (model.cap ? model.cap[0] * W : top[0]) : W / 2
   return { W, H, mOutline, piece: { outline: mOutline, anchor: { x: ax, y: H } } }
 }
 
@@ -261,4 +267,50 @@ function mapModelPolys(m: ReturnType<typeof modelPieceShape>, shape: { outline: 
       : (dl + dr) / 2 + (x - (sl + sr) / 2) * scale
     return [X, b.maxY - v * b.height] as Vec
   }))
+}
+
+/** Fasce o righe del pezzo del modello, nelle sue coordinate (mm, y verso l'alto). */
+export function modelOverlayItems(kind: string, model: ModelPiece, stripes: StripesConfig | null, widthMm: number): Vec[][] | StripeShape[] {
+  const m = modelPieceShape(kind, model)
+  return stripes ? stripeShapes(kind, m.piece, stripes, false) : bandPolygons(kind, m.piece, widthMm, false)
+}
+
+/**
+ * Disegna il livello delle fasce sul canvas del pezzo del modello (riquadro W × H mm, trasparente
+ * fuori dalle fasce). Righe con il loro colore; fascia unica in colore o con la grafica.
+ */
+export function drawModelOverlay(
+  canvas: HTMLCanvasElement, model: ModelPiece,
+  content: { shapes?: StripeShape[]; polys?: Vec[][]; color?: string | null; image?: CanvasImageSource | null } | null, maxPx = 1024,
+) {
+  const [W, H] = model.mm
+  const k = maxPx / Math.max(W, H)
+  const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k))
+  if (canvas.width !== w) canvas.width = w
+  if (canvas.height !== h) canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.clearRect(0, 0, w, h)
+  if (!content) return
+  const path = (poly: Vec[]) => {
+    ctx.beginPath()
+    poly.forEach(([x, y], i) => (i ? ctx.lineTo(x * k, (H - y) * k) : ctx.moveTo(x * k, (H - y) * k)))
+    ctx.closePath()
+  }
+  for (const s of content.shapes ?? []) { path(s.poly); ctx.fillStyle = s.color; ctx.fill() }
+  for (const poly of content.polys ?? []) {
+    if (content.color) { path(poly); ctx.fillStyle = content.color; ctx.fill(); continue }
+    const img = content.image
+    if (!img) continue
+    const b = bounds(poly)
+    const iw = (img as HTMLImageElement).naturalWidth || (img as HTMLCanvasElement).width || 1
+    const ih = (img as HTMLImageElement).naturalHeight || (img as HTMLCanvasElement).height || 1
+    const bx = b.minX * k, by = (H - b.maxY) * k, bw = b.width * k, bh = b.height * k
+    const s = Math.max(bw / iw, bh / ih)
+    ctx.save()
+    path(poly)
+    ctx.clip()
+    ctx.drawImage(img, bx + (bw - iw * s) / 2, by + (bh - ih * s) / 2, iw * s, ih * s)
+    ctx.restore()
+  }
 }

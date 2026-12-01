@@ -61,6 +61,15 @@ function Garment({ shape, front, back, version, view, baseColor, sleeves, pieces
   const pSleeveR = usePanelTexture(c?.sleeve_right ?? null, version, false)
   const pLegL = usePanelTexture(c?.leg_left ?? null, version, false)
   const pLegR = usePanelTexture(c?.leg_right ?? null, version, false)
+  const o = pieces?.overlays
+  const oFront = usePanelTexture(o?.front ?? null, version, false)
+  const oBack = usePanelTexture(o?.back ?? null, version, false)
+  const oSleeveL = usePanelTexture(o?.sleeve_left ?? null, version, false)
+  const oSleeveR = usePanelTexture(o?.sleeve_right ?? null, version, false)
+  const overlayTextures = useMemo(() => {
+    const t = { front: oFront, back: oBack, sleeve_left: oSleeveL, sleeve_right: oSleeveR }
+    return Object.fromEntries(Object.entries(t).filter(([, v]) => v)) as Record<string, THREE.Texture>
+  }, [oFront, oBack, oSleeveL, oSleeveR])
   const pieceTextures = useMemo(() => {
     const t = { front: pFront, back: pBack, sleeve_left: pSleeveL, sleeve_right: pSleeveR, leg_left: pLegL, leg_right: pLegR }
     const out = Object.fromEntries(Object.entries(t).filter(([, v]) => v)) as Record<string, THREE.Texture>
@@ -92,7 +101,7 @@ function Garment({ shape, front, back, version, view, baseColor, sleeves, pieces
   return (
     <group ref={group} position={[0, -0.08, 0]}>
       {model.status === 'ready' && pieces && pieceTextures && hasPieceMeshes(model.geos, Object.keys(pieceTextures)) ? (
-        <PieceGarment geos={model.geos} textures={pieceTextures} shapes={pieces.shapes} baseColor={baseColor} trimColor={trimColor ?? baseColor} />
+        <PieceGarment geos={model.geos} textures={pieceTextures} overlays={overlayTextures} shapes={pieces.shapes} baseColor={baseColor} trimColor={trimColor ?? baseColor} />
       ) : model.status === 'ready' && frontTex && backTex ? (
         <ModelGarment shape={shape} geos={model.geos} front={frontTex} back={backTex} baseColor={baseColor} sleeveLeft={sleeveLeft} sleeveRight={sleeveRight} />
       ) : (

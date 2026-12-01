@@ -17,7 +17,7 @@ import { bounds, type PieceKind, type Vec } from '@/lib/patterns/geometry'
 import { hasStripes, stripeShapes } from '@/lib/patterns/bands'
 import { defaultPalette, drawPatternCanvas, patternInfo, patternSvg, piecePattern, REFERENCE_REGION } from '@/lib/patterns/templates'
 import { buildPlan, type ProductionPiece } from '@/lib/production/plan'
-import { drawPieceCanvas, modelBandPolys, modelStripeShapes, PIECE_CANVAS_KINDS, PIECE_MODELS, type PieceCanvases, type PieceGuides, type PieceSet } from './garment/pieces'
+import { drawModelOverlay, drawPieceCanvas, modelOverlayItems, PIECE_CANVAS_KINDS, PIECE_MODELS, type PieceCanvases, type PieceGuides, type PieceSet } from './garment/pieces'
 import { MODEL_PIECES } from './garment/pieceModels'
 
 const patternCache = new Map<string, HTMLCanvasElement>()
@@ -352,10 +352,13 @@ export function useConfigurator(
   /** Pezzi reali (taglia di riferimento) del componente visualizzato. */
   const realPieces = useMemo(() => (opts.zones ?? []).filter((z) => (z.kitItemId ?? null) === elementKit && !z.virtual), [opts.zones, elementKit])
   const pieceMode = !!PIECE_MODELS[shape]?.every((k) => realPieces.some((z) => z.zone === k))
+  /** Livello delle fasce sui pezzi del modello 3D (solo per i modelli con i pezzi in pieceModels). */
+  const overlayCanvases = useMemo<PieceCanvases>(() => Object.fromEntries(PIECE_CANVAS_KINDS.map((k) => [k, document.createElement('canvas')])), [])
   const pieceSet = useMemo<PieceSet>(() => ({
     canvases: pieceCanvases,
+    overlays: Object.fromEntries(PIECE_CANVAS_KINDS.filter((k) => MODEL_PIECES[shape]?.[k]).map((k) => [k, overlayCanvases[k]!])),
     shapes: Object.fromEntries(realPieces.map((z) => [z.zone, { outline: z.outline, anchor: z.anchor }])),
-  }), [pieceCanvases, realPieces])
+  }), [pieceCanvases, realPieces, overlayCanvases, shape])
   /** Immagine caricata per una grafica (aree, aree di stampa, all-over, fasce), dal suo file. */
   const imageOf = useMemo(() => {
     const byFile = new Map<string, HTMLImageElement>()
@@ -434,13 +437,17 @@ export function useConfigurator(
               fixed: areas.filter((a) => a.side === side && a.area_type !== 'all_over')
                 .flatMap((a) => { const bx = areaBoxCm(a, shape, pieceFor(side, elementKit)); return bx ? [{ name: a.name, box: bx }] : [] }),
             } : null
-            // fasce sulle cuciture del modello 3D (il file di produzione usa quelle del cartamodello)
+            // fasce e righe sul pezzo del modello 3D, in un livello a parte con le UV del modello: restano
+            // dritte e si incontrano sulla cucitura della spalla (il file di produzione usa quelle del cartamodello)
             const modelPiece = MODEL_PIECES[shape]?.[kind]
-            const shown = job?.band && modelPiece && piece
-              ? job.band.shapes
-                ? { ...job, band: { ...job.band, shapes: st ? modelStripeShapes(kind, modelPiece, piece, st) : [] } }
-                : { ...job, band: { ...job.band, polys: modelBandPolys(kind, modelPiece, piece, job.band.widthMm) } }
-              : job
+            if (modelPiece) {
+              const band = job?.band
+              const items = band ? modelOverlayItems(kind, modelPiece, band.shapes ? st : null, band.widthMm) : []
+              drawModelOverlay(overlayCanvases[kind]!, modelPiece, !band ? null : band.shapes
+                ? { shapes: items as { color: string; poly: Vec[] }[] }
+                : { polys: items as Vec[][], color: band.color, image: band.asset ? imageOf(band.asset) : null })
+            }
+            const shown = job?.band && modelPiece ? { ...job, band: { ...job.band, polys: [], shapes: [] } } : job
             if (shown) drawPieceCanvas(pieceCanvases[kind]!, shown, imageOf, config.textStyle!, g)
           }
         }
@@ -448,7 +455,7 @@ export function useConfigurator(
       })
     }, 16)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [areas, buildLayers, shape, baseColor, secondaryColor, config, guides, view, highlightArea, frontCanvas, backCanvas, silhouetteElements, elementKit, pieceFor, elements, elementImages, sleeveLeftCanvas, sleeveRightCanvas, allOverImage, bandImage, bandStripes, bandHeightCm, zoneRectsFor, legHalves, pieceMode, realPieces, product, row, pieceCanvases, imageOf, usableFor])
+  }, [areas, buildLayers, shape, baseColor, secondaryColor, config, guides, view, highlightArea, frontCanvas, backCanvas, silhouetteElements, elementKit, pieceFor, elements, elementImages, sleeveLeftCanvas, sleeveRightCanvas, allOverImage, bandImage, bandStripes, bandHeightCm, zoneRectsFor, legHalves, pieceMode, realPieces, product, row, pieceCanvases, overlayCanvases, imageOf, usableFor])
 
   // Azioni --------------------------------------------------------------------------
   const patch = useCallback((p: Partial<Configuration>) => setConfig((c) => ({ ...c, ...p })), [])
