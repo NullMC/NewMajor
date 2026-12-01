@@ -6,10 +6,11 @@
 // adattate riga per riga al contorno del pezzo con legUv). Così l'anteprima mostra le grafiche
 // dove verranno stampate e cucite.
 
-import type { AssetRef, TextStyle } from '@/types/config'
+import type { AssetRef, StripesConfig, TextStyle } from '@/types/config'
 import { bounds, type PieceAnchor, type Vec } from '@/lib/patterns/geometry'
 import { horizontalHits } from '@/lib/patterns/placement'
-import { bandPolygons } from '@/lib/patterns/bands'
+import { bandPolygons, stripeShapes, type StripeShape } from '@/lib/patterns/bands'
+import { drawPatternCanvas, piecePattern } from '@/lib/patterns/templates'
 import type { ModelPiece } from './pieceModels'
 import type { Box } from '@/lib/printing'
 import type { PieceJob } from '@/lib/production/plan'
@@ -136,9 +137,20 @@ export function drawPieceCanvas(
     const s = Math.max(cw / iw, ch / ih)
     ctx.drawImage(img, x + (cw - iw * s) / 2, y + (ch - ih * s) / 2, iw * s, ih * s)
   }
-  if (job.allOver) {
+  if (job.allOver?.template) {
+    // modello pronto: motivo vettoriale in mm reali attorno al riferimento del pezzo
+    drawPatternCanvas(ctx, piecePattern(job.allOver.template, job.cut, job.origin), (v) => [X(v[0]), Y(v[1])])
+  } else if (job.allOver) {
     const img = image(job.allOver)
     if (img) cover(img, 0, 0, w, h)
+  }
+  for (const s of job.band?.shapes ?? []) {
+    // righe: ognuna con il suo colore
+    ctx.beginPath()
+    s.poly.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))))
+    ctx.closePath()
+    ctx.fillStyle = s.color
+    ctx.fill()
   }
   if (job.band) {
     // fasce longitudinali come nel file di produzione (spalla e manica, lato della gamba)
@@ -211,11 +223,28 @@ export function drawPieceCanvas(
  * cartamodello.
  */
 export function modelBandPolys(kind: string, model: ModelPiece, shape: { outline: Vec[] }, widthMm: number): Vec[][] {
+  const m = modelPieceShape(kind, model)
+  return mapModelPolys(m, shape, bandPolygons(kind, m.piece, widthMm, false))
+}
+
+/** Righe calcolate sul pezzo del modello 3D e riportate sul pezzo del prodotto (vedi modelBandPolys). */
+export function modelStripeShapes(kind: string, model: ModelPiece, shape: { outline: Vec[] }, stripes: StripesConfig): StripeShape[] {
+  const m = modelPieceShape(kind, model)
+  const shapes = stripeShapes(kind, m.piece, stripes, false)
+  const polys = mapModelPolys(m, shape, shapes.map((s) => s.poly))
+  return shapes.map((s, i) => ({ color: s.color, poly: polys[i] }))
+}
+
+function modelPieceShape(kind: string, model: ModelPiece) {
   const [W, H] = model.mm
   const mOutline: Vec[] = model.outline.map(([u, v]) => [u * W, (1 - v) * H])
   const top = mOutline.reduce((a, p) => (p[1] > a[1] ? p : a))
   const ax = kind === 'sleeve_left' || kind === 'sleeve_right' ? top[0] : W / 2
-  const polys = bandPolygons(kind, { outline: mOutline, anchor: { x: ax, y: H } }, widthMm, false)
+  return { W, H, mOutline, piece: { outline: mOutline, anchor: { x: ax, y: H } } }
+}
+
+function mapModelPolys(m: ReturnType<typeof modelPieceShape>, shape: { outline: Vec[] }, polys: Vec[][]): Vec[][] {
+  const { W, H, mOutline } = m
   const src = outlineRows(mOutline, 240)
   const dst = outlineRows(shape.outline, 240)
   const b = bounds(shape.outline)

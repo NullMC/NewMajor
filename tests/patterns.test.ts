@@ -7,7 +7,9 @@ import { layoutPieces } from '../src/lib/production/layout'
 import { buildPlan, type ProductionPiece } from '../src/lib/production/plan'
 import { boxesOverlap, distribute, elementBox, elementIssues, insideBox, nextSlot, quickSpot, usableBox, type Box } from '../src/lib/printing'
 import { largestTorsoBox } from '../src/lib/patterns/placement'
-import { bandPolygons } from '../src/lib/patterns/bands'
+import { bandPolygons, longIntervals, longWidthMm } from '../src/lib/patterns/bands'
+import { PATTERNS, patternLayers, patternSvg, piecePattern } from '../src/lib/patterns/templates'
+import { signedArea } from '../src/lib/patterns/geometry'
 import type { PlacedElement } from '../src/types/config'
 
 let failures = 0
@@ -244,6 +246,53 @@ near(bounds(inch.pieces[0].outline).width, 500 * 25.4, 0.5) ? ok('conversione da
   side.length > 0 && near(mid100, 300, 3) && Math.max(...side.map((p) => p[1])) > 560 && Math.min(...side.map((p) => p[1])) < 0
     ? ok(`pantaloncino: fascia di 4 cm sul lato esterno della gamba, centrata a metà pezzo (${mid100.toFixed(0)} mm)`) : fail(JSON.stringify({ mid100, n: side.length }))
   bandPolygons('sleeve_left', legL, 40, true).length === 0 ? ok('capi inferiori: nessuna fascia sulle maniche') : fail('fascia sbagliata')
+
+  // Righe: tre righe longitudinali di 1 cm distanti 1 cm, centrate sulla sommità della manica
+  const three = longIntervals({ count: 3, lineMm: 10, gapMm: 10 })
+  three.length === 3 && near(three[0][0], -25) && near(three[2][1], 25) && near(longWidthMm({ count: 3, lineMm: 10, gapMm: 10 }), 50)
+    ? ok('righe longitudinali: 3 × 1 cm con 1 cm di distanza, 5 cm in tutto, centrate') : fail(JSON.stringify(three))
+  const stripesCfg = { long: { color: '#C9A24E', count: 3, lineMm: 10, gapMm: 10 }, hem: { colors: ['#009246', '#FFFFFF', '#CE2B37'], lineMm: 10, gapMm: 0, offsetMm: 15 } }
+  const stCfg = { ...(cfg as object), allOver: [], elements: [], bands: [{ kitItemId: null, mode: 'color', color: '#C9A24E', stripes: stripesCfg }] } as never
+  const st = buildPlan({ product: tee, config: stCfg, pieces: [teePieces[1], pc('M', 'front', shirtFront, { x: 250, y: 610 })], referenceSize: { main: 'M' }, baseColor: '#FFFFFF', secondaryColor: null, textStyle: style, bleedMm: 5 })
+  const sJob = st.jobs.find((j) => j.piece === 'sleeve_left')!
+  const sShapes = sJob.band?.shapes ?? []
+  const longOnes = sShapes.filter((s) => s.color === '#C9A24E')
+  const hemOnes = sShapes.filter((s) => s.color !== '#C9A24E')
+  const xsOf = (p: [number, number][]) => [Math.min(...p.map((v) => v[0])), Math.max(...p.map((v) => v[0]))]
+  longOnes.length === 3 && near(xsOf(longOnes[0].poly)[0], 165) && near(xsOf(longOnes[2].poly)[1], 215)
+    ? ok('manica: tre righe oro dalla testa al polsino, centrate sulla sommità') : fail(JSON.stringify(longOnes.map((s) => xsOf(s.poly))))
+  const ysOf = (p: [number, number][]) => [Math.min(...p.map((v) => v[1])), Math.max(...p.map((v) => v[1]))]
+  hemOnes.length === 3 && hemOnes.map((s) => s.color).join() === '#009246,#FFFFFF,#CE2B37' && near(ysOf(hemOnes[0].poly)[0], 15) && near(ysOf(hemOnes[2].poly)[1], 45)
+    ? ok('manica: tricolore sul fondo da 1,5 a 4,5 cm dall’orlo, verde verso l’orlo') : fail(JSON.stringify(hemOnes.map((s) => [s.color, ysOf(s.poly)])))
+  const fJob = st.jobs.find((j) => j.piece === 'front')!
+  const fShapes = fJob.band?.shapes ?? []
+  // sul davanti: la riga centrale (a cavallo della cucitura) e quella interna, per ogni spalla; niente righe sul fondo
+  fShapes.length === 4 && fShapes.every((s) => s.color === '#C9A24E') && near(fJob.origin[0], 250) && near(fJob.origin[1], 610)
+    ? ok('davanti: righe lungo le due spalle (metà gruppo per lato), nessuna riga sul fondo') : fail(JSON.stringify({ n: fShapes.length, o: fJob.origin }))
+  // pantaloncino: righe sul fianco e sul fondo della gamba
+  const shortsSt = { ...(shorts as object), band_enabled: true } as never
+  const legSt = buildPlan({ product: shortsSt, config: { ...(sc as object), elements: [], bands: [{ kitItemId: null, mode: 'color', color: '#000000', stripes: { long: { color: '#000000', count: 2, lineMm: 8, gapMm: 6 }, hem: { colors: ['#FF0000'], lineMm: 20, gapMm: 0, offsetMm: 0 } } }] } as never, pieces: [legL], referenceSize: { main: 'M' }, baseColor: '#FFFFFF', secondaryColor: null, textStyle: style, bleedMm: 5 })
+  const legShapes = legSt.jobs[0]?.band?.shapes ?? []
+  const legHem = legShapes.find((s) => s.color === '#FF0000')
+  legShapes.filter((s) => s.color === '#000000').length === 2 && !!legHem && near(ysOf(legHem.poly)[0], 0) && near(ysOf(legHem.poly)[1], 20)
+    ? ok('gamba: due righe sul fianco e una fascia di 2 cm sul fondo') : fail(JSON.stringify(legShapes.map((s) => [s.color, ysOf(s.poly)])))
+
+  // Modelli pronti: deterministici, poligoni nello stesso verso, stessa misura su ogni pezzo
+  const pSpec = { id: 'pinstripe' as const, colors: ['#111111', '#555555', '#C9A24E'] as [string, string, string], scale: 1, seed: 1 }
+  const a1 = piecePattern(pSpec, shirtFront, [250, 610]), a2 = piecePattern({ ...pSpec }, shirtFront, [250, 610])
+  const sleeveLayers = piecePattern(pSpec, rect(380, 240), [190, 240])
+  const stripeAt = (layers: typeof a1, color: string, x: number) => layers.find((l) => l.color === color)?.polys.some((p) => xsOf(p)[0] <= x && xsOf(p)[1] >= x)
+  JSON.stringify(a1) === JSON.stringify(a2) && a1[0].color === '#111111' && stripeAt(a1, '#555555', 250) && stripeAt(sleeveLayers, '#555555', 190) && !stripeAt(a1, '#555555', 250 + 20)
+    ? ok('gessato: deterministico, riga principale sull’asse del davanti e della manica (14 mm)') : fail('gessato')
+  const all = PATTERNS.map((p) => patternLayers({ ...pSpec, id: p.id, seed: 7 }, { x0: -300, y0: -760, x1: 300, y1: 40 }))
+  all.every((ls) => ls.length >= 2 && ls.every((l) => /^#[0-9A-F]{6}$/.test(l.color) && l.polys.every((p) => p.length >= 3 && signedArea(p) >= 0)))
+    ? ok(`${PATTERNS.length} modelli: livelli con colori pieni e poligoni antiorari`) : fail(JSON.stringify(all.map((ls) => ls.length)))
+  const pv = buildPlan({ product: tee, config: { ...(cfg as object), elements: [], bands: [], allOver: [{ asset: { ...asset, template: pSpec } }] } as never, pieces: teePieces, referenceSize: { main: 'M' }, baseColor: '#FFFFFF', secondaryColor: null, textStyle: style, bleedMm: 5 })
+  pv.jobs.every((j) => j.allOver?.template?.id === 'pinstripe')
+    ? ok('modello pronto nel piano di produzione: su ogni pezzo, con l’origine nel riferimento') : fail(JSON.stringify(pv.jobs.map((j) => j.allOver)))
+  const svg = patternSvg(pSpec, { x0: -100, y0: -200, x1: 100, y1: 0 })
+  svg.includes('width="200mm"') && svg.includes('height="200mm"') && svg.includes('fill="#111111"')
+    ? ok('SVG d’archivio in millimetri reali') : fail(svg.slice(0, 200))
 }
 
 // Aree fisse dell'admin come ostacoli per le aree di stampa del cliente

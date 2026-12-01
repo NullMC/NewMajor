@@ -9,13 +9,32 @@ Codice: `src/features/configurator`.
 2. **Colore base** – varianti con colore principale e colore dei profili (collo, maniche, orli).
 3. **Opzioni** – valori singoli o multipli, obbligatori o facoltativi.
 4. **Loghi, sponsor e grafiche** – per ogni area: upload del file o scelta dalla libreria, scala nell’area, controllo qualità.
-5. **Grafica all-over** (articoli abilitati) – grafica su tutto il capo, con grafica o colore diversi per sezione.
+5. **Grafica all-over** (articoli abilitati) – grafica su tutto il capo: un **modello pronto** (vedi sotto) oppure la grafica del cliente; per ogni sezione (davanti, dietro, maniche, gambe) un altro modello, un’altra grafica o un colore pieno.
 6. **Aree di stampa** – nelle zone definite dall’admin: grafiche o testi aggiunti accanto o sotto, misure in cm, posizione, centratura, rotazione, tecnica e prezzo per area.
-7. **Fasce** (se attive) – longitudinali, dal colletto lungo spalla e manica o lungo il lato esterno della gamba: nessuna, colore diverso o grafica.
+7. **Fasce e righe** (se attive) – nessuna, **righe** (vedi sotto), fascia in colore o fascia con grafica. La fascia classica è longitudinale, larga quanto impostato dall’admin, dal colletto lungo spalla e manica o lungo il lato esterno della gamba.
 8. **Nomi, numeri, taglie e quantità** – attivazione delle aree testo/numero, una riga per capo (nome, numero, taglia o taglie per componente kit, quantità), importazione da elenco incollato, anteprima del giocatore selezionato sul mockup; stile (colore, contorno, carattere).
 9. **Riepilogo** – dettaglio del prezzo, sconti quantità, indicazioni per la produzione → aggiunta al carrello.
 
 Il cliente può configurare **senza account**: le grafiche restano nel browser (IndexedDB) e vengono caricate nel suo spazio privato al login, insieme al carrello.
+
+## Modelli all-over pronti
+
+Codice: `src/lib/patterns/templates.ts`, interfaccia in `sections/PatternPicker.tsx`.
+
+- 12 motivi geometrici e astratti: gessato, bande verticali, strisce orizzontali, tagli diagonali, puntinato sfumato, pennellate, schegge, onde, zig-zag, mimetico, rombi, linee dinamiche.
+- Il cliente sceglie **fondo, colore del motivo e colore dei dettagli** (o una tavolozza rapida, partendo dai colori del capo), la **dimensione** del motivo (50–200%) e, per i motivi casuali, una **variante**.
+- Il motivo è generato in **millimetri reali** con origine nel riferimento del pezzo (centro collo, sommità della manica, centro vita): righe e motivi hanno la stessa misura su davanti, dietro, maniche e su tutte le taglie, e davanti e dietro si allineano sull’asse.
+- Nella configurazione è una grafica all-over con il campo `template` (`{ id, colors, scale, seed }`). Quando la riga va nel carrello il modello viene salvato anche come **file SVG** nello spazio del cliente: l’admin lo trova tra le grafiche dell’ordine, e le funzioni SQL lo validano come qualsiasi altra grafica.
+- Il **file di produzione ridisegna il motivo in vettoriale** su ogni pezzo (nessuna perdita di risoluzione, nessun file da scaricare); così fanno anche l’anteprima 3D e le anteprime salvate.
+
+## Righe su maniche e pantaloncini
+
+Codice: `src/lib/patterns/bands.ts` (`stripeShapes`), interfaccia in `sections/BandSection.tsx`.
+
+- **Righe longitudinali**: da 1 a 5 righe dello stesso colore, larghezza e distanza a scelta, centrate sulla cucitura della spalla e sulla sommità della manica (capi superiori) o a metà della gamba sul lato esterno (pantaloni). Sul davanti e sul dietro c’è la metà del gruppo verso il pezzo; la riga a cavallo della cucitura prosegue nell’abbondanza.
+- **Righe sul fondo**: da 1 a 4 righe (un colore ciascuna, dall’orlo verso l’alto) parallele all’orlo della manica o della gamba, con distanza dall’orlo: fascia sul polsino, doppio filetto, tricolore.
+- Combinazioni pronte: tre righe sottili, due righe, riga larga, fascia sul fondo, doppio filetto, tricolore, righe e fondo.
+- Nella configurazione la fascia resta `mode: 'color'` (colore = prima riga) con il campo `stripes: { long?, hem? }`: prezzo (`band_price`) e controlli SQL sono quelli della fascia.
 
 ## Mockup 3D
 

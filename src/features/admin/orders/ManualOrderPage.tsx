@@ -63,10 +63,11 @@ function AdminItemConfigurator({ product, onAdd, onCancel }: { product: ProductD
   const add = async () => {
     setBusy(true)
     try {
+      const finalConfig = await api.finalizeConfig()
       const blobs = await api.renderPreviews()
       const { preview } = await storePreviews(blobs, user?.id ?? null)
       onAdd({
-        key: uid(), product_id: product.id, product_name: product.name, configuration: { ...api.config, preview },
+        key: uid(), product_id: product.id, product_name: product.name, configuration: { ...finalConfig, preview },
         quantity: api.qty, unit_price: unit === '' ? suggested : Number(unit),
       })
     } finally {

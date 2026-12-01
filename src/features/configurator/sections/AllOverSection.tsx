@@ -2,9 +2,11 @@
 // visualizzato) e, facoltativamente, una grafica diversa per singoli pezzi.
 
 import { useState } from 'react'
-import { AlertTriangle, Info, Library, Palette, Replace, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, Info, Library, Palette, Replace, Shapes, Trash2, Upload } from 'lucide-react'
 import type { CustomizationAsset } from '@/types/db'
-import type { AssetRef, SectionKey } from '@/types/config'
+import type { AssetRef, PatternId, SectionKey } from '@/types/config'
+import { patternInfo } from '@/lib/patterns/templates'
+import { PatternControls, PatternGrid, PatternThumb } from './PatternPicker'
 import { cn } from '@/lib/cn'
 import { formatBytes, formatPrice } from '@/lib/format'
 import { ACCEPTED_GRAPHIC_TYPES } from '@/lib/imageQuality'
@@ -68,13 +70,43 @@ function AssetSummary({ api, slot, asset }: { api: ConfiguratorApi; slot: Slot; 
   )
 }
 
+/** Modello pronto in uso: anteprima, colori, misura, variante. */
+function TemplateCard({ api, slot, asset, onChange }: { api: ConfiguratorApi; slot: Slot; asset: AssetRef; onChange: () => void }) {
+  const spec = asset.template!
+  const info = patternInfo(spec.id)
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-3">
+        <span className="block h-20 w-16 shrink-0 overflow-hidden rounded-lg ring-1 ring-ink-200"><PatternThumb spec={spec} /></span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink-900">Modello pronto · {info.name}</p>
+          <p className="text-xs text-ink-500">{info.hint}. Vettoriale: stampato nitido su ogni taglia.</p>
+          <button type="button" onClick={onChange} className="mt-1.5 text-xs font-semibold text-ink-900 underline underline-offset-4">Cambia modello</button>
+        </div>
+      </div>
+      <PatternControls spec={spec} palette={api.templatePalette} onChange={(s) => api.setAllOverTemplate(slot, s)} />
+    </div>
+  )
+}
+
 export function AllOverSection({ api, library }: { api: ConfiguratorApi; library: CustomizationAsset[] }) {
   const [error, setError] = useState<string | null>(null)
   const [libFor, setLibFor] = useState<Slot | null>(null)
+  const [patternFor, setPatternFor] = useState<Slot | null>(null)
+  const [source, setSource] = useState<'templates' | 'upload'>('templates')
   const libItems = library.filter((a) => a.kind === 'pattern' || a.kind === 'graphic')
   const ao = api.allOver
   const price = Number(api.product.all_over_price ?? 0)
   const kitLabel = api.product.product_type === 'kit' ? api.kitItem?.label : null
+  /** Colori di partenza per un nuovo modello: quelli del modello in uso, altrimenti quelli del capo. */
+  const startColors = (slot: Slot): [string, string, string] =>
+    (slot !== 'main' ? ao?.overrides?.[slot]?.template?.colors : null) ?? ao?.asset.template?.colors ?? api.templatePalette
+  const pickPattern = (slot: Slot, id: PatternId) => {
+    const prev = slot === 'main' ? ao?.asset.template : ao?.overrides?.[slot]?.template
+    api.setAllOverTemplate(slot, { id, colors: startColors(slot), scale: prev?.scale ?? 1, seed: prev?.seed ?? 1 })
+    setPatternFor(null)
+  }
+  const current = (slot: Slot) => (slot === 'main' ? ao?.asset.template?.id : ao?.overrides?.[slot]?.template?.id) ?? null
 
   const upload = async (slot: Slot, file: File) => {
     setError(null)
@@ -110,24 +142,48 @@ export function AllOverSection({ api, library }: { api: ConfiguratorApi; library
         <p className="font-semibold text-ink-900">Grafica su tutto il capo</p>
         {ao ? (
           <div className="mt-3 space-y-3">
-            <AssetSummary api={api} slot="main" asset={ao.asset} />
+            {ao.asset.template
+              ? <TemplateCard api={api} slot="main" asset={ao.asset} onChange={() => setPatternFor('main')} />
+              : <AssetSummary api={api} slot="main" asset={ao.asset} />}
             <div className="flex flex-wrap gap-2">
-              <FileInputButton label="Sostituisci" icon={<Replace className="h-4 w-4" />} disabled={!!api.allOverUploading} onFile={(f) => void upload('main', f)} />
+              {ao.asset.template
+                ? <FileInputButton label="Usa la tua grafica" icon={<Upload className="h-4 w-4" />} disabled={!!api.allOverUploading} onFile={(f) => void upload('main', f)} />
+                : <>
+                    <FileInputButton label="Sostituisci" icon={<Replace className="h-4 w-4" />} disabled={!!api.allOverUploading} onFile={(f) => void upload('main', f)} />
+                    <Button variant="ghost" size="sm" icon={<Shapes className="h-4 w-4" />} onClick={() => setPatternFor('main')}>Usa un modello pronto</Button>
+                  </>}
               <Button variant="ghost" size="sm" icon={<Trash2 className="h-4 w-4" />} onClick={() => api.setAllOverAsset('main', null)}>Rimuovi</Button>
             </div>
           </div>
         ) : (
-          <div className="mt-3 space-y-2">
-            <Dropzone
-              compact
-              accept={ACCEPTED_GRAPHIC_TYPES.join(',')}
-              onFiles={(files) => { if (files[0]) void upload('main', files[0]) }}
-              disabled={api.allOverUploading === 'main'}
-              label={api.allOverUploading === 'main' ? 'Caricamento e controllo del file…' : 'Carica la grafica all-over'}
-              hint="JPG, PNG, WebP o SVG · la grafica viene adattata a ogni pezzo riempiendolo"
-            />
-            {libItems.length > 0 && (
-              <Button variant="secondary" size="sm" icon={<Library className="h-4 w-4" />} onClick={() => setLibFor('main')}>Scegli dalla libreria</Button>
+          <div className="mt-3 space-y-3">
+            <div className="inline-flex rounded-full bg-ink-100 p-1" role="tablist" aria-label="Origine della grafica">
+              {([['templates', 'Modelli pronti'], ['upload', 'La tua grafica']] as const).map(([k, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={source === k} onClick={() => setSource(k)}
+                  className={cn('h-8 rounded-full px-4 text-sm font-semibold transition-colors', source === k ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-600 hover:text-ink-900')}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {source === 'templates' ? (
+              <div className="space-y-2">
+                <p className="text-sm text-ink-600">Scegli un motivo: colori e dimensione si cambiano dopo. Stampato in vettoriale, nitido su ogni taglia.</p>
+                <PatternGrid colors={api.templatePalette} onPick={(id) => pickPattern('main', id)} />
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Dropzone
+                  compact
+                  accept={ACCEPTED_GRAPHIC_TYPES.join(',')}
+                  onFiles={(files) => { if (files[0]) void upload('main', files[0]) }}
+                  disabled={api.allOverUploading === 'main'}
+                  label={api.allOverUploading === 'main' ? 'Caricamento e controllo del file…' : 'Carica la grafica all-over'}
+                  hint="JPG, PNG, WebP o SVG · la grafica viene adattata a ogni pezzo riempiendolo"
+                />
+                {libItems.length > 0 && (
+                  <Button variant="secondary" size="sm" icon={<Library className="h-4 w-4" />} onClick={() => setLibFor('main')}>Scegli dalla libreria</Button>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -150,19 +206,23 @@ export function AllOverSection({ api, library }: { api: ConfiguratorApi; library
                         <Button variant="ghost" size="sm" icon={<Trash2 className="h-4 w-4" />} onClick={() => api.setAllOverColor(zone, null)}>Usa la grafica del capo</Button>
                       </div>
                     ) : asset ? (
-                      <div className="flex gap-2">
-                        <FileInputButton label="Sostituisci" icon={<Replace className="h-4 w-4" />} disabled={!!api.allOverUploading} onFile={(f) => void upload(zone, f)} />
+                      <div className="flex flex-wrap gap-2">
+                        {asset.template
+                          ? <Button variant="ghost" size="sm" icon={<Shapes className="h-4 w-4" />} onClick={() => setPatternFor(zone)}>Cambia modello</Button>
+                          : <FileInputButton label="Sostituisci" icon={<Replace className="h-4 w-4" />} disabled={!!api.allOverUploading} onFile={(f) => void upload(zone, f)} />}
                         <Button variant="ghost" size="sm" icon={<Trash2 className="h-4 w-4" />} onClick={() => api.setAllOverAsset(zone, null)}>Usa quella del capo</Button>
                       </div>
                     ) : (
-                      <div className="flex gap-2">
-                        <FileInputButton label={api.allOverUploading === zone ? 'Caricamento…' : 'Usa una grafica diversa'} icon={<Upload className="h-4 w-4" />} disabled={!!api.allOverUploading} onFile={(f) => void upload(zone, f)} />
+                      <div className="flex flex-wrap gap-2">
+                        <FileInputButton label={api.allOverUploading === zone ? 'Caricamento…' : 'Grafica diversa'} icon={<Upload className="h-4 w-4" />} disabled={!!api.allOverUploading} onFile={(f) => void upload(zone, f)} />
+                        <Button variant="ghost" size="sm" icon={<Shapes className="h-4 w-4" />} onClick={() => setPatternFor(zone)}>Modello</Button>
                         {libItems.length > 0 && <Button variant="ghost" size="sm" icon={<Library className="h-4 w-4" />} onClick={() => setLibFor(zone)}>Libreria</Button>}
                         <Button variant="ghost" size="sm" icon={<Palette className="h-4 w-4" />} onClick={() => api.setAllOverColor(zone, api.secondaryColor ?? api.baseColor)}>Colore</Button>
                       </div>
                     )}
                   </div>
-                  {asset && <div className="mt-3"><AssetSummary api={api} slot={zone} asset={asset} /></div>}
+                  {asset?.template && <div className="mt-3"><PatternControls spec={asset.template} palette={api.templatePalette} onChange={(s) => api.setAllOverTemplate(zone, s)} /></div>}
+                  {asset && !asset.template && <div className="mt-3"><AssetSummary api={api} slot={zone} asset={asset} /></div>}
                 </li>
               )
             })}
@@ -170,6 +230,16 @@ export function AllOverSection({ api, library }: { api: ConfiguratorApi; library
         </div>
       )}
       {error && <p role="alert" className="text-sm font-medium text-danger-600">{error}</p>}
+
+      <Modal
+        open={patternFor !== null}
+        onClose={() => setPatternFor(null)}
+        title="Modelli pronti"
+        description={patternFor && patternFor !== 'main' ? `Motivo per: ${SECTION_LABEL[patternFor].toLowerCase()}` : 'Motivo su tutto il capo'}
+        size="lg"
+      >
+        {patternFor && <PatternGrid colors={startColors(patternFor)} current={current(patternFor)} onPick={(id) => pickPattern(patternFor, id)} />}
+      </Modal>
 
       <Modal open={libFor !== null} onClose={() => setLibFor(null)} title="Libreria grafiche" size="lg">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">

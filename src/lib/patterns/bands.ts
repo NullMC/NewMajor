@@ -9,18 +9,26 @@
 // - Pantaloncini e pantaloni con le gambe intere: la fascia corre lungo il lato esterno della
 //   gamba, dalla vita all'orlo, a metà tra il bordo davanti e il bordo dietro del pezzo.
 
+import type { HemStripes, LongStripes, StripesConfig } from '@/types/config'
 import { bounds, type Vec } from './geometry'
 import { anchorOf, horizontalHits, type ZonePiece } from './placement'
 
 type PieceShape = Pick<ZonePiece, 'outline' | 'anchor'>
 const OUT = 30 // mm oltre il bordo del pezzo, coperti dall'abbondanza e poi ritagliati
 
+/** Riga colorata (poligono nelle coordinate del pezzo, ritagliato sul contorno da chi disegna). */
+export interface StripeShape { color: string; poly: Vec[] }
+
 /** Manica: striscia verticale centrata sulla sommità (riferimento), dalla testa al polsino. */
 export function sleeveStripe(piece: PieceShape, widthMm: number): Vec[] {
-  const b = bounds(piece.outline)
+  return sleeveStripeAt(piece, -widthMm / 2, widthMm / 2)
+}
+
+/** Manica: striscia verticale tra le distanze `a` e `b` (mm) dalla linea della sommità. */
+export function sleeveStripeAt(piece: PieceShape, a: number, b: number): Vec[] {
+  const bb = bounds(piece.outline)
   const [ax] = anchorOf(piece)
-  const h = widthMm / 2
-  return [[ax - h, b.minY - OUT], [ax + h, b.minY - OUT], [ax + h, b.maxY + OUT], [ax - h, b.maxY + OUT]]
+  return [[ax + a, bb.minY - OUT], [ax + b, bb.minY - OUT], [ax + b, bb.maxY + OUT], [ax + a, bb.maxY + OUT]]
 }
 
 /**
@@ -29,9 +37,16 @@ export function sleeveStripe(piece: PieceShape, widthMm: number): Vec[] {
  * punta della spalla (il punto più esterno nella parte alta del pezzo, dove inizia il giromanica).
  */
 export function shoulderStripes(piece: PieceShape, widthMm: number): Vec[][] {
+  return shoulderStripesAt(piece, -OUT, widthMm / 2)
+}
+
+/**
+ * Strisce lungo le cuciture delle spalle tra le distanze `from` e `to` (mm) dalla cucitura, verso
+ * l'interno del pezzo (valori negativi: oltre la cucitura, nell'abbondanza).
+ */
+export function shoulderStripesAt(piece: PieceShape, from: number, to: number): Vec[][] {
   const b = bounds(piece.outline)
   const [ax] = anchorOf(piece)
-  const half = widthMm / 2
   const out: Vec[][] = []
   for (const side of [-1, 1]) {
     const pts = piece.outline.filter(([x]) => (x - ax) * side > 0)
@@ -50,15 +65,19 @@ export function shoulderStripes(piece: PieceShape, widthMm: number): Vec[][] {
     const END = 2
     const P: Vec = [neck[0] - d[0] * END, neck[1] - d[1] * END], Q: Vec = [tip[0] + d[0] * END, tip[1] + d[1] * END]
     const at = (p: Vec, k: number): Vec => [p[0] + n[0] * k, p[1] + n[1] * k]
-    out.push([at(P, -OUT), at(Q, -OUT), at(Q, half), at(P, half)])
+    out.push([at(P, from), at(Q, from), at(Q, to), at(P, to)])
   }
   return out
 }
 
 /** Gamba intera: striscia lungo il lato esterno (a metà del pezzo a ogni altezza), dalla vita all'orlo. */
 export function legSideStripe(piece: PieceShape, widthMm: number): Vec[] {
+  return legSideStripeAt(piece, -widthMm / 2, widthMm / 2)
+}
+
+/** Gamba intera: striscia tra le distanze `a` e `b` (mm) dalla linea a metà del pezzo. */
+export function legSideStripeAt(piece: PieceShape, a: number, bOff: number): Vec[] {
   const b = bounds(piece.outline)
-  const h = widthMm / 2
   const mids: Vec[] = []
   const STEPS = 60
   for (let i = 0; i <= STEPS; i++) {
@@ -70,7 +89,7 @@ export function legSideStripe(piece: PieceShape, widthMm: number): Vec[] {
   // prolunga oltre vita e orlo
   mids[0] = [mids[0][0], b.maxY + OUT]
   mids[mids.length - 1] = [mids[mids.length - 1][0], b.minY - OUT]
-  return [...mids.map(([x, y]) => [x - h, y] as Vec), ...[...mids].reverse().map(([x, y]) => [x + h, y] as Vec)]
+  return [...mids.map(([x, y]) => [x + a, y] as Vec), ...[...mids].reverse().map(([x, y]) => [x + bOff, y] as Vec)]
 }
 
 /** Fasce del pezzo indicato per un capo superiore o inferiore (vuoto se il pezzo non ne ha). */
@@ -87,7 +106,13 @@ export function bandPolygons(kind: string, piece: PieceShape, widthMm: number, b
  * sinistro e destro del davanti o del dietro (le due metà si uniscono sul fianco).
  */
 export function outerEdgeStripes(outline: Vec[], halfWidth: number): Vec[][] {
+  return outerEdgeStripesAt(outline, [[-halfWidth, halfWidth]])
+}
+
+/** Come `outerEdgeStripes`, con una striscia per intervallo [a, b] di distanza dal bordo esterno. */
+export function outerEdgeStripesAt(outline: Vec[], intervals: [number, number][]): Vec[][] {
   const b = bounds(outline)
+  const halfWidth = Math.max(0, ...intervals.map(([a, c]) => Math.max(Math.abs(a), Math.abs(c))))
   const left: Vec[] = [], right: Vec[] = []
   const STEPS = 60
   for (let i = 0; i <= STEPS; i++) {
@@ -99,8 +124,107 @@ export function outerEdgeStripes(outline: Vec[], halfWidth: number): Vec[][] {
   if (left.length < 2) return []
   const ext = (pts: Vec[]) => { pts[0] = [pts[0][0], b.maxY + halfWidth]; pts[pts.length - 1] = [pts[pts.length - 1][0], b.minY - halfWidth]; return pts }
   ext(left); ext(right)
-  return [
-    [...left.map(([x, y]) => [x - halfWidth, y] as Vec), ...[...left].reverse().map(([x, y]) => [x + halfWidth, y] as Vec)],
-    [...right.map(([x, y]) => [x - halfWidth, y] as Vec), ...[...right].reverse().map(([x, y]) => [x + halfWidth, y] as Vec)],
-  ]
+  const strip = (pts: Vec[], a: number, c: number) => [...pts.map(([x, y]) => [x + a, y] as Vec), ...[...pts].reverse().map(([x, y]) => [x + c, y] as Vec)]
+  return intervals.flatMap(([a, c]) => [strip(left, a, c), strip(right, a, c)])
 }
+
+// Righe ---------------------------------------------------------------------------------------
+
+const clampInt = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number(v) || lo)))
+const posMm = (v: number, fallback: number) => (Number(v) > 0 ? Number(v) : fallback)
+
+/** Intervalli [a, b] (mm) delle righe longitudinali, centrati sulla cucitura o sulla sommità. */
+export function longIntervals(s: Pick<LongStripes, 'count' | 'lineMm' | 'gapMm'>): [number, number][] {
+  const n = clampInt(s.count, 1, 5), w = posMm(s.lineMm, 10), g = Math.max(0, Number(s.gapMm) || 0)
+  const total = n * w + (n - 1) * g
+  return Array.from({ length: n }, (_, i) => { const a = -total / 2 + i * (w + g); return [a, a + w] as [number, number] })
+}
+
+/** Larghezza complessiva delle righe longitudinali (mm). */
+export const longWidthMm = (s: Pick<LongStripes, 'count' | 'lineMm' | 'gapMm'>) => {
+  const iv = longIntervals(s)
+  return iv[iv.length - 1][1] - iv[0][0]
+}
+
+/** Quote più basse del contorno lungo la verticale x (fondo del pezzo in quel punto). */
+function bottomAt(outline: Vec[], x: number): number | null {
+  const ys: number[] = []
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [x1, y1] = outline[j], [x2, y2] = outline[i]
+    if ((x1 > x) !== (x2 > x)) ys.push(y1 + ((x - x1) / (x2 - x1)) * (y2 - y1))
+  }
+  return ys.length ? Math.min(...ys) : null
+}
+
+/**
+ * Righe parallele all'orlo: la linea dell'orlo è stimata sul fondo del contorno tra `xa` e `xb`
+ * (retta ai minimi quadrati), le righe salgono da lì; ogni riga sborda di OUT ai lati.
+ */
+export function hemStripesIn(outline: Vec[], h: HemStripes, xa: number, xb: number, out = OUT): StripeShape[] {
+  const colors = (h.colors ?? []).filter(Boolean).slice(0, 4)
+  if (!colors.length) return []
+  const w = posMm(h.lineMm, 10), g = Math.max(0, Number(h.gapMm) || 0), off = Math.max(0, Number(h.offsetMm) || 0)
+  const pts: Vec[] = []
+  for (let t = 0.15; t <= 0.851; t += 0.05) {
+    const x = xa + (xb - xa) * t
+    const y = bottomAt(outline, x)
+    if (y != null) pts.push([x, y])
+  }
+  if (pts.length < 2) return []
+  const n = pts.length
+  const mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n
+  const sxx = pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0)
+  // pendenza limitata: un orlo molto inclinato è quasi sempre uno spacco o una curva
+  const m = sxx > 0 ? Math.max(-0.6, Math.min(0.6, pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0) / sxx)) : 0
+  // l'orlo passa per il punto più basso rispetto alla retta (nessuna riga sotto il bordo)
+  const q = Math.min(...pts.map(([x, y]) => y - m * x))
+  const k = Math.sqrt(1 + m * m) // distanza perpendicolare → scarto verticale
+  const x0 = xa - out, x1 = xb + out
+  return colors.map((color, i) => {
+    const d1 = (off + i * (w + g)) * k, d2 = d1 + w * k
+    const line = (x: number, d: number): Vec => [x, m * x + q + d]
+    return { color, poly: [line(x0, d1), line(x1, d1), line(x1, d2), line(x0, d2)] }
+  })
+}
+
+/** Righe sul fondo di un pezzo intero (manica o gamba). */
+export function hemStripes(outline: Vec[], h: HemStripes): StripeShape[] {
+  const b = bounds(outline)
+  return hemStripesIn(outline, h, b.minX, b.maxX)
+}
+
+/**
+ * Righe del pezzo indicato (coordinate del pezzo): longitudinali sulla spalla e sulla sommità della
+ * manica o lungo il fianco della gamba; sul fondo di maniche e gambe. Vuoto se il pezzo non ne ha.
+ */
+export function stripeShapes(kind: string, piece: PieceShape, st: StripesConfig | null | undefined, bottom: boolean): StripeShape[] {
+  if (!st) return []
+  const out: StripeShape[] = []
+  const leg = kind === 'leg_left' || kind === 'leg_right'
+  const sleeve = kind === 'sleeve_left' || kind === 'sleeve_right'
+  if (st.long?.color) {
+    const iv = longIntervals(st.long)
+    const polys = bottom
+      ? (leg ? iv.map(([a, b]) => legSideStripeAt(piece, a, b)).filter((p) => p.length) : [])
+      : sleeve
+        ? iv.map(([a, b]) => sleeveStripeAt(piece, a, b))
+        : kind === 'front' || kind === 'back'
+          // le righe che attraversano la cucitura continuano nell'abbondanza, le altre restano sul pezzo
+          ? iv.filter(([, b]) => b > 0).flatMap(([a, b]) => shoulderStripesAt(piece, a <= 0 ? -OUT : a, b))
+          : []
+    for (const poly of polys) out.push({ color: st.long.color, poly })
+  }
+  if (st.hem && ((bottom && leg) || (!bottom && sleeve))) out.push(...hemStripes(piece.outline, st.hem))
+  return out
+}
+
+/** Righe con misure moltiplicate per `k` (es. unità della sagoma per mm). */
+export function scaleStripes(st: StripesConfig, k: number): StripesConfig {
+  return {
+    long: st.long ? { ...st.long, lineMm: posMm(st.long.lineMm, 10) * k, gapMm: (Number(st.long.gapMm) || 0) * k } : null,
+    hem: st.hem ? { ...st.hem, lineMm: posMm(st.hem.lineMm, 10) * k, gapMm: (Number(st.hem.gapMm) || 0) * k, offsetMm: (Number(st.hem.offsetMm) || 0) * k } : null,
+  }
+}
+
+/** true se la configurazione contiene almeno una riga da disegnare. */
+export const hasStripes = (st: StripesConfig | null | undefined) => !!(st && (st.long?.color || st.hem?.colors?.some(Boolean)))

@@ -79,9 +79,10 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
     }
     setSubmitting(true)
     try {
+      const finalConfig = await api.finalizeConfig() // modelli pronti salvati come SVG d'archivio
       const blobs = await api.renderPreviews()
       const { preview, pending } = await storePreviews(blobs, user?.id ?? null)
-      const configuration: Configuration = { ...api.config, preview: preview ?? api.config.preview, customDescription: note.trim() || undefined }
+      const configuration: Configuration = { ...finalConfig, preview: preview ?? finalConfig.preview, customDescription: note.trim() || undefined }
       if (editLine) {
         await cart.update(editLine.id, configuration, api.qty)
         toast('Configurazione aggiornata')

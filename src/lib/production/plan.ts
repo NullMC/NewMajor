@@ -16,9 +16,11 @@
 // - aree dell'admin (nomi, numeri, loghi in area): la posizione è ricavata una volta sul pezzo
 //   della taglia di riferimento e poi applicata in cm su ogni taglia;
 // - grafiche all-over: coprono l'intero pezzo; per sezione il cliente può scegliere un'altra
-//   grafica o un colore pieno;
+//   grafica o un colore pieno; i modelli pronti (asset con `template`) sono ridisegnati in
+//   vettoriale in mm reali attorno al riferimento del pezzo (`origin`);
 // - fasce: bande longitudinali dal colletto lungo spalla e sommità della manica (capi superiori) o
 //   lungo il lato esterno della gamba dalla vita all'orlo (pantaloni), vedi lib/patterns/bands.ts;
+//   con le righe, più righe longitudinali e/o righe parallele all'orlo di maniche e gambe;
 // - taglie senza dima: si usa la dima della taglia di riferimento, segnalandolo.
 
 import type { AssetRef, BandConfig, Configuration, PlacedElement, PrintZone, SectionKey, TechniqueCode, TextStyle } from '@/types/config'
@@ -26,7 +28,7 @@ import type { CustomizationArea, ModelShape, PrintTechnique, PrintZoneRow, Produ
 import { anchorOf, elementCenterMm, elementCornersMm, elementHeightCm, SECTION_LABEL } from '@/lib/patterns/placement'
 import { bounds, cleanOutline, type PieceAnchor, type PieceKind, type Vec } from '@/lib/patterns/geometry'
 import { elementPrice, findZone } from '@/lib/printing'
-import { bandPolygons } from '@/lib/patterns/bands'
+import { bandPolygons, hasStripes, stripeShapes, type StripeShape } from '@/lib/patterns/bands'
 import { silhouetteFrame, virtualPiece } from '@/features/configurator/garment/elements'
 import { offsetOutline } from './offset'
 
@@ -59,8 +61,11 @@ export interface Placement {
   label: string
 }
 
-/** Fascia del pezzo: colore o grafica dentro i poligoni (mm, coordinate del pezzo), ritagliati sul pezzo. */
-export interface BandFill { widthMm: number; color: string | null; asset: AssetRef | null; polys: Vec[][] }
+/**
+ * Fascia del pezzo: colore o grafica dentro i poligoni (mm, coordinate del pezzo), ritagliati sul
+ * pezzo; con le righe, `shapes` elenca ogni riga con il suo colore (e `polys` resta vuoto).
+ */
+export interface BandFill { widthMm: number; color: string | null; asset: AssetRef | null; polys: Vec[][]; shapes?: StripeShape[] }
 
 export interface PieceJob {
   id: string
@@ -83,6 +88,8 @@ export interface PieceJob {
   allOver: AssetRef | null
   band: BandFill | null
   placements: Placement[]
+  /** Riferimento del pezzo (mm): origine dei modelli all-over pronti. */
+  origin: Vec
 }
 
 /** Transfer DTF: stampato su film in scala 1:1, non ruotato (la rotazione si applica in pressa). */
@@ -236,9 +243,12 @@ export function buildPlan(input: PlanInput): PlanResult {
     const areas = product.customization_areas.filter((a) => a.is_active && (!isKit || (a.kit_item_id ?? firstKit) === comp.id))
     const allOverCfg = (config.allOver ?? []).find((x) => (x.kitItemId ?? null) === comp.id) ?? null
     const bandCfg: BandConfig | null = comp.src.band_enabled ? (config.bands ?? []).find((b) => (b.kitItemId ?? null) === comp.id) ?? null : null
-    const band: BandFill | null = bandCfg && (bandCfg.mode === 'color' ? bandCfg.color : bandCfg.asset)
-      ? { widthMm: Number(comp.src.band_height_cm ?? 4) * 10, color: bandCfg.mode === 'color' ? bandCfg.color ?? null : null, asset: bandCfg.mode === 'graphic' ? bandCfg.asset ?? null : null, polys: [] }
-      : null
+    const stripes = bandCfg && bandCfg.mode === 'color' && hasStripes(bandCfg.stripes) ? bandCfg.stripes! : null
+    const band: BandFill | null = stripes
+      ? { widthMm: 0, color: null, asset: null, polys: [] }
+      : bandCfg && (bandCfg.mode === 'color' ? bandCfg.color : bandCfg.asset)
+        ? { widthMm: Number(comp.src.band_height_cm ?? 4) * 10, color: bandCfg.mode === 'color' ? bandCfg.color ?? null : null, asset: bandCfg.mode === 'graphic' ? bandCfg.asset ?? null : null, polys: [] }
+        : null
 
     // posizione delle aree dell'admin in cm, calcolata una volta sulla taglia di riferimento
     const areaCm = new Map<string, { xCm: number; yCm: number }>()
@@ -307,8 +317,15 @@ export function buildPlan(input: PlanInput): PlanResult {
           const color = allOverCfg.colors?.[section]
           if (color) { fill = color; allOver = null } else allOver = allOverCfg.overrides?.[section] ?? allOverCfg.asset ?? allOver
         }
-        const polys = band ? bandPolygons(p.piece, p, band.widthMm, isBottom(comp.shape)) : []
-        const pieceBand: BandFill | null = band && polys.length ? { ...band, polys } : null
+        let pieceBand: BandFill | null = null
+        if (band && stripes) {
+          const shapes = stripeShapes(p.piece, p, stripes, isBottom(comp.shape))
+          if (shapes.length) pieceBand = { ...band, shapes }
+        } else if (band) {
+          const polys = bandPolygons(p.piece, p, band.widthMm, isBottom(comp.shape))
+          if (polys.length) pieceBand = { ...band, polys }
+        }
+        const origin = anchorOf(p)
 
         for (let c = 0; c < copies; c++) {
           // coppie specchiate (es. fianchi): si specchiano contorno e posizioni, non le grafiche
@@ -322,8 +339,12 @@ export function buildPlan(input: PlanInput): PlanResult {
             playerName: name, playerNumber: number, rosterIndex: ri,
             cut: mirrored ? mx(cut) : cut,
             bleed: mirrored ? mx(bleed) : bleed,
-            fill, allOver, band: pieceBand && mirrored ? { ...pieceBand, polys: pieceBand.polys.map(mx) } : pieceBand,
+            fill, allOver,
+            band: pieceBand && mirrored
+              ? { ...pieceBand, polys: pieceBand.polys.map(mx), shapes: pieceBand.shapes?.map((s) => ({ ...s, poly: mx(s.poly) })) }
+              : pieceBand,
             placements: mirrored ? placements.map((pl) => ({ ...pl, center: [axis - pl.center[0], pl.center[1]] as Vec, rotation: -pl.rotation })) : placements,
+            origin: mirrored ? [axis - origin[0], origin[1]] : origin,
           })
         }
       }

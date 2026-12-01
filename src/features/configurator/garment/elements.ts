@@ -5,11 +5,14 @@
 
 import type { CustomizationArea, ModelShape } from '@/types/db'
 import type { Box } from '@/lib/printing'
-import type { PlacedElement, PrintZone } from '@/types/config'
+import type { HemStripes, PlacedElement, PrintZone, StripesConfig } from '@/types/config'
 import { anchorOf, elementCenterMm, elementHeightCm, type ZonePiece } from '@/lib/patterns/placement'
-import { bounds, type Vec } from '@/lib/patterns/geometry'
+import { bounds, pointInPolygon, type Vec } from '@/lib/patterns/geometry'
 import { getShape } from './shapes'
-import { outerEdgeStripes, shoulderStripes, sleeveStripe } from '@/lib/patterns/bands'
+import {
+  hemStripesIn, longIntervals, outerEdgeStripes, outerEdgeStripesAt, scaleStripes, shoulderStripes, shoulderStripesAt, sleeveStripe,
+  type StripeShape,
+} from '@/lib/patterns/bands'
 import { MODEL_OUTLINES } from './outlines'
 import { drawFittedText } from './panel'
 
@@ -177,6 +180,7 @@ export function drawSleeve(
   canvas: HTMLCanvasElement, piece: ZonePiece, elements: PlacedElement[], images: Record<string, CanvasImageSource>,
   fill?: CanvasImageSource | null,
   band?: { image: CanvasImageSource; widthMm: number } | null,
+  stripes?: StripeShape[] | null,
 ) {
   const b = bounds(piece.outline)
   const w = Math.max(1, Math.round(b.width * SLEEVE_PX_PER_MM)), h = Math.max(1, Math.round(b.height * SLEEVE_PX_PER_MM))
@@ -185,7 +189,7 @@ export function drawSleeve(
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.clearRect(0, 0, w, h)
-  if (fill || band) {
+  if (fill || band || stripes?.length) {
     ctx.save()
     ctx.beginPath()
     piece.outline.forEach(([x, y], i) => {
@@ -212,6 +216,18 @@ export function drawSleeve(
       ctx.translate((pb.minX - b.minX) * SLEEVE_PX_PER_MM, (b.maxY - pb.maxY) * SLEEVE_PX_PER_MM)
       drawCover(ctx, band.image, pb.width * SLEEVE_PX_PER_MM, pb.height * SLEEVE_PX_PER_MM)
       ctx.restore()
+    }
+    // righe (sommità e fondo della manica), già nelle coordinate del pezzo
+    for (const s of stripes ?? []) {
+      ctx.beginPath()
+      s.poly.forEach(([x, y], i) => {
+        const px = (x - b.minX) * SLEEVE_PX_PER_MM, py = (b.maxY - y) * SLEEVE_PX_PER_MM
+        if (i) ctx.lineTo(px, py)
+        else ctx.moveTo(px, py)
+      })
+      ctx.closePath()
+      ctx.fillStyle = s.color
+      ctx.fill()
     }
     ctx.restore()
   }
@@ -244,9 +260,10 @@ export function drawSleevePreview(
   piece: ZonePiece, elements: PlacedElement[], images: Record<string, CanvasImageSource>, baseColor: string,
   fill?: CanvasImageSource | null,
   band?: { image: CanvasImageSource; widthMm: number } | null,
+  stripes?: StripeShape[] | null,
 ) {
   const elCanvas = document.createElement('canvas')
-  drawSleeve(elCanvas, piece, elements, images, fill, band)
+  drawSleeve(elCanvas, piece, elements, images, fill, band, stripes)
   const b = bounds(piece.outline)
   const pad = 40
   const c = document.createElement('canvas')
@@ -282,4 +299,48 @@ export function silhouetteBands(shape: ModelShape, side: 'front' | 'back', width
   const outline = (side === 'front' ? s.front : s.back) as [number, number][]
   const w = widthMm * silhouetteUnitsPerMm(shape)
   return bottom ? outerEdgeStripes(outline, w / 2) : shoulderStripes({ outline, anchor: { x: 0, y: s.bounds.maxY } }, w)
+}
+
+/**
+ * Righe sulla sagoma piana, in unità della sagoma: longitudinali come le fasce; sul fondo delle
+ * gambe per i pantaloni (una gamba per lato dell'asse) e sui polsini delle sagome disegnate.
+ */
+export function silhouetteStripes(shape: ModelShape, side: 'front' | 'back', stripes: StripesConfig, bottom: boolean): StripeShape[] {
+  const s = getShape(shape)
+  const outline = (side === 'front' ? s.front : s.back) as Vec[]
+  const st = scaleStripes(stripes, silhouetteUnitsPerMm(shape))
+  const out: StripeShape[] = []
+  if (st.long?.color) {
+    const iv = longIntervals(st.long)
+    const polys = bottom
+      ? outerEdgeStripesAt(outline, iv)
+      : iv.filter(([, b]) => b > 0).flatMap(([a, b]) => shoulderStripesAt({ outline, anchor: { x: 0, y: s.bounds.maxY } }, a <= 0 ? -st.long!.lineMm * 3 : a, b))
+    for (const poly of polys) out.push({ color: st.long.color, poly })
+  }
+  if (st.hem) {
+    if (bottom) {
+      const pad = (s.bounds.maxX - s.bounds.minX) * 0.02
+      out.push(...hemStripesIn(outline, st.hem, s.bounds.minX, -pad * 4, pad), ...hemStripesIn(outline, st.hem, pad * 4, s.bounds.maxX, pad))
+    } else {
+      // polsini: segmenti di due punti tra le rifiniture (il collo ne ha molti di più)
+      for (const cuff of (side === 'front' ? s.trims.front : s.trims.back).filter((t) => t.length === 2)) out.push(...cuffStripes(cuff as [Vec, Vec], outline, st.hem))
+    }
+  }
+  return out
+}
+
+/** Righe parallele a un polsino della sagoma (segmento sul bordo), verso l'interno della manica. */
+function cuffStripes([p, q]: [Vec, Vec], outline: Vec[], h: HemStripes): StripeShape[] {
+  const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy)
+  if (len < 1e-6) return []
+  const t: Vec = [dx / len, dy / len]
+  let n: Vec = [-t[1], t[0]]
+  const mid: Vec = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+  if (!pointInPolygon([mid[0] + n[0] * len * 0.05, mid[1] + n[1] * len * 0.05], outline)) n = [-n[0], -n[1]]
+  const ext = len * 0.3
+  const at = (base: Vec, along: number, d: number): Vec => [base[0] + t[0] * along + n[0] * d, base[1] + t[1] * along + n[1] * d]
+  return h.colors.filter(Boolean).slice(0, 4).map((color, i) => {
+    const d1 = h.offsetMm + i * (h.lineMm + h.gapMm), d2 = d1 + h.lineMm
+    return { color, poly: [at(p, -ext, d1), at(q, ext, d1), at(q, ext, d2), at(p, -ext, d2)] }
+  })
 }

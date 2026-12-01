@@ -121,7 +121,7 @@ function placementText(side: string | null, m: Record<string, unknown>) {
   const zones: Record<string, string> = {
     front: 'Fronte', back: 'Retro', sleeve_left: 'Manica sinistra', sleeve_right: 'Manica destra', leg_left: 'Gamba sinistra', leg_right: 'Gamba destra',
   }
-  if (m.band) return m.mode === 'color' ? 'Fascia in colore' : 'Fascia con grafica'
+  if (m.band) return m.mode === 'color' ? 'Fascia o righe in colore (dettaglio nel file di produzione)' : 'Fascia con grafica'
   const zone = (m.zone as string) ?? side ?? 'front'
   const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',')
   const technique = m.technique ? TECHNIQUE_LABEL[m.technique as TechniqueCode] ?? String(m.technique) : null

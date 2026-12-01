@@ -1,7 +1,8 @@
 // File di produzione: PDF con
 // 1. riepilogo (ordine, roster, aree per tecnica con misure e prezzo, avvisi);
 // 2. pezzi del cartamodello in scala 1:1 disposti sulla larghezza del rotolo (sublimazione):
-//    fondo o colore della sezione, grafica all-over, fasce e aree in sublimazione ritagliati sul
+//    fondo o colore della sezione, grafica all-over (i modelli pronti in vettoriale), fasce o
+//    righe e aree in sublimazione ritagliati sul
 //    contorno con abbondanza, linea di taglio vettoriale sul colore spot "CutContour", etichetta
 //    sotto il pezzo (fuori dal tessuto utile);
 // 3. foglio DTF: i transfer in scala 1:1, una copia per capo, con etichetta;
@@ -20,6 +21,7 @@ import { bounds, type Vec } from '@/lib/patterns/geometry'
 import { PIECE_LABEL } from '@/lib/patterns/geometry'
 import { TECHNIQUE_LABEL } from '@/lib/printing'
 import { drawFittedText, ensureFonts } from '@/features/configurator/garment/panel'
+import { piecePattern } from '@/lib/patterns/templates'
 import { layoutPieces } from './layout'
 import type { PieceJob, SpecSheet, TransferItem } from './plan'
 
@@ -208,7 +210,17 @@ export async function buildProductionPdf(
       page.pushOperators(pushGraphicsState(), ...pathOps(job.bleed), clip(), endPath())
       const [r, g, bl] = hexRgb(job.fill)
       page.pushOperators(setFillingRgbColor(r, g, bl), ...pathOps(job.bleed), fill())
-      if (job.allOver) drawCover(page, await embedAsset(job.allOver, Math.max(b.width, b.height)), b.minX, b.minY, b.width, b.height)
+      if (job.allOver?.template) {
+        // modello pronto: livelli vettoriali in mm reali (nessuna perdita di risoluzione)
+        for (const layer of piecePattern(job.allOver.template, job.bleed, job.origin)) {
+          const [lr, lg, lb] = hexRgb(layer.color)
+          page.pushOperators(setFillingRgbColor(lr, lg, lb), ...layer.polys.flatMap(pathOps), fill())
+        }
+      } else if (job.allOver) drawCover(page, await embedAsset(job.allOver, Math.max(b.width, b.height)), b.minX, b.minY, b.width, b.height)
+      for (const s of job.band?.shapes ?? []) {
+        const [sr, sg, sb] = hexRgb(s.color)
+        page.pushOperators(setFillingRgbColor(sr, sg, sb), ...pathOps(s.poly), fill())
+      }
       if (job.band) {
         // fasce longitudinali (spalla e manica, lato della gamba), già ritagliate sul pezzo dal clip
         for (const poly of job.band.polys) {

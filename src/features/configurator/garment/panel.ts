@@ -44,6 +44,8 @@ export interface PanelSpec {
   /** Fascia sul fondo (pantaloncini e pantaloni): immagine o colore pieno, altezza in unità della sagoma. */
   /** Fasce longitudinali (spalle e maniche, fianchi dei pantaloni): immagine o colore pieno dentro i poligoni, in unità della sagoma. */
   bands?: { image: CanvasImageSource; polys: Pt[][] } | null
+  /** Righe in unità della sagoma, ognuna con il suo colore. */
+  stripes?: { color: string; poly: Pt[] }[] | null
   /** Metà sinistra e destra con grafica/colore propri (gambe del pantaloncino). */
   allOverHalves?: { left: CanvasImageSource | null; right: CanvasImageSource | null } | null
   /** Aree massime di stampa (guide), in unità della sagoma: centro e dimensioni. */
@@ -190,6 +192,11 @@ export function drawPanel(canvas: HTMLCanvasElement, spec: PanelSpec, width = PA
     const x0 = Math.min(...xs), y0 = Math.min(...ys)
     drawImageFit(ctx, spec.bands!.image, x0, y0, Math.max(...xs) - x0, Math.max(...ys) - y0, 'cover')
     ctx.restore()
+  }
+  for (const s of spec.stripes ?? []) {
+    tracePath(ctx, s.poly, shape, w, h)
+    ctx.fillStyle = s.color
+    ctx.fill()
   }
   for (const l of sideLayers) {
     if (l.area.area_type === 'all_over' && l.image) drawImageFit(ctx, l.image, ...rect(l.area), 'cover')

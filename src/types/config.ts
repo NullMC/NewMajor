@@ -24,6 +24,27 @@ export interface AssetRef {
   metadataDpi: number | null
   quality: AssetQuality
   acknowledgedLowQuality?: boolean
+  /**
+   * Modello all-over pronto (motivo generato): l'anteprima e il file di produzione lo ridisegnano
+   * in vettoriale sul pezzo, in mm reali. Il file SVG in `path` è una copia per l'archivio
+   * dell'ordine, creata quando la riga va nel carrello.
+   */
+  template?: PatternSpec
+}
+
+/** Motivi all-over pronti (lib/patterns/templates.ts). */
+export type PatternId =
+  | 'pinstripe' | 'bands' | 'hoops' | 'slashes' | 'halftone' | 'brush'
+  | 'shards' | 'waves' | 'chevron' | 'camo' | 'diamonds' | 'speedlines'
+
+export interface PatternSpec {
+  id: PatternId
+  /** Fondo, colore principale del motivo, colore di dettaglio (#RRGGBB). */
+  colors: [string, string, string]
+  /** Dimensione del motivo (1 = 100%). */
+  scale: number
+  /** Variante dei motivi casuali (pennellate, tagli, schegge, mimetico). */
+  seed: number
 }
 
 export interface AreaConfig {
@@ -117,12 +138,41 @@ export interface PlacedElement {
   color?: string
 }
 
-/** Fascia su maniche (capi) o fondo gamba (pantaloncini): colore diverso o grafica stampata. */
+/** Righe longitudinali: dal colletto lungo spalla e manica (capi superiori) o lungo il fianco della gamba. */
+export interface LongStripes {
+  color: string
+  /** Numero di righe (1–5), tutte larghe `lineMm` e distanti `gapMm`, centrate sulla cucitura. */
+  count: number
+  lineMm: number
+  gapMm: number
+}
+
+/** Righe sul fondo della manica o della gamba, parallele all'orlo. */
+export interface HemStripes {
+  /** Una riga per colore, dalla più vicina all'orlo verso l'alto (1–4). */
+  colors: string[]
+  lineMm: number
+  gapMm: number
+  /** Distanza della prima riga dall'orlo. */
+  offsetMm: number
+}
+
+export interface StripesConfig {
+  long?: LongStripes | null
+  hem?: HemStripes | null
+}
+
+/**
+ * Fascia su maniche (capi) o pantaloncino: colore diverso, grafica stampata o righe.
+ * Le righe usano mode 'color' (`color` = colore della prima riga) e il campo `stripes`, così gli
+ * ordini restano validi anche per le funzioni SQL che conoscono solo colore e grafica.
+ */
 export interface BandConfig {
   kitItemId?: string | null
   mode: 'color' | 'graphic'
   color?: string
   asset?: AssetRef | null
+  stripes?: StripesConfig | null
 }
 
 /**

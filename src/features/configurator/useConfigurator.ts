@@ -1,20 +1,45 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { AssetRef, AreaConfig, BandConfig, Configuration, PlacedElement, PrintZone, RosterEntry, SectionKey, TextStyle, ZoneLayout } from '@/types/config'
+import type {
+  AssetRef, AreaConfig, BandConfig, Configuration, PatternSpec, PlacedElement, PrintZone, RosterEntry, SectionKey, StripesConfig, TextStyle, ZoneLayout,
+} from '@/types/config'
 import { emptyConfiguration } from '@/types/config'
 import type { CustomizationArea, CustomizationAsset, ModelShape, PrintTechnique, PrintZoneRow, ProductDetail, QualitySettings } from '@/types/db'
 import { computePrice, configQuantity } from '@/lib/pricing'
 import { evaluateQuality, effectiveDpi, readImageInfo, type QualityReport } from '@/lib/imageQuality'
 import { uid } from '@/lib/slug'
-import { PUBLIC_BUCKET } from '@/lib/storage'
+import { PUBLIC_BUCKET, UPLOADS_BUCKET } from '@/lib/storage'
 import { centerIn, distribute, elementIssues, elementLabel, findZone, fitSize, heightOf, nextSlot, quickSpot, usableBox, zoneBox, type Box, type ElementIssue, type QuickSpot } from '@/lib/printing'
 import { assetDisplayUrl, storeGraphic } from '@/features/cart/assets'
 import { canvasToBlob, drawPanel, ensureFonts, isDark, LIVE_PANEL_WIDTH, type PanelLayer } from './garment/panel'
-import { areaBoxCm, drawSleeve, drawSleevePreview, silhouetteBands, sleeveInfo, toSilhouette, virtualPiece, withTextImages } from './garment/elements'
+import { areaBoxCm, drawSleeve, drawSleevePreview, silhouetteBands, silhouetteStripes, sleeveInfo, toSilhouette, virtualPiece, withTextImages } from './garment/elements'
 import { anchorOf, elementDpi, elementHeightCm, SECTION_LABEL, zonePiece, ZONE_LABEL, type ZonePiece } from '@/lib/patterns/placement'
-import type { PieceKind } from '@/lib/patterns/geometry'
+import { bounds, type PieceKind, type Vec } from '@/lib/patterns/geometry'
+import { hasStripes, stripeShapes } from '@/lib/patterns/bands'
+import { defaultPalette, drawPatternCanvas, patternInfo, patternSvg, piecePattern, REFERENCE_REGION } from '@/lib/patterns/templates'
 import { buildPlan, type ProductionPiece } from '@/lib/production/plan'
-import { drawPieceCanvas, modelBandPolys, PIECE_CANVAS_KINDS, PIECE_MODELS, type PieceCanvases, type PieceGuides, type PieceSet } from './garment/pieces'
+import { drawPieceCanvas, modelBandPolys, modelStripeShapes, PIECE_CANVAS_KINDS, PIECE_MODELS, type PieceCanvases, type PieceGuides, type PieceSet } from './garment/pieces'
 import { MODEL_PIECES } from './garment/pieceModels'
+
+const patternCache = new Map<string, HTMLCanvasElement>()
+/**
+ * Modello all-over come immagine per le anteprime proiettate (sagoma, maniche): il motivo è
+ * disegnato in mm reali sul riquadro del pezzo indicato, poi steso sul pannello come le grafiche.
+ */
+function patternImage(spec: PatternSpec, piece: Pick<ZonePiece, 'outline' | 'anchor'>, origin: Vec): HTMLCanvasElement {
+  const b = bounds(piece.outline)
+  const key = `${spec.id}|${spec.colors.join(',')}|${spec.scale}|${spec.seed}|${[b.minX, b.minY, b.maxX, b.maxY, origin[0], origin[1]].map(Math.round).join(',')}`
+  const hit = patternCache.get(key)
+  if (hit) return hit
+  const k = Math.min(1.6, 1400 / Math.max(b.width, b.height, 1)) // px per mm
+  const c = document.createElement('canvas')
+  c.width = Math.max(1, Math.round(b.width * k))
+  c.height = Math.max(1, Math.round(b.height * k))
+  const ctx = c.getContext('2d')
+  if (ctx) drawPatternCanvas(ctx, piecePattern(spec, piece.outline, origin, 0), ([x, y]) => [(x - b.minX) * k, (b.maxY - y) * k])
+  if (patternCache.size > 24) patternCache.delete(patternCache.keys().next().value!)
+  patternCache.set(key, c)
+  return c
+}
 
 const solidCache = new Map<string, HTMLCanvasElement>()
 /** Immagine 1×1 di un colore pieno (colori per sezione, fasce colorate). */
@@ -171,6 +196,7 @@ export function useConfigurator(
         } catch { /* immagine non disponibile */ }
       }
       for (const [key, asset] of allOverAssets(config)) {
+        if (asset.template) continue // disegnato dal motivo, il file serve solo all'archivio
         try {
           const url = await assetDisplayUrl(asset)
           if (url) next[key] = await loadImage(url)
@@ -264,12 +290,17 @@ export function useConfigurator(
   const band = (config.bands ?? []).find((b) => (b.kitItemId ?? null) === elementKit) ?? null
   const isBottom = (s: ModelShape) => s === 'shorts' || s === 'track_pants'
   /** Fascia del componente indicato come immagine (colore pieno o grafica). */
+  /** Righe del componente indicato (fascia in modalità righe), altrimenti null. */
+  const bandStripes = useCallback((kit: string | null): StripesConfig | null => {
+    const b = (config.bands ?? []).find((x) => (x.kitItemId ?? null) === kit)
+    return b && b.mode === 'color' && hasStripes(b.stripes) ? b.stripes! : null
+  }, [config.bands])
   const bandImage = useCallback((kit: string | null): CanvasImageSource | null => {
     const b = (config.bands ?? []).find((x) => (x.kitItemId ?? null) === kit)
-    if (!b) return null
+    if (!b || bandStripes(kit)) return null
     if (b.mode === 'color') return b.color ? solidImage(b.color) : null
     return images[`band:${kit ?? '_'}`] ?? null
-  }, [config.bands, images])
+  }, [config.bands, images, bandStripes])
 
   /** Rettangoli delle aree massime di stampa del lato indicato, in unità della sagoma (guide). */
   const zoneRectsFor = useCallback((side: 'front' | 'back') => printZones.filter((z) => z.zone === side).flatMap((z) => {
@@ -291,8 +322,19 @@ export function useConfigurator(
     if (!ao) return null
     const color = ao.colors?.[zone]
     if (color) return solidImage(color) // colore pieno al posto della grafica per questa sezione
+    const asset = ao.overrides?.[zone] ?? ao.asset
+    if (asset?.template) {
+      // modello pronto: davanti e dietro sulla sagoma in mm (attorno al centro collo), maniche sul
+      // loro pezzo, gambe sulla metà della sagoma
+      if (zone === 'sleeve_left' || zone === 'sleeve_right') { const p = pieceFor(zone, kit); return patternImage(asset.template, p, anchorOf(p)) }
+      const sil = virtualPiece(shapeOf(kit), zone === 'back' ? 'back' : 'front', kit)
+      if (zone === 'front' || zone === 'back') return patternImage(asset.template, sil, [0, 0])
+      const b = bounds(sil.outline)
+      const half: Vec[] = zone === 'leg_right' ? [[b.minX, b.minY], [0, b.minY], [0, b.maxY], [b.minX, b.maxY]] : [[0, b.minY], [b.maxX, b.minY], [b.maxX, b.maxY], [0, b.maxY]]
+      return patternImage(asset.template, { outline: half, anchor: { x: 0, y: 0 } }, [0, 0])
+    }
     return (ao.overrides?.[zone] ? images[allOverKey(kit, zone)] : images[allOverKey(kit, 'main')]) ?? null
-  }, [config.allOver, images])
+  }, [config.allOver, images, pieceFor, shapeOf])
 
   /**
    * Gambe del pantaloncino con grafica o colore diversi: metà sinistra e destra del pannello (viste
@@ -353,16 +395,20 @@ export function useConfigurator(
         // piana) e con le guide solo sul lato inquadrato, così sui fianchi del modello, dove davanti e
         // dietro si fondono, non compaiono le guide dell'altro lato
         const bandImg = bandImage(elementKit)
+        const st = bandStripes(elementKit)
         const bandsFor = (side: 'front' | 'back') => bandImg ? { image: bandImg, polys: silhouetteBands(shape, side, bandHeightCm * 10, isBottom(shape)) } : null
+        const stripesFor = (side: 'front' | 'back') => st ? silhouetteStripes(shape, side, st, isBottom(shape)) : null
         const common = { shape, baseColor, secondaryColor, layers, textStyle: config.textStyle!, highlightId: highlightArea, edges: false }
         const legs = (side: 'front' | 'back') => isBottom(shape) ? legHalves(elementKit, side) : null
-        drawPanel(frontCanvas, { ...common, bands: bandsFor('front'), side: 'front', guides: guides && view === 'front', allOver: allOverImage(elementKit, 'front'), allOverHalves: legs('front'), elements: silhouetteElements('front', shape, elementKit), zoneRects: guides ? zoneRectsFor('front') : [] }, LIVE_PANEL_WIDTH)
-        drawPanel(backCanvas, { ...common, bands: bandsFor('back'), side: 'back', guides: guides && view === 'back', allOver: allOverImage(elementKit, 'back'), allOverHalves: legs('back'), elements: silhouetteElements('back', shape, elementKit), zoneRects: guides ? zoneRectsFor('back') : [] }, LIVE_PANEL_WIDTH)
+        drawPanel(frontCanvas, { ...common, bands: bandsFor('front'), stripes: stripesFor('front'), side: 'front', guides: guides && view === 'front', allOver: allOverImage(elementKit, 'front'), allOverHalves: legs('front'), elements: silhouetteElements('front', shape, elementKit), zoneRects: guides ? zoneRectsFor('front') : [] }, LIVE_PANEL_WIDTH)
+        drawPanel(backCanvas, { ...common, bands: bandsFor('back'), stripes: stripesFor('back'), side: 'back', guides: guides && view === 'back', allOver: allOverImage(elementKit, 'back'), allOverHalves: legs('back'), elements: silhouetteElements('back', shape, elementKit), zoneRects: guides ? zoneRectsFor('back') : [] }, LIVE_PANEL_WIDTH)
         for (const [zone, canvas] of [['sleeve_left', sleeveLeftCanvas], ['sleeve_right', sleeveRightCanvas]] as const) {
-          // maniche: pezzo del cartamodello o pezzo indicativo; fascia lungo la sommità (capi superiori)
+          // maniche: pezzo del cartamodello o pezzo indicativo; fascia o righe lungo la sommità e sul fondo (capi superiori)
           const sleeveBand = !isBottom(shape) ? bandImg : null
-          drawSleeve(canvas, pieceFor(zone, elementKit), elements.filter((e) => e.zone === zone && (e.kitItemId ?? null) === elementKit), elementImages,
-            allOverImage(elementKit, zone), sleeveBand ? { image: sleeveBand, widthMm: bandHeightCm * 10 } : null)
+          const piece = pieceFor(zone, elementKit)
+          drawSleeve(canvas, piece, elements.filter((e) => e.zone === zone && (e.kitItemId ?? null) === elementKit), elementImages,
+            allOverImage(elementKit, zone), sleeveBand ? { image: sleeveBand, widthMm: bandHeightCm * 10 } : null,
+            st && !isBottom(shape) ? stripeShapes(zone, piece, st, false) : null)
         }
         if (pieceMode) {
           // ricostruzione dai pezzi: piano di produzione del capo in anteprima (riga del roster scelta)
@@ -391,7 +437,10 @@ export function useConfigurator(
             // fasce sulle cuciture del modello 3D (il file di produzione usa quelle del cartamodello)
             const modelPiece = MODEL_PIECES[shape]?.[kind]
             const shown = job?.band && modelPiece && piece
-              ? { ...job, band: { ...job.band, polys: modelBandPolys(kind, modelPiece, piece, job.band.widthMm) } } : job
+              ? job.band.shapes
+                ? { ...job, band: { ...job.band, shapes: st ? modelStripeShapes(kind, modelPiece, piece, st) : [] } }
+                : { ...job, band: { ...job.band, polys: modelBandPolys(kind, modelPiece, piece, job.band.widthMm) } }
+              : job
             if (shown) drawPieceCanvas(pieceCanvases[kind]!, shown, imageOf, config.textStyle!, g)
           }
         }
@@ -399,7 +448,7 @@ export function useConfigurator(
       })
     }, 16)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [areas, buildLayers, shape, baseColor, secondaryColor, config, guides, view, highlightArea, frontCanvas, backCanvas, silhouetteElements, elementKit, pieceFor, elements, elementImages, sleeveLeftCanvas, sleeveRightCanvas, allOverImage, bandImage, bandHeightCm, zoneRectsFor, legHalves, pieceMode, realPieces, product, row, pieceCanvases, imageOf, usableFor, pieceFor])
+  }, [areas, buildLayers, shape, baseColor, secondaryColor, config, guides, view, highlightArea, frontCanvas, backCanvas, silhouetteElements, elementKit, pieceFor, elements, elementImages, sleeveLeftCanvas, sleeveRightCanvas, allOverImage, bandImage, bandStripes, bandHeightCm, zoneRectsFor, legHalves, pieceMode, realPieces, product, row, pieceCanvases, imageOf, usableFor])
 
   // Azioni --------------------------------------------------------------------------
   const patch = useCallback((p: Partial<Configuration>) => setConfig((c) => ({ ...c, ...p })), [])
@@ -658,6 +707,13 @@ export function useConfigurator(
     })
   }, [elementKit])
 
+  /** Righe del componente visualizzato (null le toglie). Il colore della fascia è quello della prima riga. */
+  const setBandStripes = useCallback((st: StripesConfig | null) => {
+    if (!st) { setBand(null); return }
+    const first = st.long?.color ?? st.hem?.colors?.find(Boolean) ?? '#111111'
+    setBand({ mode: 'color', color: first.toUpperCase(), stripes: st })
+  }, [setBand])
+
   const uploadBand = useCallback(async (file: File) => {
     const info = await readImageInfo(file)
     const report = evaluateQuality(info, { print_width_cm: 40, print_height_cm: bandHeightCm, area_type: 'all_over' }, opts.quality)
@@ -761,6 +817,45 @@ export function useConfigurator(
     }
   }, [allOverPieces, allOverQuality, opts.quality, opts.userId, setAllOverAsset])
 
+  /** Tavolozza iniziale dei modelli pronti, dai colori del capo. */
+  const templatePalette = useMemo(() => defaultPalette(baseColor, secondaryColor), [baseColor, secondaryColor])
+
+  /**
+   * Modello pronto per il capo o per una sezione. Il file SVG per l'archivio dell'ordine si crea
+   * all'aggiunta al carrello (finalizeConfig): ogni modifica di colori o misura riparte da zero.
+   */
+  const setAllOverTemplate = useCallback((zone: SectionKey | 'main', spec: PatternSpec | null) => {
+    if (!spec) { setAllOverAsset(zone, null); return }
+    setAllOverAsset(zone, {
+      bucket: UPLOADS_BUCKET, name: `Modello ${patternInfo(spec.id).name}`, mime: 'image/svg+xml',
+      width: 0, height: 0, sizeBytes: 0, isVector: true, effectiveDpi: null, metadataDpi: null, quality: 'vector',
+      template: { ...spec, colors: spec.colors.map((c) => c.toUpperCase()) as PatternSpec['colors'] },
+    })
+  }, [setAllOverAsset])
+
+  /**
+   * Configurazione pronta per il carrello: i modelli pronti senza file vengono salvati come SVG
+   * (copia d'archivio scaricabile dall'admin; il file di produzione li ridisegna in vettoriale).
+   */
+  const finalizeConfig = useCallback(async (): Promise<Configuration> => {
+    const save = async (a: AssetRef): Promise<AssetRef> => {
+      if (!a.template || a.path || a.localKey) return a
+      const svg = patternSvg(a.template, REFERENCE_REGION, a.name)
+      const blob = new Blob([svg], { type: 'image/svg+xml' })
+      const stored = await storeGraphic(blob, opts.userId)
+      return { ...a, ...stored, sizeBytes: blob.size }
+    }
+    const allOver = []
+    for (const ao of config.allOver ?? []) {
+      const overrides: NonNullable<typeof ao.overrides> = {}
+      for (const [zone, a] of Object.entries(ao.overrides ?? {})) if (a) overrides[zone as SectionKey] = await save(a)
+      allOver.push({ ...ao, asset: await save(ao.asset), ...(ao.overrides ? { overrides } : {}) })
+    }
+    const next: Configuration = config.allOver ? { ...config, allOver } : config
+    if (next !== config) setConfig(next)
+    return next
+  }, [config, opts.userId])
+
   const pickAllOverLibrary = useCallback((zone: SectionKey | 'main', a: CustomizationAsset) => {
     const isVector = a.storage_path.toLowerCase().endsWith('.svg') || !a.width
     const asset: AssetRef = {
@@ -830,9 +925,12 @@ export function useConfigurator(
       if ((q === 'warn' || q === 'poor') && e.asset && !e.asset.acknowledgedLowQuality) out.push({ section: 'elements', message: `${label}: conferma di aver preso visione della qualità della grafica.` })
     }
     for (const b of config.bands ?? []) {
+      const comp = product.kit_items.find((k) => k.id === b.kitItemId)?.label
       if (b.mode === 'graphic' && !b.asset) {
-        const comp = product.kit_items.find((k) => k.id === b.kitItemId)?.label
         out.push({ section: 'bands', message: `Fascia${comp ? ` (${comp})` : ''}: carica la grafica o scegli un colore.` })
+      }
+      if (b.stripes && !hasStripes(b.stripes)) {
+        out.push({ section: 'bands', message: `Righe${comp ? ` (${comp})` : ''}: attiva almeno un gruppo di righe o scegli “Nessuna”.` })
       }
     }
     if (roster) {
@@ -866,8 +964,10 @@ export function useConfigurator(
     const f = document.createElement('canvas')
     const b = document.createElement('canvas')
     const mainKit = product.product_type === 'kit' ? firstKitItem : null
-    drawPanel(f, { ...common, bands: mainBands('front'), side: 'front', allOver: allOverImage(mainKit, 'front'), allOverHalves: mainBottom ? legHalves(mainKit, 'front') : null, elements: silhouetteElements('front', mainShape, mainKit) }, 1024)
-    drawPanel(b, { ...common, bands: mainBands('back'), side: 'back', allOver: allOverImage(mainKit, 'back'), allOverHalves: mainBottom ? legHalves(mainKit, 'back') : null, elements: silhouetteElements('back', mainShape, mainKit) }, 1024)
+    const mainStripes = bandStripes(mainKit)
+    const stripesFor = (side: 'front' | 'back') => mainStripes ? silhouetteStripes(mainShape, side, mainStripes, mainBottom) : null
+    drawPanel(f, { ...common, bands: mainBands('front'), stripes: stripesFor('front'), side: 'front', allOver: allOverImage(mainKit, 'front'), allOverHalves: mainBottom ? legHalves(mainKit, 'front') : null, elements: silhouetteElements('front', mainShape, mainKit) }, 1024)
+    drawPanel(b, { ...common, bands: mainBands('back'), stripes: stripesFor('back'), side: 'back', allOver: allOverImage(mainKit, 'back'), allOverHalves: mainBottom ? legHalves(mainKit, 'back') : null, elements: silhouetteElements('back', mainShape, mainKit) }, 1024)
     const out: Partial<Record<'front' | 'back' | 'sleeveLeft' | 'sleeveRight', Blob>> = {}
     const [front, back] = await Promise.all([canvasToBlob(f), canvasToBlob(b)])
     if (front) out.front = front
@@ -878,12 +978,13 @@ export function useConfigurator(
       const piece = pieceFor(zone, mainKit)
       const els = elements.filter((e) => e.zone === zone && (e.kitItemId ?? null) === mainKit)
       const fill = allOverImage(mainKit, zone)
-      if (!els.length && !fill && !mainBand) continue
-      const blob = await canvasToBlob(drawSleevePreview(piece, els, elementImages, baseColor, fill, mainBand ? { image: mainBand, widthMm: mainBandMm } : null))
+      const sleeveStripes = mainStripes && !mainBottom ? stripeShapes(zone, piece, mainStripes, false) : null
+      if (!els.length && !fill && !mainBand && !sleeveStripes?.length) continue
+      const blob = await canvasToBlob(drawSleevePreview(piece, els, elementImages, baseColor, fill, mainBand ? { image: mainBand, widthMm: mainBandMm } : null, sleeveStripes))
       if (blob) out[key] = blob
     }
     return out
-  }, [buildLayers, product, firstKitItem, baseColor, secondaryColor, config.textStyle, silhouetteElements, pieceFor, elements, elementImages, allOverImage, bandImage, bandHeightCm, legHalves])
+  }, [buildLayers, product, firstKitItem, baseColor, secondaryColor, config.textStyle, silhouetteElements, pieceFor, elements, elementImages, allOverImage, bandImage, bandStripes, bandHeightCm, legHalves])
 
   return {
     product, config, setConfig, patch, setArea, toggleOption, uploadGraphic, pickLibraryAsset, setRoster, setTextStyle,
@@ -899,9 +1000,10 @@ export function useConfigurator(
       right: sleeveInfo(pieceFor('sleeve_right', elementKit), sleeveRightCanvas, !!allOverImage(elementKit, 'sleeve_right')),
     },
     addElement, updateElement, removeElement, centerElement, replaceElementAsset, elementQuality, elementUploading, elementHeightCm,
-    bandEnabled, bandHeightCm, band, setBand, uploadBand, isBottomShape: isBottom(shape),
+    bandEnabled, bandHeightCm, band, setBand, setBandStripes, uploadBand, isBottomShape: isBottom(shape),
     allOverEnabled, allOverKitCount, allOver, allOverZones, allOverPieces, allOverUploading, allOverQuality,
-    setAllOverAsset, setAllOverColor, uploadAllOver, pickAllOverLibrary,
+    setAllOverAsset, setAllOverColor, uploadAllOver, pickAllOverLibrary, setAllOverTemplate, templatePalette,
+    finalizeConfig,
   }
 }
 
