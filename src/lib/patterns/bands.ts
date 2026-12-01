@@ -47,25 +47,42 @@ export function shoulderStripes(piece: PieceShape, widthMm: number): Vec[][] {
 export function shoulderStripesAt(piece: PieceShape, from: number, to: number): Vec[][] {
   const b = bounds(piece.outline)
   const [ax] = anchorOf(piece)
+  const pts = piece.outline
+  const n = pts.length
   const out: Vec[][] = []
   for (const side of [-1, 1]) {
-    const pts = piece.outline.filter(([x]) => (x - ax) * side > 0)
-    if (pts.length < 2) continue
-    const neck = pts.reduce((a, p) => (p[1] > a[1] ? p : a))
-    const top = pts.filter(([, y]) => y >= neck[1] - b.height * 0.15)
-    const tip = top.reduce((a, p) => ((p[0] - ax) * side > (a[0] - ax) * side ? p : a))
-    const dx = tip[0] - neck[0], dy = tip[1] - neck[1], len = Math.hypot(dx, dy)
-    if (len < 10) continue
-    const d: Vec = [dx / len, dy / len]
-    // normale verso l'interno del pezzo (verso il basso)
-    let n: Vec = [-d[1], d[0]]
-    if (n[1] > 0) n = [-n[0], -n[1]]
-    // lungo la spalla si ferma alla punta (oltre comincia il giromanica: la fascia prosegue sulla
-    // manica); verso l'esterno della cucitura sborda per coprire l'abbondanza
-    const END = 2
-    const P: Vec = [neck[0] - d[0] * END, neck[1] - d[1] * END], Q: Vec = [tip[0] + d[0] * END, tip[1] + d[1] * END]
-    const at = (p: Vec, k: number): Vec => [p[0] + n[0] * k, p[1] + n[1] * k]
-    out.push([at(P, from), at(Q, from), at(Q, to), at(P, to)])
+    const idx = pts.map((_, i) => i).filter((i) => (pts[i][0] - ax) * side > 0)
+    if (idx.length < 2) continue
+    const neckI = idx.reduce((a, i) => (pts[i][1] > pts[a][1] ? i : a))
+    const top = idx.filter((i) => pts[i][1] >= pts[neckI][1] - b.height * 0.15)
+    const tipI = top.reduce((a, i) => ((pts[i][0] - ax) * side > (pts[a][0] - ax) * side ? i : a))
+    if (Math.hypot(pts[tipI][0] - pts[neckI][0], pts[tipI][1] - pts[neckI][1]) < 10) continue
+    // la cucitura vera: il tratto di contorno tra l'angolo del collo e la punta della spalla (dei due
+    // versi di percorrenza, quello che resta in alto), non la corda tra i due punti
+    const walk = (dir: 1 | -1) => {
+      const chain: Vec[] = []
+      for (let i = neckI, k = 0; k <= n; i = (i + dir + n) % n, k++) { chain.push(pts[i]); if (i === tipI) return chain }
+      return null
+    }
+    const chains = [walk(1), walk(-1)].filter((c): c is Vec[] => !!c)
+    const chain = chains.reduce((a, c) => (Math.min(...c.map((p) => p[1])) > Math.min(...a.map((p) => p[1])) ? c : a))
+    // normale verso l'interno del pezzo (verso il basso) in ogni punto, dalla tangente media
+    const normals = chain.map((_, i) => {
+      const a = chain[Math.max(0, i - 1)], c = chain[Math.min(chain.length - 1, i + 1)]
+      const tx = c[0] - a[0], ty = c[1] - a[1], l = Math.hypot(tx, ty) || 1
+      let nx = -ty / l, ny = tx / l
+      if (ny > 0) { nx = -nx; ny = -ny }
+      return [nx, ny] as Vec
+    })
+    // ai due capi sborda oltre il contorno: oltre la punta della spalla non c'è più tessuto del pezzo
+    // (il giromanica scende verso l'interno), e il contorno è semplificato rispetto al bordo vero del
+    // capo, che arriva qualche millimetro più in fuori; senza margine resterebbe una tacca bianca
+    // dove la fascia passa sulla manica. Al collo basta poco, il bordino del colletto lo copre.
+    const NECK_END = 4, TIP_END = 30
+    const ext = (p: Vec, q: Vec, d: number): Vec => { const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [p[0] + ((p[0] - q[0]) / l) * d, p[1] + ((p[1] - q[1]) / l) * d] }
+    const line = [ext(chain[0], chain[1], NECK_END), ...chain.slice(1, -1), ext(chain[chain.length - 1], chain[chain.length - 2], TIP_END)]
+    const at = (k: number) => line.map((p, i) => [p[0] + normals[i][0] * k, p[1] + normals[i][1] * k] as Vec)
+    out.push([...at(from), ...at(to).reverse()])
   }
   return out
 }
