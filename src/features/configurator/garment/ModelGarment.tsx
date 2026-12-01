@@ -17,7 +17,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { ModelShape } from '@/types/db'
 import { getShape } from './shapes'
 import { MODEL_OUTLINES } from './outlines'
-import { legUv, rowFitUv, type PieceShapes } from './pieces'
+import { FIT_ROWS, fitTable, fitUv, type PieceShapes } from './pieces'
 
 export interface GarmentModel {
   url: string
@@ -77,7 +77,6 @@ export function loadModel(url: string) {
         // pezzo del cartamodello (modelli ricostruiti dai pezzi); il loader aggiunge _1, _2… alle
         // primitive delle mesh composte e ai nomi ripetuti
         g.userData.piece = mesh.name.replace(/_\d+$/, '')
-        g.userData.pieceRows = mesh.userData.pieceRows // larghezza del pezzo del modello riga per riga
         geos.push(g)
       })
       return geos
@@ -221,26 +220,58 @@ diffuseColor.rgb *= col;`,
   return { mat, uniforms }
 }
 
-/** Capo ricostruito dai pezzi: ogni mesh con la texture del suo pezzo, le finiture nel colore dei profili. */
 /**
- * Materiale del pezzo con il livello delle fasce: la stampa usa le UV adattate al cartamodello,
- * il livello le UV originali del modello (attributo uvModel), così le righe restano dritte.
+ * Materiale del pezzo. La stampa del cartamodello viene letta con l'adattamento al pezzo calcolato
+ * pixel per pixel dalla tabella `fit` (vedi fitTable): con le UV adattate solo ai vertici, dentro
+ * ogni triangolo le linee delle grafiche diventerebbero spezzate. Il livello delle fasce usa le UV
+ * originali del modello (attributo uvModel), così le righe restano dritte.
  */
-function pieceMaterial(map: THREE.Texture, overlay?: THREE.Texture) {
+function pieceMaterial(map: THREE.Texture, fit: THREE.DataTexture, overlay?: THREE.Texture) {
   const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.86, metalness: 0, side: THREE.DoubleSide })
-  if (!overlay) return mat
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uOverlay = { value: overlay }
+    sh.uniforms.uOverlay = { value: overlay ?? EMPTY }
+    sh.uniforms.uFit = { value: fit }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 uvModel;\nvarying vec2 vUvModel;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvUvModel = uvModel;')
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uOverlay;\nvarying vec2 vUvModel;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\nvec4 ovl = texture2D(uOverlay, vUvModel);\ndiffuseColor.rgb = mix(diffuseColor.rgb, ovl.rgb, ovl.a);')
+      .replace('#include <common>', `#include <common>
+uniform sampler2D uOverlay;
+uniform sampler2D uFit;
+varying vec2 vUvModel;
+vec4 fitRow(float v) {
+  float f = clamp(v, 0.0, 1.0) * ${FIT_ROWS - 1}.0;
+  float i0 = floor(f);
+  float i1 = min(i0 + 1.0, ${FIT_ROWS - 1}.0);
+  vec4 a = texture2D(uFit, vec2((i0 + 0.5) / ${FIT_ROWS}.0, 0.5));
+  vec4 b = texture2D(uFit, vec2((i1 + 0.5) / ${FIT_ROWS}.0, 0.5));
+  return mix(a, b, f - i0);
+}
+vec2 fitUv(vec2 m) {
+  vec4 r = fitRow(m.y);
+  float t = clamp((m.x - r.x) / max(1e-4, r.y - r.x), -0.05, 1.05);
+  return vec2(r.z + t * (r.w - r.z), m.y);
+}`)
+      .replace('#include <map_fragment>', `#ifdef USE_MAP
+diffuseColor *= texture2D(map, fitUv(vUvModel));
+#endif
+vec4 ovl = texture2D(uOverlay, vUvModel);
+diffuseColor.rgb = mix(diffuseColor.rgb, ovl.rgb, ovl.a);`)
   }
-  mat.customProgramCacheKey = () => 'piece-overlay'
+  mat.customProgramCacheKey = () => 'piece-fit'
   return mat
 }
+
+/** Tabella dell'adattamento come texture (una riga di FIT_ROWS texel [sl, sr, dl, dr]). */
+function fitTexture(table: Float32Array) {
+  const t = new THREE.DataTexture(table, FIT_ROWS, 1, THREE.RGBAFormat, THREE.FloatType)
+  t.minFilter = THREE.NearestFilter
+  t.magFilter = THREE.NearestFilter
+  t.needsUpdate = true
+  return t
+}
+
+/** Capo ricostruito dai pezzi: ogni mesh con la texture del suo pezzo, le finiture nel colore dei profili. */
 
 export function PieceGarment({ geos, textures, overlays = {}, shapes, baseColor, trimColor }: {
   geos: THREE.BufferGeometry[]; textures: Partial<Record<string, THREE.Texture>>; overlays?: Partial<Record<string, THREE.Texture>>
@@ -248,28 +279,40 @@ export function PieceGarment({ geos, textures, overlays = {}, shapes, baseColor,
 }) {
   // UV adattate al contorno del pezzo del prodotto: le gambe per giro e altezza, gli altri pezzi riga per riga
   const shapeKey = JSON.stringify(Object.keys(shapes).map((k) => [k, shapes[k as keyof PieceShapes]?.outline.length, shapes[k as keyof PieceShapes]?.anchor]))
-  const fitted = useMemo(() => geos.map((g) => {
-    const piece = g.userData.piece as string
-    const leg = piece === 'leg_left' || piece === 'leg_right'
-    const sh = shapes[piece as keyof PieceShapes]
-    const rows = g.userData.pieceRows as [number, number][] | undefined
-    if (!sh || !g.attributes.uv || (!leg && !rows?.length)) return g
-    const out = g.clone()
-    // UV quantizzate (interi normalizzati): lette con getX/getY, che le riportano a 0..1
-    const src = g.attributes.uv
-    const ts = new Float32Array(src.count * 2)
-    for (let i = 0; i < src.count; i++) { ts[i * 2] = src.getX(i); ts[i * 2 + 1] = src.getY(i) }
-    out.setAttribute('uv', new THREE.BufferAttribute(leg ? legUv(ts, sh) : rowFitUv(ts, rows!, sh), 2))
-    // UV originali del modello per il livello delle fasce
-    out.setAttribute('uvModel', new THREE.BufferAttribute(ts, 2))
-    return out
-  }), [geos, shapeKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => { for (const g of fitted) if (!geos.includes(g)) g.dispose() }, [fitted, geos])
+  const { fitted, fits } = useMemo(() => {
+    const fits = new Map<string, THREE.DataTexture>()
+    const fitted = geos.map((g) => {
+      const piece = g.userData.piece as string
+      const leg = piece === 'leg_left' || piece === 'leg_right'
+      const sh = shapes[piece as keyof PieceShapes]
+      if (!sh || !g.attributes.uv) return g
+      const table = fitTable(sh, leg)
+      if (!fits.has(piece)) fits.set(piece, fitTexture(table))
+      const out = g.clone()
+      // UV quantizzate (interi normalizzati): lette con getX/getY, che le riportano a 0..1
+      const src = g.attributes.uv
+      const ts = new Float32Array(src.count * 2)
+      for (let i = 0; i < src.count; i++) { ts[i * 2] = src.getX(i); ts[i * 2 + 1] = src.getY(i) }
+      // UV adattate ai vertici (le usa solo three per la mappa; il materiale le ricalcola per pixel)
+      out.setAttribute('uv', new THREE.BufferAttribute(fitUv(ts, table), 2))
+      // UV originali del modello: adattamento pixel per pixel e livello delle fasce
+      out.setAttribute('uvModel', new THREE.BufferAttribute(ts, 2))
+      return out
+    })
+    return { fitted, fits }
+  }, [geos, shapeKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => {
+    for (const g of fitted) if (!geos.includes(g)) g.dispose()
+    for (const t of fits.values()) t.dispose()
+  }, [fitted, fits, geos])
   const mats = useMemo(() => {
     const out = new Map<string, THREE.MeshStandardMaterial>()
-    for (const [k, t] of Object.entries(textures)) if (t) out.set(k, pieceMaterial(t, overlays[k]))
+    for (const [k, t] of Object.entries(textures)) {
+      const fit = fits.get(k)
+      if (t && fit) out.set(k, pieceMaterial(t, fit, overlays[k]))
+    }
     return out
-  }, [textures, overlays])
+  }, [textures, overlays, fits])
   const trim = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0, side: THREE.DoubleSide }), [])
   const plain = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0, side: THREE.DoubleSide }), [])
   useEffect(() => { trim.color.set(trimColor); plain.color.set(baseColor) }, [trim, plain, trimColor, baseColor])

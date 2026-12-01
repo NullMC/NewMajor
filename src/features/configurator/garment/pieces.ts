@@ -3,7 +3,7 @@
 // grafica all-over, fascia, nomi, numeri e aree di stampa in mm) e applicato alla mesh del modello
 // 3D che corrisponde allo stesso pezzo (UV normalizzate sul riquadro del pezzo, vedi
 // scripts/models/piece_uv.mjs; per le gambe di pantaloncini e pantaloni scripts/models/leg_uv.mjs,
-// adattate riga per riga al contorno del pezzo con legUv). Così l'anteprima mostra le grafiche
+// adattate riga per riga al contorno del pezzo con fitTable). Così l'anteprima mostra le grafiche
 // dove verranno stampate e cucite.
 
 import type { AssetRef, StripesConfig, TextStyle } from '@/types/config'
@@ -37,11 +37,6 @@ export type PieceShapes = Partial<Record<PieceCanvasKind, { outline: Vec[]; anch
  */
 export interface PieceSet { canvases: PieceCanvases; shapes: PieceShapes; overlays?: PieceCanvases }
 
-/**
- * UV delle gambe: da (t, s) del modello (giro attorno alla gamba dal bordo "davanti" del pezzo a
- * quello "dietro", altezza dalla vita all'orlo) alle coordinate del canvas del pezzo. Ogni riga
- * del modello copre l'intera larghezza del pezzo a quell'altezza: nessuna parte resta scoperta.
- */
 /** Intervallo [sinistra, destra] (mm) del pezzo a ogni riga, dall'alto (riga 0) al basso (riga ROWS). */
 function outlineRows(outline: Vec[], ROWS: number): [number, number][] {
   const b = bounds(outline)
@@ -62,52 +57,52 @@ function rowAt(rows: [number, number][], v: number): [number, number] {
   return [rows[r0][0] + (rows[r1][0] - rows[r0][0]) * k, rows[r0][1] + (rows[r1][1] - rows[r0][1]) * k]
 }
 
+/** Righe della tabella di adattamento (altezze campionate da v = 0 a v = 1). */
+export const FIT_ROWS = 256
+
 /**
- * Pezzi del busto e maniche: le UV del modello (u, v normalizzate sul suo pezzo) vengono adattate
- * riga per riga al pezzo del prodotto. A ogni altezza la larghezza del pezzo del modello (`srcRows`,
- * salvata nel GLB da piece_uv.mjs) corrisponde alla larghezza del pezzo del cartamodello: spalle,
- * giromanica e fianchi coincidono, e le fasce o le grafiche vicino ai bordi cadono al posto giusto.
+ * Tabella dell'adattamento dal pezzo del modello 3D al canvas del pezzo del cartamodello: per FIT_ROWS
+ * altezze v (0 in alto, 1 in basso) [sl, sr, dl, dr]. Un punto a u sulla riga va a dl + t·(dr − dl)
+ * con t = (u − sl)/(sr − sl). Il materiale la applica pixel per pixel (vedi ModelGarment): calcolata
+ * solo ai vertici, tra un vertice e l'altro le linee delle grafiche diventerebbero spezzate.
+ *
+ * - Busto e maniche: le UV del modello sono già il suo pezzo in piano (piece_uv.mjs), che va sul
+ *   riquadro del pezzo del cartamodello in proporzione: le linee delle grafiche restano dritte.
+ *   Adattarlo riga per riga ai contorni le piegherebbe dove giromanica e spalle dei due pezzi non
+ *   sono alla stessa altezza. Il canvas è pieno fino ai bordi del riquadro, quindi nessuna parte
+ *   resta scoperta; le fasce sono disegnate sul pezzo del modello (drawModelOverlay).
+ * - Gambe: le UV del modello sono (t, s) di leg_uv.mjs, giro attorno alla gamba dal bordo "davanti"
+ *   del pezzo a quello "dietro" e altezza dalla vita all'orlo, e ogni riga copre l'intera larghezza
+ *   del pezzo a quell'altezza.
  */
-export function rowFitUv(uvs: ArrayLike<number>, srcRows: [number, number][], shape: { outline: Vec[] }): Float32Array {
+export function fitTable(shape: { outline: Vec[]; anchor: PieceAnchor }, leg: boolean): Float32Array {
+  const out = new Float32Array(FIT_ROWS * 4)
+  if (!leg) {
+    for (let j = 0; j < FIT_ROWS; j++) out.set([0, 1, 0, 1], j * 4)
+    return out
+  }
   const b = bounds(shape.outline)
   const dst = outlineRows(shape.outline, 240)
-  // righe degeneri (un solo punto, agli estremi): si usa la riga valida più vicina
-  const src = srcRows.map((r) => [r[0], r[1]] as [number, number])
-  for (let i = 0; i < src.length; i++) {
-    if (src[i][1] - src[i][0] >= 0.02) continue
-    for (let k = 1; k < src.length; k++) {
-      const n = src[i + k] && src[i + k][1] - src[i + k][0] >= 0.02 ? src[i + k] : src[i - k] && src[i - k][1] - src[i - k][0] >= 0.02 ? src[i - k] : null
-      if (n) { src[i] = [n[0], n[1]]; break }
-    }
-  }
-  const out = new Float32Array(uvs.length)
-  for (let i = 0; i < uvs.length; i += 2) {
-    const u = uvs[i], v = uvs[i + 1]
-    // righe cercate appena dentro il pezzo (agli estremi orli curvi e punte danno righe di un punto)
-    const vr = Math.min(0.99, Math.max(0.01, v))
-    const [sl, sr] = rowAt(src, vr)
-    const [dl, dr] = rowAt(dst, vr)
-    const t = Math.min(1.05, Math.max(-0.05, (u - sl) / Math.max(1e-4, sr - sl)))
-    out[i] = (dl + t * (dr - dl) - b.minX) / b.width
-    out[i + 1] = v
+  const nx = (x: number) => (x - b.minX) / b.width
+  // il bordo "davanti" del pezzo è quello del centro davanti in vita (x, y), l'altro è il dietro (bx, by)
+  const frontLeft = (shape.anchor.x ?? b.minX) <= (shape.anchor.bx ?? b.maxX)
+  for (let j = 0; j < FIT_ROWS; j++) {
+    const [xl, xr] = rowAt(dst, j / (FIT_ROWS - 1))
+    out.set([0, 1, nx(frontLeft ? xl : xr), nx(frontLeft ? xr : xl)], j * 4)
   }
   return out
 }
 
-export function legUv(ts: ArrayLike<number>, shape: { outline: Vec[]; anchor: PieceAnchor }): Float32Array {
-  const b = bounds(shape.outline)
-  const ROWS = 240
-  const rows = outlineRows(shape.outline, ROWS)
-  // il bordo "davanti" del pezzo è quello del centro davanti in vita (x, y), l'altro è il dietro (bx, by)
-  const frontLeft = (shape.anchor.x ?? b.minX) <= (shape.anchor.bx ?? b.maxX)
-  const out = new Float32Array(ts.length)
-  for (let i = 0; i < ts.length; i += 2) {
-    const t = Math.min(1, Math.max(0, ts[i])), s = Math.min(1, Math.max(0, ts[i + 1]))
-    const f = s * ROWS, r0 = Math.floor(f), r1 = Math.min(ROWS, r0 + 1), k = f - r0
-    const xl = rows[r0][0] + (rows[r1][0] - rows[r0][0]) * k, xr = rows[r0][1] + (rows[r1][1] - rows[r0][1]) * k
-    const x = frontLeft ? xl + t * (xr - xl) : xr - t * (xr - xl)
-    out[i] = (x - b.minX) / b.width
-    out[i + 1] = s
+/** Le UV del modello portate sul canvas del pezzo con la tabella (stessi calcoli del materiale). */
+export function fitUv(uvs: ArrayLike<number>, table: Float32Array): Float32Array {
+  const out = new Float32Array(uvs.length)
+  for (let i = 0; i < uvs.length; i += 2) {
+    const u = uvs[i], v = uvs[i + 1]
+    const f = Math.min(1, Math.max(0, v)) * (FIT_ROWS - 1), r0 = Math.floor(f), r1 = Math.min(FIT_ROWS - 1, r0 + 1), k = f - r0
+    const [sl, sr, dl, dr] = [0, 1, 2, 3].map((c) => table[r0 * 4 + c] + (table[r1 * 4 + c] - table[r0 * 4 + c]) * k)
+    const t = Math.min(1.05, Math.max(-0.05, (u - sl) / Math.max(1e-4, sr - sl)))
+    out[i] = dl + t * (dr - dl)
+    out[i + 1] = v
   }
   return out
 }
