@@ -6,18 +6,21 @@
 //   npm i @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer gl-matrix
 import { NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions'
-import { prune, dedup, weld, simplify, quantize, getBounds, transformMesh } from '@gltf-transform/functions'
-import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
+import { prune, dedup, weld, simplify, quantize, getBounds, transformMesh, dequantize, flatten, join } from '@gltf-transform/functions'
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 import { mat4 } from 'gl-matrix'
 
 const [input, output, ratioArg, note] = process.argv.slice(2)
 const ratio = Number(ratioArg ?? 0.45)
+await MeshoptDecoder.ready
 await MeshoptEncoder.ready
 await MeshoptSimplifier.ready
 
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder })
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder })
 const doc = await io.read(input)
 const root = doc.getRoot()
+// un modello già ottimizzato è quantizzato (interi): le trasformazioni sotto azzererebbero le normali
+await doc.transform(dequantize())
 
 // 1. via texture e materiali di stoffa: un solo materiale neutro
 for (const t of root.listTextures()) t.dispose()
@@ -57,6 +60,8 @@ for (const node of root.listNodes()) {
 }
 
 // 3. alleggerisce e comprime
+// un'unica mesh (una sola chiamata di disegno), salvo i modelli con i pezzi del cartamodello (KEEP_UV)
+if (!process.env.KEEP_UV) await doc.transform(flatten(), join({ keepNamed: false }))
 await doc.transform(
   dedup(),
   weld(),
