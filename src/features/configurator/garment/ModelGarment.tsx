@@ -48,6 +48,10 @@ export const GARMENT_MODELS: Partial<Record<ModelShape, GarmentModel>> = {
   jacket: fromOutline('/models/jacket.glb', MODEL_OUTLINES.jacket),
   puffer: fromOutline('/models/puffer.glb', MODEL_OUTLINES.puffer),
   shorts: fromOutline('/models/shorts.glb', MODEL_OUTLINES.shorts),
+  leggings: fromOutline('/models/leggings.glb', MODEL_OUTLINES.leggings),
+  skirt: fromOutline('/models/skirt.glb', MODEL_OUTLINES.skirt),
+  backpack: fromOutline('/models/backpack.glb', MODEL_OUTLINES.backpack),
+  socks: fromOutline('/models/socks.glb', MODEL_OUTLINES.socks),
 }
 
 /** Manica per l'anteprima: canvas con i soli elementi e riquadro/riferimento del pezzo in mm. */

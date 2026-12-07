@@ -29,6 +29,11 @@ const MODELS = {
   jacket: { file: 'jacket.glb', mm: 780, neckY: 84, backNeckY: 90 },
   puffer: { file: 'puffer.glb', mm: 950, neckY: 67, backNeckY: 73 },
   shorts: { file: 'shorts.glb', mm: 500, bottom: true },
+  leggings: { file: 'leggings.glb', mm: 950, bottom: true },
+  skirt: { file: 'skirt.glb', mm: 400, bottom: true },
+  // senza maniche: zaino (riferimento in cima al corpo, sotto la maniglia) e calza (bordo superiore)
+  backpack: { file: 'backpack.glb', mm: 420, neckY: 89, backNeckY: 89, noSleeve: true },
+  socks: { file: 'socks.glb', mm: 450, noSleeve: true },
 }
 
 const H = 800 // pixel per unità di altezza
@@ -181,7 +186,7 @@ for (const [shape, m] of Object.entries(MODELS)) {
   const topRow = centreRows[0], hemRow = centreRows[centreRows.length - 1]
   const info = { outline, hemY: +((1 - hemRow / H) * 100).toFixed(1), neckY: m.neckY ?? +((1 - topRow / H) * 100).toFixed(1), backNeckY: m.backNeckY ?? m.neckY ?? +((1 - topRow / H) * 100).toFixed(1), unitPerMm: +(1 / m.mm).toFixed(7) }
 
-  if (!m.bottom) {
+  if (!m.bottom && !m.noSleeve) {
     // mezza larghezza del busto: minimo dell'intervallo centrale tra 8% e 45% dell'altezza del busto
     const torsoH = hemRow - topRow
     let half = Infinity

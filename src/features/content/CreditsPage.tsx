@@ -15,6 +15,10 @@ const MODELS = [
   { use: 'Piumino con cappuccio', title: 'men s black puffy jacket', author: 'funlab117', url: 'https://sketchfab.com/3d-models/men-s-black-puffy-jacket-587515ac17ad49db9541ff7c0c06affb', license: CC_BY },
   { use: 'Giubbotto con cappuccio', title: 'Hooded Jacket', author: 'ArtDevice', url: 'https://sketchfab.com/3d-models/hooded-jacket-562280813fa74612a89369d4b791e011', license: CC_BY },
   { use: 'Felpa con cappuccio', title: 'Hoodie', author: 'Virtual Pandora', url: 'https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f', license: CC_BY },
+  { use: 'Zaino', title: 'Minimalist backpack', author: 'Jungle Jim', url: 'https://sketchfab.com/3d-models/minimalist-backpack-13b084b9fb654c6896c98357f838a588', license: CC_BY },
+  { use: 'Calza', title: 'Long White Cotton Socks', author: 'SM5 by Heledahn', url: 'https://sketchfab.com/3d-models/long-white-cotton-socks-fda7ccb6b3044008b213a0a05d5d58d5', license: CC_BY },
+  { use: 'Leggings', title: 'FO4 - "CMFRT+" Leggings', author: 'EvTital', url: 'https://sketchfab.com/3d-models/fo4-cmfrt-leggings-f07e801ec2124c69ba6e874606c2c8a7', license: CC_BY },
+  { use: 'Pantagonna', title: '18PG204 Golf Skort-Tech Pack and Sew-By', author: 'sinkevichmary', url: 'https://sketchfab.com/3d-models/18pg204-golf-skort-tech-pack-and-sew-by-1456a223834941d9ac833c3f49b7dbb9', license: CC_BY },
 ]
 
 export default function CreditsPage() {

@@ -99,7 +99,7 @@ export function silhouetteUnitsPerMm(shape: ModelShape): number {
  */
 export function virtualPiece(shape: ModelShape, zone: PrintZone, kitItemId: string | null): ZonePiece {
   if (zone === 'sleeve_left' || zone === 'sleeve_right') {
-    const long = !['tshirt', 'polo', 'tank', 'shorts', 'track_pants'].includes(shape)
+    const long = !['tshirt', 'polo', 'tank', 'shorts', 'track_pants', 'skirt', 'backpack', 'socks'].includes(shape)
     const h = long ? 600 : 250
     return { kitItemId, zone, size: '—', name: 'Manica', outline: [[-190, 0], [190, 0], [190, -h], [-190, -h]], anchor: { x: 0, y: 0 }, virtual: true }
   }

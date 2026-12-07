@@ -50,7 +50,12 @@ export interface GarmentShape {
 
 /** Sagome generate dai modelli 3D reali (vedi outlines.ts). */
 const GENERATED: Partial<Record<ModelShape, ModelOutline>> = MODEL_OUTLINES
-const BOTTOMS: ModelShape[] = ['shorts', 'track_pants']
+const BOTTOMS: ModelShape[] = ['shorts', 'track_pants', 'leggings', 'skirt']
+
+/** Capo inferiore (si indossa in vita): righe lungo il fianco, scala misurata in vita. */
+export function isBottomShape(kind: ModelShape): boolean {
+  return BOTTOMS.includes(kind)
+}
 
 function tshirt(longSleeve: boolean, neckDepth: number): { outline: Pt[]; trims: Pt[][] } {
   const b = new PathBuilder().move(27.5, -10).quad(30.5, 22, 29, 50)
@@ -162,4 +167,8 @@ export const SHAPE_LABEL: Record<ModelShape, string> = {
   track_pants: 'Pantalone tuta',
   jacket: 'Giubbotto con cappuccio',
   puffer: 'Piumino con cappuccio',
+  backpack: 'Zaino',
+  socks: 'Calza',
+  leggings: 'Leggings',
+  skirt: 'Pantagonna',
 }

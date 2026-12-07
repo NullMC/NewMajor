@@ -16,8 +16,12 @@ pagina del sito `/crediti`.
 | `puffer.glb` | [men s black puffy jacket](https://sketchfab.com/3d-models/men-s-black-puffy-jacket-587515ac17ad49db9541ff7c0c06affb) | funlab117 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `jacket.glb` | [Hooded Jacket](https://sketchfab.com/3d-models/hooded-jacket-562280813fa74612a89369d4b791e011) | ArtDevice | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `hoodie.glb` | [Hoodie](https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f) | Virtual Pandora | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `backpack.glb` | [Minimalist backpack](https://sketchfab.com/3d-models/minimalist-backpack-13b084b9fb654c6896c98357f838a588) | Jungle Jim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `socks.glb` | [Long White Cotton Socks](https://sketchfab.com/3d-models/long-white-cotton-socks-fda7ccb6b3044008b213a0a05d5d58d5) | SM5 by Heledahn | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `leggings.glb` | [FO4 - "CMFRT+" Leggings](https://sketchfab.com/3d-models/fo4-cmfrt-leggings-f07e801ec2124c69ba6e874606c2c8a7) | EvTital | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `skirt.glb` | [18PG204 Golf Skort-Tech Pack and Sew-By](https://sketchfab.com/3d-models/18pg204-golf-skort-tech-pack-and-sew-by-1456a223834941d9ac833c3f49b7dbb9) | sinkevichmary | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Modifiche rispetto agli originali: rimozione di texture e materiali, applicazione delle
-trasformazioni, normalizzazione (altezza 1, fronte verso +z; il piumino è stato anche raddrizzato perché inclinato nell’originale), semplificazione della mesh,
+trasformazioni, normalizzazione (altezza 1, fronte verso +z; il piumino è stato anche raddrizzato perché inclinato nell’originale, lo zaino ruotato di 60° attorno alla verticale; della coppia di calze è stata tenuta una sola calza), semplificazione della mesh,
 quantizzazione e compressione meshopt. I nomi di marchi nei titoli originali sono riportati solo
 per attribuzione; i modelli non contengono loghi.

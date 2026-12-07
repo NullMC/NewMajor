@@ -19,6 +19,7 @@ import { defaultPalette, drawPatternCanvas, patternInfo, patternSvg, piecePatter
 import { buildPlan, type ProductionPiece } from '@/lib/production/plan'
 import { drawModelOverlay, drawPieceCanvas, modelOverlayItems, PIECE_CANVAS_KINDS, PIECE_MODELS, type PieceCanvases, type PieceGuides, type PieceSet } from './garment/pieces'
 import { MODEL_PIECES } from './garment/pieceModels'
+import { isBottomShape } from './garment/shapes'
 
 const patternCache = new Map<string, HTMLCanvasElement>()
 /**
@@ -288,7 +289,7 @@ export function useConfigurator(
   const bandEnabled = !!bandSource?.band_enabled
   const bandHeightCm = Number(bandSource?.band_height_cm ?? 4)
   const band = (config.bands ?? []).find((b) => (b.kitItemId ?? null) === elementKit) ?? null
-  const isBottom = (s: ModelShape) => s === 'shorts' || s === 'track_pants'
+  const isBottom = isBottomShape
   /** Fascia del componente indicato come immagine (colore pieno o grafica). */
   /** Righe del componente indicato (fascia in modalità righe), altrimenti null. */
   const bandStripes = useCallback((kit: string | null): StripesConfig | null => {

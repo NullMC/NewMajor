@@ -30,6 +30,7 @@ import { bounds, cleanOutline, type PieceAnchor, type PieceKind, type Vec } from
 import { elementPrice, findZone } from '@/lib/printing'
 import { bandPolygons, hasStripes, stripeShapes, type StripeShape } from '@/lib/patterns/bands'
 import { silhouetteFrame, virtualPiece } from '@/features/configurator/garment/elements'
+import { isBottomShape } from '@/features/configurator/garment/shapes'
 import { offsetOutline } from './offset'
 
 export interface ProductionPiece {
@@ -159,7 +160,7 @@ export interface PlanInput {
 export interface PlanResult { jobs: PieceJob[]; transfers: TransferItem[]; specs: SpecSheet[]; warnings: string[] }
 
 const keyOf = (k: string | null) => k ?? 'main'
-const isBottom = (s: ModelShape) => s === 'shorts' || s === 'track_pants'
+const isBottom = isBottomShape
 const isLeg = (k: PieceKind) => k === 'leg_left' || k === 'leg_right'
 /** Le aree in sublimazione (e i loghi/sponsor senza tecnica) si stampano sul pezzo. */
 export const printedOnPiece = (e: Pick<PlacedElement, 'technique'>) => !e.technique || e.technique === 'sublimation'

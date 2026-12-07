@@ -6,6 +6,7 @@ export type Availability = 'in_stock' | 'on_request' | 'out_of_stock'
 /** Fornitura: a magazzino (disponibilità immediata) o ordinato al fornitore al momento dell'ordine. */
 export type SupplyMode = 'immediate' | 'on_demand'
 export type ModelShape = 'tshirt' | 'longsleeve' | 'tank' | 'shorts' | 'polo' | 'hoodie' | 'track_jacket' | 'track_pants' | 'jacket' | 'puffer'
+  | 'backpack' | 'socks' | 'leggings' | 'skirt'
 export type AreaSide = 'front' | 'back'
 export type AreaType = 'logo' | 'sponsor' | 'text' | 'number' | 'all_over'
 export type PaymentMethod = 'cash_on_delivery' | 'bank_transfer'
