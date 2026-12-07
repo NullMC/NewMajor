@@ -1,0 +1,2835 @@
+{
+  "source": "ARTICOLI PER WEB.xlsx",
+  "products": [
+    {
+      "code": "EPIRO",
+      "slug": "epiro",
+      "name": "EPIRO",
+      "type": "felpa",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "embroidery",
+        "dtf",
+        "screen"
+      ],
+      "description": "Giacca sportiva con maniche raglan e mezza zip. Tessuto garzato. Collo, polsini e fondo in costina 1x1. Abbinabile al pantalone NEAPOLIS 0521. 100% poliestere, 200 g/m².",
+      "brand": "ROLY",
+      "price": 13,
+      "images": [],
+      "colors": [
+        {
+          "name": "rosso",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_02_1_1.jpg"
+          ]
+        },
+        {
+          "name": "viola",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_63_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde fluo",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_222_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_221_1_1.jpg"
+          ]
+        },
+        {
+          "name": "fuxia fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_228_1_1.jpg"
+          ]
+        },
+        {
+          "name": "turchese",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_176_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_03_1_1.jpg"
+          ]
+        },
+        {
+          "name": "grigio",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_47_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/1115/views/large/p_1115_226_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "VALIER",
+      "slug": "valier",
+      "name": "VALIER",
+      "type": "felpa",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "embroidery",
+        "dtf",
+        "screen"
+      ],
+      "description": "Felpa sportiva con maniche raglan, zip frontale e tessuto garzato. Nastratura del collo in tessuto principale. Collo, polsini e fondo in costina 1x1. Inserto sui polsini in tessuto principale. Bordino riflettente sul giromanica anteriore e posteriore",
+      "brand": "ROLY",
+      "price": 15,
+      "images": [],
+      "colors": [
+        {
+          "name": "rosso",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_02_1_1.jpg"
+          ]
+        },
+        {
+          "name": "viola",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_63_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde fluo",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_222_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_221_1_1.jpg"
+          ]
+        },
+        {
+          "name": "fuxia fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_228_1_1.jpg"
+          ]
+        },
+        {
+          "name": "turchese",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_176_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo",
+          "availability": null,
+          "images": []
+        },
+        {
+          "name": "grigio",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_47_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0437/views/large/p_0437_226_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "GLADIUS",
+      "slug": "gladius",
+      "name": "GLADIUS",
+      "type": "felpa",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "embroidery",
+        "dtf",
+        "screen"
+      ],
+      "description": "Giacca sportiva in tessuto garzato con maniche raglan. Chiusura frontale con zip. Due tasche laterali con zip. Collo, polsini e fondo in costina 1x1. Nastratura del collo a contrasto. Maniche in colore a contrasto con bande lungo tutta la lunghezza. Opzioni di colore abbinabili al pantalone URUS.",
+      "brand": "ROLY",
+      "price": 15,
+      "images": [],
+      "colors": [
+        {
+          "name": "blu/rosso/bianco",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0435/views/large/p_0435_6055_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero/rosso/bianco",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0435/views/large/p_0435_6002_1_1.jpg"
+          ]
+        },
+        {
+          "name": "celeste/blu/bianco",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0435/views/large/p_0435_1055_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu/azzurro/bianco",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0435/views/large/p_0435_0555_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero/verde/bianco",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0435/views/large/p_0435_22602_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ARGOS",
+      "slug": "argos",
+      "name": "ARGOS",
+      "type": "pantalone",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Pantalone aderente da allenamento. Girovita elasticizzato con cordoncino interno regolabile. Tasche laterali con zip in taglie da adulto. Polsini a coste 1x1 e zip.",
+      "brand": "ROLY",
+      "price": 12,
+      "images": [],
+      "colors": [
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0460/views/large/p_0460_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0460/views/large/p_0460_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "NEAPOLIS",
+      "slug": "neapolis",
+      "name": "NEAPOLIS",
+      "type": "pantalone",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Pantalone aderente in maglia piquet (non garzata). Girovita elasticizzato con cordoncino regolabile. Tasche laterali con chiusura a zip nelle taglie da adulto. Pannelli a taglio incrociato sulla coscia. Zip alla caviglia.",
+      "brand": "ROLY",
+      "price": 12,
+      "images": [],
+      "colors": [
+        {
+          "name": "blu navy",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0521/views/large/p_0521_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0521/views/large/p_0521_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "URUS",
+      "slug": "urus",
+      "name": "URUS",
+      "type": "pantalone",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Pantalone sportivo lungo in tessuto garzato. Girovita elasticizzato e cordoncino regolabile. Tasche laterali con zip. Fascia laterale a contrasto fino a metà gamba. Pannelli all’altezza delle ginocchia. Fondo gamba in costina 1x1 alle caviglie. Due opzioni di colore abbinabili alla giacca GLADIUS.",
+      "brand": "ROLY",
+      "price": 12,
+      "images": [],
+      "colors": [
+        {
+          "name": "blu navy",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0436/views/large/p_0436_55_1_1.jpg",
+            "https://static.gorfactory.es/images/models/0436/views/large/p_0436_55_8_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0436/views/large/p_0436_02_1_1.jpg",
+            "https://static.gorfactory.es/images/models/0436/views/large/p_0436_02_8_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "MONTECARLO",
+      "slug": "montecarlo",
+      "name": "MONTECARLO",
+      "type": "t-shirt",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "8 anni",
+        "12 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf",
+        "sublimation"
+      ],
+      "description": "T-shirt tecnica traspirante con maniche raglan. Roly Control Dry. Pannelli laterali. Girocollo tono su tono con nastratura del colletto (certificato UV).",
+      "brand": "ROLY",
+      "price": 5,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo fluo",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_221_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_02_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "arancio",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_223_1_1.jpg"
+          ]
+        },
+        {
+          "name": "corallo fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_234_1_1.jpg"
+          ]
+        },
+        {
+          "name": "fuxia fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_78_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "turchese",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_12_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde fluo",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_225_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0425/views/large/p_0425_226_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "DAYTONA",
+      "slug": "daytona",
+      "name": "DAYTONA",
+      "type": "t-shirt",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "8 anni",
+        "12 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf",
+        "sublimation"
+      ],
+      "description": "T-shirt tecnica traspirante a maniche corte. Roly Control Dry Girocollo e copricuciture nello stesso tessuto, tono su tono.",
+      "brand": "ROLY",
+      "price": 5,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo fluo",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_221_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_02_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "arancio",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_223_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosa fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_481_1_1.jpg"
+          ]
+        },
+        {
+          "name": "mirtillo fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_777_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "turchese",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_12_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_222_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_226_1_1.jpg"
+          ]
+        },
+        {
+          "name": "grigio",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0420/views/large/p_0420_47_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "INDIANAPOLIS",
+      "slug": "indianapolis",
+      "name": "INDIANAPOLIS",
+      "type": "t-shirt",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley",
+        "basket",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "8 anni",
+        "12 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf",
+        "sublimation"
+      ],
+      "description": "T-shirt tecnica traspirante bicolore con maniche raglan. Combinazione di colori. Girocollo e nastratura del colletto nel tessuto delle maniche.",
+      "brand": "ROLY",
+      "price": 7,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco/rosso",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/6650/views/large/p_6650_0160_1_1.jpg"
+          ]
+        },
+        {
+          "name": "bianco/azzurro",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/6650/views/large/p_6650_0105_1_1.jpg"
+          ]
+        },
+        {
+          "name": "bianco/blu",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/6650/views/large/p_6650_0155_1_1.jpg"
+          ]
+        },
+        {
+          "name": "bianco/verde",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/6650/views/large/p_6650_01226_1_1.jpg"
+          ]
+        },
+        {
+          "name": "bianco/nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/6650/views/large/p_6650_0102_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo/nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/6650/views/large/p_6650_22155_1_1.jpg"
+          ]
+        },
+        {
+          "name": "arancio/nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/6650/views/large/p_6650_22302_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde/bianco",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/6650/views/large/p_6650_22201_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "DORTMUND",
+      "slug": "dortmund",
+      "name": "DORTMUND",
+      "type": "pantaloncino",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "8 anni",
+        "12 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Short sportivi traspiranti. Girovita elasticizzato e cordoncino regolabile. Dettagli spacco laterale. tessuto liscio",
+      "brand": "ROLY",
+      "price": 7,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/6688/views/large/p_6688_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/6688/views/large/p_6688_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/6688/views/large/p_6688_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/6688/views/large/p_6688_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/6688/views/large/p_6688_226_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/6688/views/large/p_6688_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "PLAYER",
+      "slug": "player",
+      "name": "PLAYER",
+      "type": "pantaloncino",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "palestra",
+        "tempo libero"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "8 anni",
+        "12 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "hort sportivi con tessuto naturalmente elastico. Girovita elasticizzato e cordoncino regolabile. Dettagli spacco laterale tessuto piquet",
+      "brand": "ROLY",
+      "price": 5,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0453/views/large/p_0453_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0453/views/large/p_0453_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0453/views/large/p_0453_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0453/views/large/p_0453_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0453/views/large/p_0453_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ANDY",
+      "slug": "andy",
+      "name": "ANDY",
+      "type": "pantaloncino",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "tennis",
+        "padel",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "kidSizes": [],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Short sportivi leggeri. Pannello leggero e traspirante sul cavallo. Tasche laterali con fodera a rete. Girovita elasticizzato e cordoncino regolabile.",
+      "brand": "ROLY",
+      "price": 12,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0356/views/large/p_0356_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0356/views/large/p_0356_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0356/views/large/p_0356_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "LAZIO",
+      "slug": "lazio",
+      "name": "LAZIO",
+      "type": "pantaloncino",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "kidSizes": [],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Short sportivi leggeri. Girovita elasticizzato e cordoncino regolabile. Dettagli spacco laterale.",
+      "brand": "ROLY",
+      "price": 10,
+      "images": [
+        "https://static.gorfactory.es/images/models/0418/model/large/0418_02_3_1.jpg"
+      ],
+      "colors": [
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0418/views/large/p_0418_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0418/views/large/p_0418_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0418/views/large/p_0418_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "MURRAY",
+      "slug": "murray",
+      "name": "MURRAY",
+      "type": "pantaloncino",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "kidSizes": [],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Short da uomo in paddle traspirante. Tessuto leggero elasticizzato microforato nel carré e nelle tasche. Girovita elasticizzato sul retro e cordoncino sul davanti. Orli termosaldati. Certificazione GRS.",
+      "brand": "ROLY",
+      "price": 18,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0306/views/large/p_0306_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0306/views/large/p_0306_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0306/views/large/p_0306_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SERENA",
+      "slug": "serena",
+      "name": "SERENA",
+      "type": "pantagonna",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "kidSizes": [],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Gonna da donna in paddle con short interni. Tessuto leggero combinato elasticizzato e microforato. irovita elasticizzato sul retro e cordoncino sul davanti. Orlo termosaldato. Certificazione GRS.",
+      "brand": "ROLY",
+      "price": 18,
+      "images": [
+        "https://static.gorfactory.es/images/models/0307/model/large/0307_55_3_1.jpg"
+      ],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0307/views/large/p_0307_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0307/views/large/p_0307_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0307/views/large/p_0307_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "NELLY",
+      "slug": "nelly",
+      "name": "NELLY",
+      "type": "pantaloncino",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "volley"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni"
+      ],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Short in maglia semplice. Girovita elasticizzato.",
+      "brand": "ROLY",
+      "price": 5,
+      "images": [],
+      "colors": [
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0322/views/large/p_0322_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CARLA",
+      "slug": "carla",
+      "name": "CARLA",
+      "type": "leggings",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "kidSizes": [],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Leggings da donna a metà coscia in jersey semplice con elastan. Dettaglio con spacchi laterali. Vita elasticizzata.",
+      "brand": "ROLY",
+      "price": 10,
+      "images": [
+        "https://static.gorfactory.es/images/models/0317/model/large/0317_58_1_3.jpg"
+      ],
+      "colors": [
+        {
+          "name": "blu navy",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0317/views/large/p_0317_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0317/views/large/p_0317_02_1_1.jpg"
+          ]
+        },
+        {
+          "name": "grigio",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0317/views/large/p_0317_58_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "MONZHA",
+      "slug": "monzha",
+      "name": "MONZHA",
+      "type": "polo",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "8 anni",
+        "12 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Polo a maniche corte tecnica, traspirante. Colletto a coste 1x1 tono su tono. Chiusura a 3 bottoni. Nastratura del colletto tono su tono. Certificazione UV. tessuto piquet",
+      "brand": "ROLY",
+      "price": 7,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "turchese",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_12_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_221_1_1.jpg"
+          ]
+        },
+        {
+          "name": "arancio",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_223_1_1.jpg"
+          ]
+        },
+        {
+          "name": "celeste",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_10_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_225_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_226_1_1.jpg"
+          ]
+        },
+        {
+          "name": "piombo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_23_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0404/views/large/p_0404_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "TAMIL",
+      "slug": "tamil",
+      "name": "TAMIL",
+      "type": "polo",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "8 anni",
+        "12 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "dtf"
+      ],
+      "description": "Polo a maniche corte tecnica, bicolore, traspirante. Anti-batterico. Spacchi laterali. Pannelli spalle e giromanica a contrasto. Colletto e polsini a coste 1x1 tono su tono con dettaglio a contrasto. Abbottonatura con bottoni a pressione, uno a vista in colore a contrasto e uno a scomparsa all'interno dell'abbottonatura. Nastratura del colletto in tessuto coordinato e colore a contrasto.",
+      "brand": "ROLY",
+      "price": 15,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0402/views/large/p_0402_0102_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0402/views/large/p_0402_6001_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0402/views/large/p_0402_0501_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0402/views/large/p_0402_5501_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0402/views/large/p_0402_0201_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "NEPAL",
+      "slug": "nepal",
+      "name": "NEPAL",
+      "type": "giubbotto",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [
+        "embroidery",
+        "dtf",
+        "screen"
+      ],
+      "description": "Parka imbottito idrorepellente con cappuccio e visiera fissi. Zip frontale abbinata con tirazip bidirezionale. Protezione per il mento in tessuto uguale. Polsini ad elastico. Tasche laterali con zip abbinata. Tasca interna sul petto a sinistra. Accesso interno per la rilavorazione.",
+      "brand": "ROLY",
+      "price": 35,
+      "images": [],
+      "colors": [
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/5080/views/large/p_5080_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "kaki",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5080/views/large/p_5080_38_1_1.jpg"
+          ]
+        },
+        {
+          "name": "piombo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5080/views/large/p_5080_46_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/5080/views/large/p_5080_02_1_1.jpg"
+          ]
+        },
+        {
+          "name": "sabbia",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5080/views/large/p_5080_219_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SURGUT",
+      "slug": "surgut",
+      "name": "SURGUT",
+      "type": "giubbotto",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [],
+      "techniques": [
+        "embroidery",
+        "dtf",
+        "screen"
+      ],
+      "description": "Giubbotto imbottito idrorepellente. Cappuccio removibile con regolatori. Zip frontale abbinata. Protezione per il mento in tessuto uguale. Polsini e orlo a coste 1x1. Tasche laterali con zip abbinata. Accesso esterno sul lato sinistro del petto e sulla schiena con zip invisibile per la rilavorazione.",
+      "brand": "ROLY",
+      "price": 30,
+      "images": [],
+      "colors": [
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/5085/views/large/p_5085_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/5085/views/large/p_5085_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "MAKALU",
+      "slug": "makalu",
+      "name": "MAKALU",
+      "type": "giubbotto",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [],
+      "techniques": [],
+      "description": "Giubbotto leggero con cerniera frontale. Idrorepellente e resistente al vento. Protezione per il mento. Cappuccio removibile con zip e regolatori elastici. Polsini gommati. Tasche laterali con zip e rifinite in tessuto uguale. Tasca interna sul petto a sinistra. Fodera interna in micropile coordinato.",
+      "brand": "ROLY",
+      "price": 20,
+      "images": [],
+      "colors": [
+        {
+          "name": "blu navy",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5079/views/large/p_5079_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "kaki",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5079/views/large/p_5079_15_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5079/views/large/p_5079_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "AMERICA",
+      "slug": "america",
+      "name": "AMERICA",
+      "type": "giubbotto",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [],
+      "description": "Parka imbottito con cappuccio removibile e regolatori elastici, idrorepellente e resistente al vento. Materiale impermeabile. Zip frontale abbinata coperta da un'ampia patta in tessuto uguale. Polsini regolabili con velcro. Tasche laterali con zip abbinate e coperta da una pattina in tessuto abbinato. Tasca interna sul petto a sinistra. Accesso interno per la rilavorazione. Certificazione",
+      "brand": "ROLY",
+      "price": 35,
+      "images": [],
+      "colors": [
+        {
+          "name": "azzurro",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5072/views/large/p_5072_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5072/views/large/p_5072_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5072/views/large/p_5072_56_1_1.jpg"
+          ]
+        },
+        {
+          "name": "piombo",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5072/views/large/p_5072_46_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5072/views/large/p_5072_02_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5072/views/large/p_5072_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "beige",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5072/views/large/p_5072_219_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "NORWAY",
+      "slug": "norway",
+      "name": "NORWAY",
+      "type": "giubbotto",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [],
+      "description": "Giubotto imbottito idrorepellente, repellente all’acqua e resistente al vento con cappuccio. ip frontale invertita tono su tono con protezione per il mento in tessuto uguale. Tasche laterali con zip invertite inserite nei pannelli laterali. Bordo elastico abbinato su cappuccio, polsini e orlo. Possibilità di fodera tinta unita o in colore a contrasto.",
+      "brand": "ROLY",
+      "price": 30,
+      "images": [],
+      "colors": [
+        {
+          "name": "azzurro",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5090/views/large/p_5090_99_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5090/views/large/p_5090_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5090/views/large/p_5090_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ANGELO",
+      "slug": "angelo",
+      "name": "ANGELO",
+      "type": "k-way",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "6 anni",
+        "8 anni",
+        "10 anni",
+        "12 anni",
+        "14 anni",
+        "16 anni"
+      ],
+      "techniques": [],
+      "description": "Giacca a vento con cappuccio. Zip centrale a contrasto con protezione per il mento e tirazip. Tasche laterali con zip e bordino riflettente. Tasca posteriore con chiusura in velcro per riporre il capo. Cappuccio con fodera in rete e copricuciture. Polsini e orlo con bordino elastico a contrasto.",
+      "brand": "ROLY",
+      "price": 15,
+      "images": [],
+      "colors": [
+        {
+          "name": "giallo fluo",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/5088/views/large/p_5088_221_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5088/views/large/p_5088_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "fuxia fluo",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5088/views/large/p_5088_228_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5088/views/large/p_5088_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5088/views/large/p_5088_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde fluo",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5088/views/large/p_5088_222_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/5088/views/large/p_5088_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ISLAND",
+      "slug": "island",
+      "name": "ISLAND",
+      "type": "k-way",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [],
+      "techniques": [],
+      "description": "Giubbotto impermeabile con collo alto e cappuccio removibile con coulisse. Idrorepellente. Antivento. Zip frontale abbinata. Tasche laterali con cerniere coperte da una patta in tessuto uguale. Polsini elasticizzati. Orlo con cordoncino interno regolabile. Tasca interna con cinturino elastico per piegare e riporre.",
+      "brand": "ROLY",
+      "price": 15,
+      "images": [],
+      "colors": [
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/5200/views/large/p_5200_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5200/views/large/p_5200_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/5200/views/large/p_5200_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/5200/views/large/p_5200_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "PRIME",
+      "slug": "prime",
+      "name": "PRIME",
+      "type": "termica",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [],
+      "kidSizes": [],
+      "techniques": [],
+      "description": "T-shirt termica senza cuciture. Design avvolgente. Scollo rotondo in tessuto coordinato.",
+      "brand": "ROLY",
+      "price": 13,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0365/views/large/p_0365_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0365/views/large/p_0365_03_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo fluo",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0365/views/large/p_0365_221_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0365/views/large/p_0365_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0365/views/large/p_0365_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0365/views/large/p_0365_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0365/views/large/p_0365_226_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0365/views/large/p_0365_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "GRAJO",
+      "slug": "grajo",
+      "name": "GRAJO",
+      "type": "zaino",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [],
+      "kidSizes": [],
+      "techniques": [],
+      "description": "ZAINO CON FASCHETTA RIGIDA MISURA (34X47X22)",
+      "brand": "ROLY",
+      "price": 20,
+      "images": [],
+      "colors": [
+        {
+          "name": "rosso",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7116/views/large/p_7116_60_17_0.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/7116/views/large/p_7116_05_17_0.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/7116/views/large/p_7116_55_17_0.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7116/views/large/p_7116_02_17_0.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "FALCO",
+      "slug": "falco",
+      "name": "FALCO",
+      "type": "zaino",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [],
+      "kidSizes": [],
+      "techniques": [],
+      "description": "ZAINO SENZA FASCHETTA RIGIDA MISURA (32X46X20)",
+      "brand": "ROLY",
+      "price": 16,
+      "images": [],
+      "colors": [
+        {
+          "name": "rosso",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7115/views/large/p_7115_60_2_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7115/views/large/p_7115_05_2_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7115/views/large/p_7115_55_2_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7115/views/large/p_7115_02_2_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "CANARY",
+      "slug": "canary",
+      "name": "CANARY",
+      "type": "zaino",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [],
+      "kidSizes": [],
+      "techniques": [],
+      "description": "ZAINO SENZA FASCHETTA RIGIDA MISURA [48cm/42cm/26cm]",
+      "brand": "ROLY",
+      "price": 16,
+      "images": [],
+      "colors": [
+        {
+          "name": "rosso",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7121/views/large/p_7121_60_2_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7121/views/large/p_7121_05_2_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/7121/views/large/p_7121_55_2_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/7121/views/large/p_7121_02_2_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "ARSENAL",
+      "slug": "arsenal",
+      "name": "ARSENAL",
+      "type": "pantaloncino",
+      "detail": [
+        "portiere"
+      ],
+      "categories": [
+        "calcio"
+      ],
+      "soldSingly": true,
+      "sizes": [],
+      "kidSizes": [],
+      "techniques": [],
+      "description": "Short da portiere imbottiti traspiranti. Pannelli laterali imbottiti.",
+      "brand": "ROLY",
+      "price": 20,
+      "images": [],
+      "colors": [
+        {
+          "name": "nero",
+          "availability": "on_request",
+          "images": [
+            "https://static.gorfactory.es/images/models/0551/views/large/p_0551_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SOCCER",
+      "slug": "soccer",
+      "name": "SOCCER",
+      "type": "calza",
+      "detail": [],
+      "categories": [],
+      "soldSingly": true,
+      "sizes": [
+        "31/34",
+        "35/40",
+        "41/46"
+      ],
+      "kidSizes": [],
+      "techniques": [],
+      "description": "CALZA",
+      "brand": "ROLY",
+      "price": 5,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0491/views/large/p_0491_01_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0491/views/large/p_0491_03_1_1.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0491/views/large/p_0491_60_1_1.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0491/views/large/p_0491_05_1_1.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0491/views/large/p_0491_55_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0491/views/large/p_0491_226_1_1.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": "in_stock",
+          "images": [
+            "https://static.gorfactory.es/images/models/0491/views/large/p_0491_02_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "RACING",
+      "slug": "racing",
+      "name": "RACING",
+      "type": "completo",
+      "detail": [],
+      "categories": [
+        "calcio",
+        "volley"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "kidSizes": [
+        "4 anni",
+        "8 anni",
+        "12 anni",
+        "16 anni"
+      ],
+      "techniques": [],
+      "description": "Completo sportivo unisex con due t-shirt e pantalone traspirante.",
+      "brand": "ROLY",
+      "price": 16,
+      "images": [],
+      "colors": [
+        {
+          "name": "bianco/rosso",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0452/views/large/p_0452_0160_1_1.jpg"
+          ]
+        },
+        {
+          "name": "bianco/azzurro",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0452/views/large/p_0452_0105_1_1.jpg"
+          ]
+        },
+        {
+          "name": "giallo/azzurro",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0452/views/large/p_0452_0305_1_1.jpg"
+          ]
+        },
+        {
+          "name": "fucsia/blu",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0452/views/large/p_0452_4055_1_1.jpg"
+          ]
+        },
+        {
+          "name": "verde/nero",
+          "availability": null,
+          "images": [
+            "https://static.gorfactory.es/images/models/0452/views/large/p_0452_22502_1_1.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SWRA290",
+      "slug": "swra290",
+      "name": "SWRA290",
+      "type": "felpa",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "3/4 anni",
+        "5/6 anni",
+        "7/8 anni",
+        "9/11 anni",
+        "12/14 anni"
+      ],
+      "techniques": [
+        "embroidery",
+        "dtf",
+        "screen"
+      ],
+      "description": "FELPA UNISEX GIROCOLLO PREMIUM TESSUTO GARZATO 290gr.",
+      "brand": "JHK",
+      "price": 13,
+      "images": [
+        "https://www.basicweb.it/images/products/UNI_JHK_SWRA290.jpg"
+      ],
+      "colors": [
+        {
+          "name": "verde fluo",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_AP.jpg"
+          ]
+        },
+        {
+          "name": "verde bottiglia",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_BG.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_BK.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_RD.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_RB.jpg"
+          ]
+        },
+        {
+          "name": "bianco",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_WH.jpg"
+          ]
+        },
+        {
+          "name": "marrone",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_BR.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_NY.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SWRAKNG",
+      "slug": "swrakng",
+      "name": "SWRAKNG",
+      "type": "felpa",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "3/4 anni",
+        "5/6 anni",
+        "7/8 anni",
+        "9/11 anni",
+        "12/14 anni"
+      ],
+      "techniques": [
+        "embroidery",
+        "dtf",
+        "screen"
+      ],
+      "description": "FELPA UNISEXcappuccio e marsupio PREMIUM TESSUTO GARZATO 290gr. 100%cotone",
+      "brand": "JHK",
+      "price": 15,
+      "images": [],
+      "colors": [
+        {
+          "name": "verde bottiglia",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_BG.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_BK.jpg"
+          ]
+        },
+        {
+          "name": "marrone",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_BR.jpg"
+          ]
+        },
+        {
+          "name": "arancio",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_OR.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_RD.jpg"
+          ]
+        },
+        {
+          "name": "bianco",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_WH.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_KB.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_NY.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "SWUAHOOD",
+      "slug": "swuahood",
+      "name": "SWUAHOOD",
+      "type": "felpa",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": true,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "3/4 anni",
+        "5/6 anni",
+        "7/8 anni",
+        "9/11 anni",
+        "12/14 anni"
+      ],
+      "techniques": [],
+      "description": "FELPA UNISEX full zipcappuccio e marsupio PREMIUM TESSUTO GARZATO 290gr. 100%cotone",
+      "brand": "JHK",
+      "price": 18,
+      "images": [
+        "https://www.basicweb.it/images/basic_details/UNI_JHK_SWUAHOOD-01.jpg"
+      ],
+      "colors": [
+        {
+          "name": "verde bottiglia",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_BG.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_BK.jpg"
+          ]
+        },
+        {
+          "name": "grigio melange",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_GM.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_NY.jpg"
+          ]
+        },
+        {
+          "name": "bianco",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_WH.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_RD.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_RB.jpg"
+          ]
+        }
+      ]
+    },
+    {
+      "code": "JT150",
+      "slug": "jt150",
+      "name": "JT150",
+      "type": "t-shirt",
+      "detail": [],
+      "categories": [
+        "tempo libero",
+        "palestra",
+        "calcio",
+        "volley",
+        "basket",
+        "tennis",
+        "padel"
+      ],
+      "soldSingly": false,
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL",
+        "3XL"
+      ],
+      "kidSizes": [
+        "3/4 anni",
+        "5/6 anni",
+        "7/8 anni",
+        "9/11 anni",
+        "12/14 anni"
+      ],
+      "techniques": [],
+      "description": "t-shirt unisex Materiale: 100% COTONE Peso: 150 gr/m2",
+      "brand": "JHK",
+      "price": 5,
+      "images": [],
+      "colors": [
+        {
+          "name": "verde bottiglia",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_BG.jpg"
+          ]
+        },
+        {
+          "name": "nero",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_BK.jpg"
+          ]
+        },
+        {
+          "name": "fuxia",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_FU.jpg"
+          ]
+        },
+        {
+          "name": "graffite",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_GF.jpg"
+          ]
+        },
+        {
+          "name": "verde fluo",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_LM.jpg"
+          ]
+        },
+        {
+          "name": "blu navy",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_NY.jpg"
+          ]
+        },
+        {
+          "name": "arancio",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_OR.jpg"
+          ]
+        },
+        {
+          "name": "royal",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_RB.jpg"
+          ]
+        },
+        {
+          "name": "bianco",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_WH.jpg"
+          ]
+        },
+        {
+          "name": "rosa",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_PK.jpg"
+          ]
+        },
+        {
+          "name": "azzurro",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_AZ.jpg"
+          ]
+        },
+        {
+          "name": "bordò",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_BU.jpg"
+          ]
+        },
+        {
+          "name": "rosso",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_TSRA150_JHK_RD.jpg"
+          ]
+        },
+        {
+          "name": "marrone",
+          "availability": null,
+          "images": [
+            "https://www.basicweb.it/images/products/UNI_JHK_TSRA150_JHK_BRD.jpg"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1316 @@
+{
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_02_1_1.jpg": {
+  "path": "catalog/epiro/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#252525"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_63_1_1.jpg": {
+  "path": "catalog/epiro/viola.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#772287"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_60_1_1.jpg": {
+  "path": "catalog/epiro/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#B72400"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_05_1_1.jpg": {
+  "path": "catalog/epiro/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#05468A"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_222_1_1.jpg": {
+  "path": "catalog/epiro/verde-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#92DB32"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_221_1_1.jpg": {
+  "path": "catalog/epiro/giallo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#DCDC00"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_55_1_1.jpg": {
+  "path": "catalog/epiro/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#24334A"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_228_1_1.jpg": {
+  "path": "catalog/epiro/fuxia-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#FF4B90"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_176_1_1.jpg": {
+  "path": "catalog/epiro/turchese.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#00C3DC"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_03_1_1.jpg": {
+  "path": "catalog/epiro/giallo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#EACA00"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_47_1_1.jpg": {
+  "path": "catalog/epiro/grigio.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#969696"
+ },
+ "https://static.gorfactory.es/images/models/1115/views/large/p_1115_226_1_1.jpg": {
+  "path": "catalog/epiro/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#009839"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_60_1_1.jpg": {
+  "path": "catalog/valier/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#C50E12"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_05_1_1.jpg": {
+  "path": "catalog/valier/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#0158AA"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_02_1_1.jpg": {
+  "path": "catalog/valier/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#232323"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_63_1_1.jpg": {
+  "path": "catalog/valier/viola.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#512470"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_222_1_1.jpg": {
+  "path": "catalog/valier/verde-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#9AC443"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_55_1_1.jpg": {
+  "path": "catalog/valier/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1D2B56"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_221_1_1.jpg": {
+  "path": "catalog/valier/giallo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#D9D924"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_228_1_1.jpg": {
+  "path": "catalog/valier/fuxia-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#C7448A"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_176_1_1.jpg": {
+  "path": "catalog/valier/turchese.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2494D9"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_47_1_1.jpg": {
+  "path": "catalog/valier/grigio.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#82898E"
+ },
+ "https://static.gorfactory.es/images/models/0437/views/large/p_0437_226_1_1.jpg": {
+  "path": "catalog/valier/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#578D3A"
+ },
+ "https://static.gorfactory.es/images/models/0435/views/large/p_0435_6055_1_1.jpg": {
+  "path": "catalog/gladius/blu-rosso-bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A2B4B",
+  "second": "#CA1227"
+ },
+ "https://static.gorfactory.es/images/models/0435/views/large/p_0435_6002_1_1.jpg": {
+  "path": "catalog/gladius/nero-rosso-bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#282828",
+  "second": "#CA1227"
+ },
+ "https://static.gorfactory.es/images/models/0435/views/large/p_0435_1055_1_1.jpg": {
+  "path": "catalog/gladius/celeste-blu-bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A2B4B",
+  "second": "#6D95D3"
+ },
+ "https://static.gorfactory.es/images/models/0435/views/large/p_0435_22602_1_1.jpg": {
+  "path": "catalog/gladius/nero-verde-bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#282828",
+  "second": "#589329"
+ },
+ "https://static.gorfactory.es/images/models/0460/views/large/p_0460_55_1_1.jpg": {
+  "path": "catalog/argos/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#182638"
+ },
+ "https://static.gorfactory.es/images/models/0435/views/large/p_0435_0555_1_1.jpg": {
+  "path": "catalog/gladius/blu-azzurro-bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A2B4B"
+ },
+ "https://static.gorfactory.es/images/models/0460/views/large/p_0460_02_1_1.jpg": {
+  "path": "catalog/argos/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A1A1A"
+ },
+ "https://static.gorfactory.es/images/models/0521/views/large/p_0521_55_1_1.jpg": {
+  "path": "catalog/neapolis/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#243046"
+ },
+ "https://static.gorfactory.es/images/models/0521/views/large/p_0521_02_1_1.jpg": {
+  "path": "catalog/neapolis/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#262626"
+ },
+ "https://static.gorfactory.es/images/models/0436/views/large/p_0436_55_1_1.jpg": {
+  "path": "catalog/urus/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#172647"
+ },
+ "https://static.gorfactory.es/images/models/0436/views/large/p_0436_55_8_1.jpg": {
+  "path": "catalog/urus/blu-navy-2.webp",
+  "width": 600,
+  "height": 600
+ },
+ "https://static.gorfactory.es/images/models/0436/views/large/p_0436_02_1_1.jpg": {
+  "path": "catalog/urus/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A1A1A"
+ },
+ "https://static.gorfactory.es/images/models/0436/views/large/p_0436_02_8_1.jpg": {
+  "path": "catalog/urus/nero-2.webp",
+  "width": 600,
+  "height": 600
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_01_1_1.jpg": {
+  "path": "catalog/montecarlo/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E9E9E9"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_221_1_1.jpg": {
+  "path": "catalog/montecarlo/giallo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E4E718"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_55_1_1.jpg": {
+  "path": "catalog/montecarlo/blu.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1B2344"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_02_1_1.jpg": {
+  "path": "catalog/montecarlo/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#181818"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_60_1_1.jpg": {
+  "path": "catalog/montecarlo/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#CA1C23"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_223_1_1.jpg": {
+  "path": "catalog/montecarlo/arancio.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#FC7826"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_234_1_1.jpg": {
+  "path": "catalog/montecarlo/corallo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#F76C6E"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_78_1_1.jpg": {
+  "path": "catalog/montecarlo/fuxia-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E71C6C"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_05_1_1.jpg": {
+  "path": "catalog/montecarlo/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2259B1"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_12_1_1.jpg": {
+  "path": "catalog/montecarlo/turchese.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1CA9CA"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_225_1_1.jpg": {
+  "path": "catalog/montecarlo/verde-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#8ED733"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_01_1_1.jpg": {
+  "path": "catalog/daytona/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E5E5E5"
+ },
+ "https://static.gorfactory.es/images/models/0425/views/large/p_0425_226_1_1.jpg": {
+  "path": "catalog/montecarlo/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2EAB22"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_221_1_1.jpg": {
+  "path": "catalog/daytona/giallo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E4F731"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_02_1_1.jpg": {
+  "path": "catalog/daytona/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#111111"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_55_1_1.jpg": {
+  "path": "catalog/daytona/blu.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2A3752"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_60_1_1.jpg": {
+  "path": "catalog/daytona/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#CE3535"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_223_1_1.jpg": {
+  "path": "catalog/daytona/arancio.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#FD6C1C"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_481_1_1.jpg": {
+  "path": "catalog/daytona/rosa-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#F298B0"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_777_1_1.jpg": {
+  "path": "catalog/daytona/mirtillo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#732C52"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_05_1_1.jpg": {
+  "path": "catalog/daytona/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2A4A91"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_12_1_1.jpg": {
+  "path": "catalog/daytona/turchese.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#4BCFDB"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_222_1_1.jpg": {
+  "path": "catalog/daytona/verde-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#79F025"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_226_1_1.jpg": {
+  "path": "catalog/daytona/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2FA54D"
+ },
+ "https://static.gorfactory.es/images/models/0420/views/large/p_0420_47_1_1.jpg": {
+  "path": "catalog/daytona/grigio.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#CECECE"
+ },
+ "https://static.gorfactory.es/images/models/6650/views/large/p_6650_0160_1_1.jpg": {
+  "path": "catalog/indianapolis/bianco-rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E7E8ED"
+ },
+ "https://static.gorfactory.es/images/models/6650/views/large/p_6650_0105_1_1.jpg": {
+  "path": "catalog/indianapolis/bianco-azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E7E8ED"
+ },
+ "https://static.gorfactory.es/images/models/6650/views/large/p_6650_0155_1_1.jpg": {
+  "path": "catalog/indianapolis/bianco-blu.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E7E8ED"
+ },
+ "https://static.gorfactory.es/images/models/6650/views/large/p_6650_0102_1_1.jpg": {
+  "path": "catalog/indianapolis/bianco-nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E7E8ED"
+ },
+ "https://static.gorfactory.es/images/models/6650/views/large/p_6650_01226_1_1.jpg": {
+  "path": "catalog/indianapolis/bianco-verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E7E8ED"
+ },
+ "https://static.gorfactory.es/images/models/6650/views/large/p_6650_22155_1_1.jpg": {
+  "path": "catalog/indianapolis/giallo-nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E4EE66"
+ },
+ "https://static.gorfactory.es/images/models/6650/views/large/p_6650_22302_1_1.jpg": {
+  "path": "catalog/indianapolis/arancio-nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#FA760A"
+ },
+ "https://static.gorfactory.es/images/models/6650/views/large/p_6650_22201_1_1.jpg": {
+  "path": "catalog/indianapolis/verde-bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#97F24E"
+ },
+ "https://static.gorfactory.es/images/models/6688/views/large/p_6688_01_1_1.jpg": {
+  "path": "catalog/dortmund/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E8E8E8"
+ },
+ "https://static.gorfactory.es/images/models/6688/views/large/p_6688_60_1_1.jpg": {
+  "path": "catalog/dortmund/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#D3071D"
+ },
+ "https://static.gorfactory.es/images/models/6688/views/large/p_6688_05_1_1.jpg": {
+  "path": "catalog/dortmund/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#005B99"
+ },
+ "https://static.gorfactory.es/images/models/6688/views/large/p_6688_226_1_1.jpg": {
+  "path": "catalog/dortmund/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#268C36"
+ },
+ "https://static.gorfactory.es/images/models/6688/views/large/p_6688_55_1_1.jpg": {
+  "path": "catalog/dortmund/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#141835"
+ },
+ "https://static.gorfactory.es/images/models/6688/views/large/p_6688_02_1_1.jpg": {
+  "path": "catalog/dortmund/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1C1C1C"
+ },
+ "https://static.gorfactory.es/images/models/0453/views/large/p_0453_01_1_1.jpg": {
+  "path": "catalog/player/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E7E7E7"
+ },
+ "https://static.gorfactory.es/images/models/0453/views/large/p_0453_05_1_1.jpg": {
+  "path": "catalog/player/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#033C8F"
+ },
+ "https://static.gorfactory.es/images/models/0453/views/large/p_0453_60_1_1.jpg": {
+  "path": "catalog/player/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#D1151B"
+ },
+ "https://static.gorfactory.es/images/models/0453/views/large/p_0453_02_1_1.jpg": {
+  "path": "catalog/player/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#0F0F0F"
+ },
+ "https://static.gorfactory.es/images/models/0356/views/large/p_0356_01_1_1.jpg": {
+  "path": "catalog/andy/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#DADADA"
+ },
+ "https://static.gorfactory.es/images/models/0356/views/large/p_0356_02_1_1.jpg": {
+  "path": "catalog/andy/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#121212"
+ },
+ "https://static.gorfactory.es/images/models/0356/views/large/p_0356_55_1_1.jpg": {
+  "path": "catalog/andy/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#141A2A"
+ },
+ "https://static.gorfactory.es/images/models/0418/model/large/0418_02_3_1.jpg": {
+  "path": "catalog/lazio/foto-1.webp",
+  "width": 600,
+  "height": 750
+ },
+ "https://static.gorfactory.es/images/models/0418/views/large/p_0418_55_1_1.jpg": {
+  "path": "catalog/lazio/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1C2637"
+ },
+ "https://static.gorfactory.es/images/models/0418/views/large/p_0418_05_1_1.jpg": {
+  "path": "catalog/lazio/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#0A3671"
+ },
+ "https://static.gorfactory.es/images/models/0418/views/large/p_0418_02_1_1.jpg": {
+  "path": "catalog/lazio/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#212121"
+ },
+ "https://static.gorfactory.es/images/models/0306/views/large/p_0306_01_1_1.jpg": {
+  "path": "catalog/murray/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E5E8ED"
+ },
+ "https://static.gorfactory.es/images/models/0306/views/large/p_0306_55_1_1.jpg": {
+  "path": "catalog/murray/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#172243"
+ },
+ "https://static.gorfactory.es/images/models/0306/views/large/p_0306_02_1_1.jpg": {
+  "path": "catalog/murray/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#191919"
+ },
+ "https://static.gorfactory.es/images/models/0307/views/large/p_0307_01_1_1.jpg": {
+  "path": "catalog/serena/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E8E9EE"
+ },
+ "https://static.gorfactory.es/images/models/0307/model/large/0307_55_3_1.jpg": {
+  "path": "catalog/serena/foto-1.webp",
+  "width": 600,
+  "height": 750
+ },
+ "https://static.gorfactory.es/images/models/0307/views/large/p_0307_55_1_1.jpg": {
+  "path": "catalog/serena/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1B1D3A"
+ },
+ "https://static.gorfactory.es/images/models/0307/views/large/p_0307_02_1_1.jpg": {
+  "path": "catalog/serena/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1B1B1B"
+ },
+ "https://static.gorfactory.es/images/models/0322/views/large/p_0322_02_1_1.jpg": {
+  "path": "catalog/nelly/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#161A1D"
+ },
+ "https://static.gorfactory.es/images/models/0317/model/large/0317_58_1_3.jpg": {
+  "path": "catalog/carla/foto-1.webp",
+  "width": 600,
+  "height": 750
+ },
+ "https://static.gorfactory.es/images/models/0317/views/large/p_0317_02_1_1.jpg": {
+  "path": "catalog/carla/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#161616"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_01_1_1.jpg": {
+  "path": "catalog/monzha/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#EAEAEA"
+ },
+ "https://static.gorfactory.es/images/models/0317/views/large/p_0317_55_1_1.jpg": {
+  "path": "catalog/carla/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1E2434"
+ },
+ "https://static.gorfactory.es/images/models/0317/views/large/p_0317_58_1_1.jpg": {
+  "path": "catalog/carla/grigio.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#ABA9AC"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_05_1_1.jpg": {
+  "path": "catalog/monzha/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1664A5"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_55_1_1.jpg": {
+  "path": "catalog/monzha/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#243554"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_60_1_1.jpg": {
+  "path": "catalog/monzha/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E84445"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_12_1_1.jpg": {
+  "path": "catalog/monzha/turchese.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#4BC4DD"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_221_1_1.jpg": {
+  "path": "catalog/monzha/giallo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E6E71C"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_223_1_1.jpg": {
+  "path": "catalog/monzha/arancio.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#F38328"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_10_1_1.jpg": {
+  "path": "catalog/monzha/celeste.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#ADD2E6"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_225_1_1.jpg": {
+  "path": "catalog/monzha/verde-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#8BE334"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_226_1_1.jpg": {
+  "path": "catalog/monzha/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#3C9B48"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_23_1_1.jpg": {
+  "path": "catalog/monzha/piombo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#66666E"
+ },
+ "https://static.gorfactory.es/images/models/0404/views/large/p_0404_02_1_1.jpg": {
+  "path": "catalog/monzha/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1E1E1E"
+ },
+ "https://static.gorfactory.es/images/models/0402/views/large/p_0402_0102_1_1.jpg": {
+  "path": "catalog/tamil/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E7E7E7",
+  "second": "#B2B2B2"
+ },
+ "https://static.gorfactory.es/images/models/0402/views/large/p_0402_6001_1_1.jpg": {
+  "path": "catalog/tamil/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#EC4854",
+  "second": "#AC0B16"
+ },
+ "https://static.gorfactory.es/images/models/0402/views/large/p_0402_0501_1_1.jpg": {
+  "path": "catalog/tamil/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2A5693"
+ },
+ "https://static.gorfactory.es/images/models/0402/views/large/p_0402_5501_1_1.jpg": {
+  "path": "catalog/tamil/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2B3653"
+ },
+ "https://static.gorfactory.es/images/models/0402/views/large/p_0402_0201_1_1.jpg": {
+  "path": "catalog/tamil/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2C2C2C"
+ },
+ "https://static.gorfactory.es/images/models/5080/views/large/p_5080_55_1_1.jpg": {
+  "path": "catalog/nepal/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#2A3854"
+ },
+ "https://static.gorfactory.es/images/models/5080/views/large/p_5080_38_1_1.jpg": {
+  "path": "catalog/nepal/kaki.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#474931"
+ },
+ "https://static.gorfactory.es/images/models/5080/views/large/p_5080_46_1_1.jpg": {
+  "path": "catalog/nepal/piombo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#43464B"
+ },
+ "https://static.gorfactory.es/images/models/5080/views/large/p_5080_02_1_1.jpg": {
+  "path": "catalog/nepal/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A1A1A"
+ },
+ "https://static.gorfactory.es/images/models/5080/views/large/p_5080_219_1_1.jpg": {
+  "path": "catalog/nepal/sabbia.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#C4B599"
+ },
+ "https://static.gorfactory.es/images/models/5085/views/large/p_5085_55_1_1.jpg": {
+  "path": "catalog/surgut/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#272A38"
+ },
+ "https://static.gorfactory.es/images/models/5085/views/large/p_5085_02_1_1.jpg": {
+  "path": "catalog/surgut/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1B1B1B"
+ },
+ "https://static.gorfactory.es/images/models/5079/views/large/p_5079_55_1_1.jpg": {
+  "path": "catalog/makalu/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#262937"
+ },
+ "https://static.gorfactory.es/images/models/5072/views/large/p_5072_05_1_1.jpg": {
+  "path": "catalog/america/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#0149AF"
+ },
+ "https://static.gorfactory.es/images/models/5079/views/large/p_5079_15_1_1.jpg": {
+  "path": "catalog/makalu/kaki.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#4C4B2F"
+ },
+ "https://static.gorfactory.es/images/models/5079/views/large/p_5079_02_1_1.jpg": {
+  "path": "catalog/makalu/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A1A1A"
+ },
+ "https://static.gorfactory.es/images/models/5072/views/large/p_5072_55_1_1.jpg": {
+  "path": "catalog/america/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#18243C"
+ },
+ "https://static.gorfactory.es/images/models/5072/views/large/p_5072_56_1_1.jpg": {
+  "path": "catalog/america/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#0A4B35"
+ },
+ "https://static.gorfactory.es/images/models/5072/views/large/p_5072_46_1_1.jpg": {
+  "path": "catalog/america/piombo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#343635"
+ },
+ "https://static.gorfactory.es/images/models/5072/views/large/p_5072_02_1_1.jpg": {
+  "path": "catalog/america/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A1A1A"
+ },
+ "https://static.gorfactory.es/images/models/5072/views/large/p_5072_60_1_1.jpg": {
+  "path": "catalog/america/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#C7251C"
+ },
+ "https://static.gorfactory.es/images/models/5072/views/large/p_5072_219_1_1.jpg": {
+  "path": "catalog/america/beige.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#C3AB91"
+ },
+ "https://static.gorfactory.es/images/models/5090/views/large/p_5090_99_1_1.jpg": {
+  "path": "catalog/norway/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#174AA9"
+ },
+ "https://static.gorfactory.es/images/models/5090/views/large/p_5090_02_1_1.jpg": {
+  "path": "catalog/norway/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#171717"
+ },
+ "https://static.gorfactory.es/images/models/5090/views/large/p_5090_55_1_1.jpg": {
+  "path": "catalog/norway/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A284A"
+ },
+ "https://static.gorfactory.es/images/models/5088/views/large/p_5088_221_1_1.jpg": {
+  "path": "catalog/angelo/giallo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E7EF01"
+ },
+ "https://static.gorfactory.es/images/models/5088/views/large/p_5088_60_1_1.jpg": {
+  "path": "catalog/angelo/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#D42E38"
+ },
+ "https://static.gorfactory.es/images/models/5088/views/large/p_5088_05_1_1.jpg": {
+  "path": "catalog/angelo/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#22569B"
+ },
+ "https://static.gorfactory.es/images/models/5088/views/large/p_5088_228_1_1.jpg": {
+  "path": "catalog/angelo/fuxia-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#CB3D82"
+ },
+ "https://static.gorfactory.es/images/models/5088/views/large/p_5088_55_1_1.jpg": {
+  "path": "catalog/angelo/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#1A1B35"
+ },
+ "https://static.gorfactory.es/images/models/5088/views/large/p_5088_02_1_1.jpg": {
+  "path": "catalog/angelo/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#131313"
+ },
+ "https://static.gorfactory.es/images/models/5200/views/large/p_5200_05_1_1.jpg": {
+  "path": "catalog/island/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#125093"
+ },
+ "https://static.gorfactory.es/images/models/5088/views/large/p_5088_222_1_1.jpg": {
+  "path": "catalog/angelo/verde-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#7AE327"
+ },
+ "https://static.gorfactory.es/images/models/5200/views/large/p_5200_60_1_1.jpg": {
+  "path": "catalog/island/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#C82A25"
+ },
+ "https://static.gorfactory.es/images/models/5200/views/large/p_5200_55_1_1.jpg": {
+  "path": "catalog/island/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#182F53"
+ },
+ "https://static.gorfactory.es/images/models/5200/views/large/p_5200_02_1_1.jpg": {
+  "path": "catalog/island/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#252525"
+ },
+ "https://static.gorfactory.es/images/models/0365/views/large/p_0365_01_1_1.jpg": {
+  "path": "catalog/prime/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#E8E8E8"
+ },
+ "https://static.gorfactory.es/images/models/0365/views/large/p_0365_03_1_1.jpg": {
+  "path": "catalog/prime/giallo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#F8CB05"
+ },
+ "https://static.gorfactory.es/images/models/0365/views/large/p_0365_221_1_1.jpg": {
+  "path": "catalog/prime/giallo-fluo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#EAEF01"
+ },
+ "https://static.gorfactory.es/images/models/0365/views/large/p_0365_60_1_1.jpg": {
+  "path": "catalog/prime/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#EA1D27"
+ },
+ "https://static.gorfactory.es/images/models/0365/views/large/p_0365_05_1_1.jpg": {
+  "path": "catalog/prime/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#014697"
+ },
+ "https://static.gorfactory.es/images/models/0365/views/large/p_0365_55_1_1.jpg": {
+  "path": "catalog/prime/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#0B1938"
+ },
+ "https://static.gorfactory.es/images/models/0365/views/large/p_0365_02_1_1.jpg": {
+  "path": "catalog/prime/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#181818"
+ },
+ "https://static.gorfactory.es/images/models/0365/views/large/p_0365_226_1_1.jpg": {
+  "path": "catalog/prime/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#019718"
+ },
+ "https://static.gorfactory.es/images/models/7116/views/large/p_7116_60_17_0.jpg": {
+  "path": "catalog/grajo/rosso.webp",
+  "width": 600,
+  "height": 750,
+  "main": "#B80E27",
+  "second": "#F54A4C"
+ },
+ "https://static.gorfactory.es/images/models/7116/views/large/p_7116_55_17_0.jpg": {
+  "path": "catalog/grajo/blu-navy.webp",
+  "width": 600,
+  "height": 750,
+  "main": "#141A2F",
+  "second": "#484D71"
+ },
+ "https://static.gorfactory.es/images/models/7115/views/large/p_7115_60_2_1.jpg": {
+  "path": "catalog/falco/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#A91515"
+ },
+ "https://static.gorfactory.es/images/models/7116/views/large/p_7116_05_17_0.jpg": {
+  "path": "catalog/grajo/azzurro.webp",
+  "width": 600,
+  "height": 750,
+  "main": "#0B69B8"
+ },
+ "https://static.gorfactory.es/images/models/7116/views/large/p_7116_02_17_0.jpg": {
+  "path": "catalog/grajo/nero.webp",
+  "width": 600,
+  "height": 750,
+  "main": "#1A1A1A"
+ },
+ "https://static.gorfactory.es/images/models/7115/views/large/p_7115_05_2_1.jpg": {
+  "path": "catalog/falco/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#0876CD"
+ },
+ "https://static.gorfactory.es/images/models/7115/views/large/p_7115_55_2_1.jpg": {
+  "path": "catalog/falco/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#181B2D"
+ },
+ "https://static.gorfactory.es/images/models/7115/views/large/p_7115_02_2_1.jpg": {
+  "path": "catalog/falco/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#141414"
+ },
+ "https://static.gorfactory.es/images/models/7121/views/large/p_7121_60_2_1.jpg": {
+  "path": "catalog/canary/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#B22323"
+ },
+ "https://static.gorfactory.es/images/models/7121/views/large/p_7121_55_2_1.jpg": {
+  "path": "catalog/canary/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#30364C"
+ },
+ "https://static.gorfactory.es/images/models/7121/views/large/p_7121_02_2_1.jpg": {
+  "path": "catalog/canary/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#272726"
+ },
+ "https://static.gorfactory.es/images/models/7121/views/large/p_7121_05_2_1.jpg": {
+  "path": "catalog/canary/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#225497"
+ },
+ "https://static.gorfactory.es/images/models/0551/views/large/p_0551_02_1_1.jpg": {
+  "path": "catalog/arsenal/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#252329"
+ },
+ "https://static.gorfactory.es/images/models/0491/views/large/p_0491_01_1_1.jpg": {
+  "path": "catalog/soccer/bianco.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#D4D5D9"
+ },
+ "https://static.gorfactory.es/images/models/0491/views/large/p_0491_03_1_1.jpg": {
+  "path": "catalog/soccer/giallo.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#D1B111"
+ },
+ "https://static.gorfactory.es/images/models/0491/views/large/p_0491_60_1_1.jpg": {
+  "path": "catalog/soccer/rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#CA2F2C"
+ },
+ "https://static.gorfactory.es/images/models/0491/views/large/p_0491_05_1_1.jpg": {
+  "path": "catalog/soccer/azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#016AB0"
+ },
+ "https://static.gorfactory.es/images/models/0491/views/large/p_0491_55_1_1.jpg": {
+  "path": "catalog/soccer/blu-navy.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#171A2E"
+ },
+ "https://static.gorfactory.es/images/models/0491/views/large/p_0491_226_1_1.jpg": {
+  "path": "catalog/soccer/verde.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#369130"
+ },
+ "https://static.gorfactory.es/images/models/0491/views/large/p_0491_02_1_1.jpg": {
+  "path": "catalog/soccer/nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#151515"
+ },
+ "https://static.gorfactory.es/images/models/0452/views/large/p_0452_0160_1_1.jpg": {
+  "path": "catalog/racing/bianco-rosso.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#D52A12",
+  "second": "#E7E7E7"
+ },
+ "https://static.gorfactory.es/images/models/0452/views/large/p_0452_0105_1_1.jpg": {
+  "path": "catalog/racing/bianco-azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#0176C9",
+  "second": "#E9E9E9"
+ },
+ "https://static.gorfactory.es/images/models/0452/views/large/p_0452_0305_1_1.jpg": {
+  "path": "catalog/racing/giallo-azzurro.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#056CB0",
+  "second": "#E6CF34"
+ },
+ "https://static.gorfactory.es/images/models/0452/views/large/p_0452_4055_1_1.jpg": {
+  "path": "catalog/racing/fucsia-blu.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#12182C",
+  "second": "#B02457"
+ },
+ "https://static.gorfactory.es/images/models/0452/views/large/p_0452_22502_1_1.jpg": {
+  "path": "catalog/racing/verde-nero.webp",
+  "width": 600,
+  "height": 600,
+  "main": "#191919",
+  "second": "#2FCD3B"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290.jpg": {
+  "path": "catalog/swra290/foto-1.webp",
+  "width": 900,
+  "height": 1200
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_AP.jpg": {
+  "path": "catalog/swra290/verde-fluo.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#C3D232"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_BG.jpg": {
+  "path": "catalog/swra290/verde-bottiglia.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#273725"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_BK.jpg": {
+  "path": "catalog/swra290/nero.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#0E090F"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_RD.jpg": {
+  "path": "catalog/swra290/rosso.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#CB0426"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_WH.jpg": {
+  "path": "catalog/swra290/bianco.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#EAE8EC"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_BR.jpg": {
+  "path": "catalog/swra290/marrone.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#887568"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_RB.jpg": {
+  "path": "catalog/swra290/azzurro.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#050E83"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRA290_JHK_NY.jpg": {
+  "path": "catalog/swra290/blu-navy.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#0D0A13"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_BK.jpg": {
+  "path": "catalog/swrakng/nero.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#1A1519"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_BG.jpg": {
+  "path": "catalog/swrakng/verde-bottiglia.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#305731"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_BR.jpg": {
+  "path": "catalog/swrakng/marrone.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#897469"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_OR.jpg": {
+  "path": "catalog/swrakng/arancio.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#FE7110"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_RD.jpg": {
+  "path": "catalog/swrakng/rosso.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#E20D37"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_WH.jpg": {
+  "path": "catalog/swrakng/bianco.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#EDEBEE"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_KB.jpg": {
+  "path": "catalog/swrakng/azzurro.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#213C87"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWRAKNG_JHK_NY.jpg": {
+  "path": "catalog/swrakng/blu-navy.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#1B1D33"
+ },
+ "https://www.basicweb.it/images/basic_details/UNI_JHK_SWUAHOOD-01.jpg": {
+  "path": "catalog/swuahood/foto-1.webp",
+  "width": 900,
+  "height": 1200
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_BG.jpg": {
+  "path": "catalog/swuahood/verde-bottiglia.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#223926"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_BK.jpg": {
+  "path": "catalog/swuahood/nero.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#131215"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_NY.jpg": {
+  "path": "catalog/swuahood/blu-navy.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#111019"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_WH.jpg": {
+  "path": "catalog/swuahood/bianco.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#E4E2E9"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_GM.jpg": {
+  "path": "catalog/swuahood/grigio-melange.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#959397"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_RD.jpg": {
+  "path": "catalog/swuahood/rosso.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#C32923"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_SWUAHOOD_JHK_RB.jpg": {
+  "path": "catalog/swuahood/azzurro.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#022C76"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_BK.jpg": {
+  "path": "catalog/jt150/nero.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#211F24"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_FU.jpg": {
+  "path": "catalog/jt150/fuxia.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#EA0185"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_BG.jpg": {
+  "path": "catalog/jt150/verde-bottiglia.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#0A5A21"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_GF.jpg": {
+  "path": "catalog/jt150/graffite.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#454545"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_LM.jpg": {
+  "path": "catalog/jt150/verde-fluo.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#2DDC55"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_NY.jpg": {
+  "path": "catalog/jt150/blu-navy.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#1E1C2A"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_OR.jpg": {
+  "path": "catalog/jt150/arancio.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#FD8602"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_WH.jpg": {
+  "path": "catalog/jt150/bianco.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#ECE9EE"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_PK.jpg": {
+  "path": "catalog/jt150/rosa.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#FCDBE1"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_RB.jpg": {
+  "path": "catalog/jt150/royal.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#044EB3"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_TSRA150_JHK_RD.jpg": {
+  "path": "catalog/jt150/rosso.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#EF012E"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_AZ.jpg": {
+  "path": "catalog/jt150/azzurro.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#00A7D9"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_JT150_JHK_BU.jpg": {
+  "path": "catalog/jt150/bordo.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#8D0F2F"
+ },
+ "https://www.basicweb.it/images/products/UNI_JHK_TSRA150_JHK_BRD.jpg": {
+  "path": "catalog/jt150/marrone.webp",
+  "width": 900,
+  "height": 1200,
+  "main": "#8E7564"
+ }
+}
