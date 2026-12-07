@@ -467,6 +467,32 @@ console.log('\nAree di stampa, tecniche, fasce e colori per sezione')
   await as(c1.id, () => q(`delete from cart_items`))
 }
 
+console.log('\nCategorie multiple e disponibilità per colore')
+{
+  const { p, volley, basket } = await as(admin.id, async () => {
+    const [volley] = await q(`insert into categories (name, slug) values ('Volley', 'volley') returning id`)
+    const [basket] = await q(`insert into categories (name, slug) values ('Basket', 'basket') returning id`)
+    const [p] = await q(`insert into products (name, slug, category_id, base_price, is_published) values ('Felpa sport', 'felpa-sport', $1, 15, true) returning id`, [volley.id])
+    await q(`insert into product_categories (product_id, category_id) values ($1, $2)`, [p.id, basket.id])
+    await q(`insert into product_variants (product_id, name, color_hex, availability) values ($1, 'Viola', '#772287', 'on_request')`, [p.id])
+    return { p, volley, basket }
+  })
+  const cats = await as(null, () => q(`select category_id from product_categories where product_id = $1`, [p.id]))
+  cats.length === 2 ? ok('la categoria principale entra da sola tra le categorie; l’anonimo le vede') : fail(`categorie ${cats.length}`)
+  const inBasket = await as(null, () => q(`select p.id from products p join product_categories pc on pc.product_id = p.id where pc.category_id = $1`, [basket.id]))
+  inBasket.length === 1 ? ok('articolo trovato anche nella seconda categoria') : fail('filtro categoria secondaria')
+  await expectError('cliente non può cambiare le categorie', () => as(c1.id, () => q(`insert into product_categories (product_id, category_id) values ($1, $2)`, [prod.id, volley.id])))
+  const [v] = await as(null, () => q(`select availability from product_variants where product_id = $1`, [p.id]))
+  v?.availability === 'on_request' ? ok('colore su richiesta') : fail(JSON.stringify(v))
+  const [dup] = await as(admin.id, () => q(`select admin_duplicate_product($1) id`, [p.id]))
+  const [{ n: dc }] = await q(`select count(*)::int n from product_categories where product_id = $1`, [dup.id])
+  const [dv] = await q(`select availability from product_variants where product_id = $1`, [dup.id])
+  dc === 2 && dv.availability === 'on_request' ? ok('la duplicazione copia categorie e disponibilità dei colori') : fail(`duplicato: ${dc} categorie, ${dv?.availability}`)
+  await as(admin.id, () => q(`update products set is_published = false where id = $1`, [p.id]))
+  const hidden = await as(null, () => q(`select 1 from product_categories where product_id = $1`, [p.id]))
+  hidden.length === 0 ? ok('categorie di un articolo non pubblicato nascoste') : fail('categorie visibili')
+}
+
 console.log('\nSeed dimostrativo')
 await db.exec(fs.readFileSync(path.join(dir, '..', 'seed_demo.sql'), 'utf8'))
 const [demo] = await q(`select p.is_published, (select count(*)::int from customization_areas a where a.product_id = p.id) areas from products p where slug = 'prodotto-dimostrativo'`)
