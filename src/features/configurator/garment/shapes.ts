@@ -57,6 +57,13 @@ export function isBottomShape(kind: ModelShape): boolean {
   return BOTTOMS.includes(kind)
 }
 
+/** Riferimento verticale delle misure in cm (il punto da cui si misura "sotto"). */
+export function referenceLabel(kind: ModelShape): string {
+  if (kind === 'socks') return 'sotto il bordo'
+  if (kind === 'backpack') return 'sotto il bordo superiore'
+  return isBottomShape(kind) ? 'sotto la vita' : 'sotto il collo'
+}
+
 function tshirt(longSleeve: boolean, neckDepth: number): { outline: Pt[]; trims: Pt[][] } {
   const b = new PathBuilder().move(27.5, -10).quad(30.5, 22, 29, 50)
   let cuff: Pt[]

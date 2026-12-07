@@ -12,6 +12,7 @@ import { bounds, outlinePath, round } from '@/lib/patterns/geometry'
 import { anchorOf, elementCenterMm, elementHeightCm, placementIssue, ZONE_LABEL, type ZonePiece } from '@/lib/patterns/placement'
 import { elementIssues, findZone } from '@/lib/printing'
 import { textImage } from './garment/elements'
+import { referenceLabel } from './garment/shapes'
 import { assetDisplayUrl } from '@/features/cart/assets'
 import type { ConfiguratorApi } from './useConfigurator'
 
@@ -178,7 +179,7 @@ export function PlacementEditor({ api, zone, piece, baseColor }: { api: Configur
         {sel ? (
           <>
             <span className="font-mono tabular-nums">
-              {sel.xCm === 0 ? 'centrato' : `${fmt(Math.abs(sel.xCm))} cm a ${sel.xCm > 0 ? 'destra' : 'sinistra'}`} · {fmt(sel.yCm)} cm {zone.startsWith('sleeve') ? 'dalla spalla' : 'sotto il collo'} · {fmt(sel.widthCm)} × {fmt(elementHeightCm(sel))} cm{sel.rotation ? ` · ${sel.rotation}°` : ''}
+              {sel.xCm === 0 ? 'centrato' : `${fmt(Math.abs(sel.xCm))} cm a ${sel.xCm > 0 ? 'destra' : 'sinistra'}`} · {fmt(sel.yCm)} cm {zone.startsWith('sleeve') ? 'dalla spalla' : referenceLabel(api.shape)} · {fmt(sel.widthCm)} × {fmt(elementHeightCm(sel))} cm{sel.rotation ? ` · ${sel.rotation}°` : ''}
             </span>
             {issue && (
               <span className={cn('font-semibold', issue === 'outside' ? 'text-danger-600' : 'text-warning-700')}>

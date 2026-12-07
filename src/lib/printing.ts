@@ -111,7 +111,8 @@ export function nextSlot(z: Box, existing: PlacedElement[], w: number, h: number
   }
   const last = boxes[boxes.length - 1]
   if (!last) {
-    const x = round1((z.x1 + z.x2) / 2), y = round1(z.y1 + h / 2)
+    // la prima in alto (le successive scendono sotto); nelle aree piccole (calza, gamba, zaino, manica) al centro
+    const x = round1((z.x1 + z.x2) / 2), y = round1(z.y2 - z.y1 <= Math.max(20, 2.5 * h) ? (z.y1 + z.y2) / 2 : z.y1 + h / 2)
     if (free(x, y)) return { xCm: x, yCm: y }
   }
   // prima prova accanto/sotto l'ultima, poi scorre righe (o colonne) dell'area massima

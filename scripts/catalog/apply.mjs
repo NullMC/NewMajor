@@ -39,18 +39,25 @@ const SHAPE_BY_TYPE = {
   zaino: 'backpack', calza: 'socks', leggings: 'leggings', pantagonna: 'skirt',
 }
 
-// Zone di stampa predefinite per sagoma (cm dal punto di riferimento del pezzo), modificabili da
-// "Aree di stampa": capi con maniche come la t-shirt già impostata, sotto come il pantaloncino dei kit.
-const TOP = [
-  ['front', -17.5, 2, 35, 57.5, 8], ['back', -16.5, 6.5, 33, 59, 8],
-  ['sleeve_left', -5, 4, 10, 10, 1], ['sleeve_right', -5, 4, 10, 10, 1],
-]
-const BOTTOM = [['front', 3, 5, 12, 12, 2], ['back', -15, 5, 12, 12, 2]]
+// Zone di stampa predefinite per sagoma (cm dal centro collo/vita, y verso il basso), modificabili da
+// "Aree di stampa". La t-shirt usa quelle della MJ15 già impostata; le altre sono calcolate dentro la
+// sagoma del modello 3D (margine dai bordi, sotto il collo, sopra l'orlo): i capi inferiori sulla gamba
+// sinistra sotto il cavallo, lo zaino sul corpo sotto la maniglia, la calza sul polpaccio.
+const SLEEVES = [['sleeve_left', -5, 4, 10, 10, 1], ['sleeve_right', -5, 4, 10, 10, 1]]
 const ZONES = {
-  tshirt: TOP, longsleeve: TOP, polo: TOP, hoodie: TOP, track_jacket: TOP, jacket: TOP, puffer: TOP,
-  shorts: BOTTOM, track_pants: BOTTOM, leggings: BOTTOM, skirt: BOTTOM,
-  backpack: [['front', -10, 5, 20, 20, 3]],
-  socks: [['front', -3, 5, 6, 8, 1]],
+  tshirt: [['front', -17.5, 2, 35, 57.5, 8], ['back', -16.5, 6.5, 33, 59, 8], ...SLEEVES],
+  longsleeve: [['front', -13.5, 5, 26.5, 57.5, 8], ['back', -13.5, 6, 26.5, 61, 8], ...SLEEVES],
+  polo: [['front', -14, 5, 28, 55, 8], ['back', -14, 6, 28, 58, 8], ...SLEEVES],
+  hoodie: [['front', -13, 5, 26.5, 49, 8], ['back', -13, 6, 26.5, 52.5, 8], ...SLEEVES],
+  track_jacket: [['front', -14, 5, 27.5, 50, 8], ['back', -14, 6, 27.5, 52.5, 8], ...SLEEVES],
+  jacket: [['front', -14, 5, 28, 55.5, 8], ['back', -14, 6, 27.5, 59, 8], ...SLEEVES],
+  puffer: [['front', -16, 5, 32, 53, 8], ['back', -16, 6, 32, 57.5, 8], ...SLEEVES],
+  shorts: [['front', 4.5, 32, 11, 11, 2], ['back', -15.5, 32, 11, 11, 2]],
+  track_pants: [['front', 8.5, 37, 10, 10, 2], ['back', -18.5, 37, 10, 10, 2]],
+  leggings: [['front', 5.5, 26, 9, 9, 2], ['back', -14.5, 26, 9, 9, 2]],
+  skirt: [['front', 4.5, 23.5, 11, 11, 2], ['back', -15.5, 23.5, 11, 11, 2]],
+  backpack: [['front', -8, 11, 15.5, 18, 3]],
+  socks: [['front', -12.5, 4, 7, 9, 1], ['back', 5.5, 4, 7, 9, 1]],
 }
 
 // Colori del pallino: tinta letta dalla foto; per i bicolori ogni parte prende la tinta mediana
