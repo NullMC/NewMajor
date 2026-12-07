@@ -6,10 +6,10 @@ import type {
 
 const LIST_SELECT =
   'id,name,slug,short_description,product_type,base_price,availability,supply_mode,is_configurable,model_shape,min_quantity,attributes,sort_order,category_id,created_at,updated_at,' +
-  'categories(id,name,slug),product_images(id,storage_path,alt,is_primary,sort_order,width,height)'
+  'categories!products_category_id_fkey(id,name,slug),product_images(id,storage_path,alt,is_primary,sort_order,width,height)'
 
 const DETAIL_SELECT =
-  '*,categories(id,name,slug),product_images(*),product_variants(*),' +
+  '*,categories!products_category_id_fkey(id,name,slug),product_images(*),product_variants(*),' +
   'product_options(*,product_option_values(*)),customization_areas(*),kit_items!kit_items_kit_id_fkey(*),price_tiers(*),' +
   'product_garment_types(garment_type_id,price_delta,sort_order,garment_types(*)),print_zones(*)'
 

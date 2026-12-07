@@ -32,7 +32,7 @@ export default function MediaPage() {
   const { data, loading, reload } = useQuery('admin:media-products', async () => {
     const { data: rows, error } = await supabase
       .from('products')
-      .select('id,name,slug,is_published,categories(name),product_images(*),product_variants(id,name,color_hex,sort_order)')
+      .select('id,name,slug,is_published,categories!products_category_id_fkey(name),product_images(*),product_variants(id,name,color_hex,sort_order)')
       .is('deleted_at', null)
       .order('sort_order')
       .order('name')
