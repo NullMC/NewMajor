@@ -101,6 +101,12 @@ export default function ProductPage() {
   const graphicAreas = product.customization_areas.filter((a) => a.is_active && ['logo', 'sponsor', 'all_over'].includes(a.area_type))
   const hasRoster = product.customization_areas.some((a) => a.is_active && ['text', 'number'].includes(a.area_type))
   const unavailable = product.availability === 'out_of_stock'
+  const current = variants.find((v) => v.id === selectedVariant) ?? null
+  // disponibilità del colore scelto, se diversa da quella dell'articolo
+  const colorAvailability = current?.availability && current.availability !== product.availability ? current.availability : null
+  // taglie bimbo ("4 anni", "3/4 anni") separate da quelle adulto
+  const kidSizes = product.sizes.filter((s) => /anni$/i.test(s))
+  const adultSizes = product.sizes.filter((s) => !/anni$/i.test(s))
 
   return (
     <div className="container py-6 sm:py-10">
@@ -152,20 +158,23 @@ export default function ProductPage() {
           {variants.length > 0 && (
             <fieldset className="mt-7">
               <legend className="text-sm font-semibold text-ink-900">
-                Colore <span className="font-normal text-ink-500">· {(variants.find((v) => v.id === color) ?? variants[0]).name}</span>
+                Colore <span className="font-normal text-ink-500">· {current?.name}</span>
+                {colorAvailability && <span className={cn('ml-2 font-normal', colorAvailability === 'out_of_stock' ? 'text-danger-600' : 'text-ink-500')}>· {AVAILABILITY_LABEL[colorAvailability]}</span>}
               </legend>
               <div className="mt-3 flex flex-wrap gap-2.5">
                 {variants.map((v) => {
                   const on = (color ?? variants[0].id) === v.id
+                  const note = v.availability && v.availability !== product.availability ? AVAILABILITY_LABEL[v.availability] : null
                   return (
-                    <label key={v.id} className="relative cursor-pointer" title={v.name}>
+                    <label key={v.id} className="relative cursor-pointer" title={note ? `${v.name} · ${note}` : v.name}>
                       <input type="radio" name="colore" value={v.id} checked={on} onChange={() => setColor(v.id)} className="peer sr-only" />
                       <span
                         aria-hidden
                         className={cn('block h-10 w-10 rounded-full ring-1 ring-ink-900/15 transition peer-focus-visible:ring-2 peer-focus-visible:ring-gold-500', on ? 'outline outline-2 outline-offset-[3px] outline-ink-900' : 'scale-90 hover:scale-100')}
                         style={{ background: v.secondary_hex ? `linear-gradient(135deg, ${v.color_hex} 0 58%, ${v.secondary_hex} 58%)` : v.color_hex }}
                       />
-                      <span className="sr-only">{v.name}</span>
+                      {note && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-ink-400" />}
+                      <span className="sr-only">{note ? `${v.name} (${note})` : v.name}</span>
                     </label>
                   )
                 })}
@@ -175,12 +184,16 @@ export default function ProductPage() {
 
           {product.sizes.length > 0 && (
             <div className="mt-6">
-              <p className="text-sm font-semibold text-ink-900">Taglie disponibili</p>
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {product.sizes.map((s) => (
-                  <li key={s} className="flex h-10 min-w-[2.75rem] items-center justify-center rounded-xl px-3 font-mono text-sm ring-1 ring-ink-200">{s}</li>
-                ))}
-              </ul>
+              {[['Taglie disponibili', adultSizes], ['Taglie bambino', kidSizes]].map(([label, list]) => (list as string[]).length > 0 && (
+                <div key={label as string} className="mt-4 first:mt-0">
+                  <p className="text-sm font-semibold text-ink-900">{kidSizes.length && adultSizes.length && label === 'Taglie disponibili' ? 'Taglie adulto' : label}</p>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {(list as string[]).map((s) => (
+                      <li key={s} className="flex h-10 min-w-[2.75rem] items-center justify-center rounded-xl px-3 font-mono text-sm ring-1 ring-ink-200">{s}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
               <p className="mt-2 text-xs text-ink-500">Taglie e quantità per ogni giocatore si indicano nel passaggio successivo.</p>
             </div>
           )}

@@ -6,10 +6,10 @@ import type {
 
 const LIST_SELECT =
   'id,name,slug,short_description,product_type,base_price,availability,supply_mode,is_configurable,model_shape,min_quantity,attributes,sort_order,category_id,created_at,updated_at,' +
-  'categories!products_category_id_fkey(id,name,slug),product_images(id,storage_path,alt,is_primary,sort_order,width,height)'
+  'categories!products_category_id_fkey(id,name,slug),product_categories(category_id),product_images(id,storage_path,alt,is_primary,sort_order,width,height)'
 
 const DETAIL_SELECT =
-  '*,categories!products_category_id_fkey(id,name,slug),product_images(*),product_variants(*),' +
+  '*,categories!products_category_id_fkey(id,name,slug),product_categories(category_id),product_images(*),product_variants(*),' +
   'product_options(*,product_option_values(*)),customization_areas(*),kit_items!kit_items_kit_id_fkey(*),price_tiers(*),' +
   'product_garment_types(garment_type_id,price_delta,sort_order,garment_types(*)),print_zones(*)'
 
@@ -68,9 +68,11 @@ export interface ProductFilters {
 const cleanSearch = (q: string) => q.replace(/[,()%*\\]/g, ' ').trim().slice(0, 80)
 
 export async function listProducts(f: ProductFilters = {}): Promise<Product[]> {
-  const select = f.garmentTypeId ? `${LIST_SELECT},product_garment_types!inner(garment_type_id)` : LIST_SELECT
+  let select = f.garmentTypeId ? `${LIST_SELECT},product_garment_types!inner(garment_type_id)` : LIST_SELECT
+  // un articolo compare in tutte le sue categorie: filtro sulla tabella di collegamento
+  if (f.categoryIds?.length) select += ',cat_filter:product_categories!inner(category_id)'
   let q = supabase.from('products').select(select).eq('is_published', true).is('deleted_at', null)
-  if (f.categoryIds?.length) q = q.in('category_id', f.categoryIds)
+  if (f.categoryIds?.length) q = q.in('cat_filter.category_id', f.categoryIds)
   if (f.garmentTypeId) q = q.eq('product_garment_types.garment_type_id', f.garmentTypeId)
   if (f.availability) q = q.eq('availability', f.availability)
   if (f.supplyMode) q = q.eq('supply_mode', f.supplyMode)

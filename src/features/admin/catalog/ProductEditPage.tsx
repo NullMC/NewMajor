@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Plus, Trash2 } from 'lucide-react'
-import type { ProductDetail } from '@/types/db'
+import type { Category, ProductDetail } from '@/types/db'
+import { cn } from '@/lib/cn'
 import { supabase } from '@/lib/supabase'
 import { errorMessage } from '@/lib/errors'
 import { formatPrice } from '@/lib/format'
@@ -69,7 +70,7 @@ export default function ProductEditPage() {
   const generalFields: FieldDef[] = useMemo(() => [
     { key: 'name', label: 'Nome', type: 'text', required: true },
     { key: 'slug', label: 'Slug (URL)', type: 'slug', from: 'name', required: true, hint: '/prodotti/slug' },
-    { key: 'category_id', label: 'Categoria', type: 'select', options: (categories ?? []).map((c) => ({ value: c.id, label: c.parent_id ? `— ${c.name}` : c.name })) },
+    { key: 'category_id', label: 'Categoria principale', type: 'select', hint: 'Percorso e scheda prodotto; le altre categorie si aggiungono sotto', options: (categories ?? []).map((c) => ({ value: c.id, label: c.parent_id ? `— ${c.name}` : c.name })) },
     { key: 'product_type', label: 'Tipo', type: 'select', required: true, options: [{ value: 'simple', label: 'Capo singolo' }, { value: 'kit', label: 'Kit composto' }] },
     { key: 'base_price', label: 'Prezzo base (€ / capo o kit)', type: 'number', step: 0.01, min: 0, required: true },
     { key: 'min_quantity', label: 'Quantità minima', type: 'number', step: 1, min: 1 },
@@ -170,6 +171,7 @@ export default function ProductEditPage() {
       {tab === 'general' && (
         <Card className="p-5">
           <FieldGrid fields={generalFields} values={values} onChange={(patch) => setValues((v) => ({ ...v, ...patch }))} />
+          {p && <CategoriesEditor product={p} primaryId={(values.category_id as string | null) ?? null} categories={categories ?? []} onChanged={refresh} />}
           <AttributesEditor
             value={(values.attributes as Record<string, string>) ?? {}}
             filterKeys={settings.catalog.filters ?? []}
@@ -202,6 +204,7 @@ export default function ProductEditPage() {
                   { key: 'color_hex', label: 'Colore principale', type: 'color', required: true },
                   { key: 'secondary_hex', label: 'Colore profili', type: 'color' },
                   { key: 'price_delta', label: 'Sovrapprezzo (€)', type: 'number', step: 0.01 },
+                  { key: 'availability', label: 'Disponibilità del colore', type: 'select', options: [{ value: 'in_stock', label: 'Disponibile' }, { value: 'on_request', label: 'Su richiesta' }, { value: 'out_of_stock', label: 'Non disponibile' }], hint: '— = come il prodotto' },
                   { key: 'is_active', label: 'Attivo', type: 'boolean' },
                 ]}
               />
@@ -337,6 +340,42 @@ function AttributesEditor({ value, onChange, filterKeys }: { value: Record<strin
           </Select>
         )}
         {!filterKeys.length && !entries.length && <p className="text-xs text-ink-400">Nessun filtro configurato.</p>}
+      </div>
+    </div>
+  )
+}
+
+/** Categorie aggiuntive: l'articolo compare in ognuna (la principale è sempre inclusa). */
+function CategoriesEditor({ product, primaryId, categories, onChanged }: { product: ProductDetail; primaryId: string | null; categories: Category[]; onChanged: () => void }) {
+  const { toast } = useUi()
+  const linked = new Set((product.product_categories ?? []).map((c) => c.category_id))
+  const [busy, setBusy] = useState<string | null>(null)
+  const toggle = async (cid: string, on: boolean) => {
+    setBusy(cid)
+    const { error } = on
+      ? await supabase.from('product_categories').insert({ product_id: product.id, category_id: cid })
+      : await supabase.from('product_categories').delete().eq('product_id', product.id).eq('category_id', cid)
+    setBusy(null)
+    if (error) toast(errorMessage(error), 'error')
+    onChanged()
+  }
+  // figli subito dopo il genitore
+  const ordered = categories.filter((c) => !c.parent_id).flatMap((c) => [c, ...categories.filter((x) => x.parent_id === c.id)])
+  return (
+    <div className="mt-6 border-t border-ink-100 pt-5">
+      <p className="text-sm font-semibold">Categorie in cui compare</p>
+      <p className="mt-0.5 text-xs text-ink-500">Un articolo può stare in più sport. La categoria principale (sopra) è sempre inclusa; si salva subito.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {ordered.map((c) => {
+          const primary = c.id === (primaryId ?? product.category_id)
+          const on = primary || linked.has(c.id)
+          return (
+            <label key={c.id} className={cn('inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm', on ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-700', (primary || busy === c.id) && 'cursor-default opacity-80', !c.is_active && 'border-dashed')}>
+              <input type="checkbox" className="sr-only" checked={on} disabled={primary || busy === c.id} onChange={(e) => void toggle(c.id, e.target.checked)} />
+              {c.parent_id ? `↳ ${c.name}` : c.name}{primary && <span className="text-2xs opacity-70">principale</span>}{!c.is_active && <span className="text-2xs opacity-70">(disattiva)</span>}
+            </label>
+          )
+        })}
       </div>
     </div>
   )

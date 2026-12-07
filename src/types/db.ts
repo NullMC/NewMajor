@@ -101,6 +101,8 @@ export interface ProductVariant {
   price_delta: number
   sort_order: number
   is_active: boolean
+  /** Disponibilità del colore; null = come il prodotto. */
+  availability?: Availability | null
 }
 
 export interface ProductOptionValue {
@@ -221,6 +223,8 @@ export interface Product {
   updated_at: string
   product_images?: ProductImage[]
   categories?: Pick<Category, 'id' | 'name' | 'slug'> | null
+  /** Tutte le categorie dell'articolo (la principale compresa). */
+  product_categories?: { category_id: string }[]
   product_garment_types?: { garment_type_id: string; price_delta: number | null; sort_order: number; garment_types: GarmentType | null }[]
 }
 

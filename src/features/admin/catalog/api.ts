@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase'
 import type { Product, ProductDetail } from '@/types/db'
 
 const ADMIN_DETAIL =
-  '*,categories!products_category_id_fkey(id,name,slug),product_images(*),product_variants(*),' +
+  '*,categories!products_category_id_fkey(id,name,slug),product_categories(category_id),product_images(*),product_variants(*),' +
   'product_options(*,product_option_values(*)),customization_areas(*),kit_items!kit_items_kit_id_fkey(*),price_tiers(*),' +
   'product_garment_types(garment_type_id,price_delta,sort_order,garment_types(*)),print_zones(*)'
 

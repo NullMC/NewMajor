@@ -36,8 +36,10 @@ export default function CatalogPage() {
   const { data: garmentTypes } = useQuery('catalog:garment-types', listGarmentTypes, { staleMs: 5 * 60_000 })
 
   const category = categories?.find((c) => c.slug === categorySlug) ?? null
-  const topCategories = (categories ?? []).filter((c) => !c.parent_id)
-  const subcategories = category ? (categories ?? []).filter((c) => c.parent_id === (category.parent_id ?? category.id)) : []
+  // (gli admin vedono anche le categorie disattivate: qui si mostrano solo quelle attive)
+  const active = (categories ?? []).filter((c) => c.is_active)
+  const topCategories = active.filter((c) => !c.parent_id)
+  const subcategories = category ? active.filter((c) => c.parent_id === (category.parent_id ?? category.id)) : []
 
   // Sezione principale: disponibilità immediata o print-on-demand (?fornitura=immediata|on-demand)
   const supplyParam = params.get('fornitura')
