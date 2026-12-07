@@ -58,7 +58,7 @@ const ZONES = {
   leggings: [['front', 5.5, 26, 9, 9, 2], ['back', -14.5, 26, 9, 9, 2]],
   skirt: [['front', 4.5, 23.5, 11, 11, 2], ['back', -15.5, 23.5, 11, 11, 2]],
   backpack: [['front', -8, 11, 15.5, 18, 3]],
-  socks: [['front', -3.5, 7, 7, 10, 1], ['back', -3.5, 7, 7, 10, 1]], // sullo stinco e sul polpaccio, sotto il bordo
+  socks: [['front', -2.75, 7, 5.5, 10, 1], ['back', -2.75, 7, 5.5, 10, 1]], // sullo stinco e sul polpaccio, sotto il bordo
 }
 
 // Colori del pallino: tinta letta dalla foto; per i bicolori ogni parte prende la tinta mediana

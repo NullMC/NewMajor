@@ -33,7 +33,7 @@ const MODELS = {
   skirt: { file: 'skirt.glb', mm: 400, bottom: true },
   // senza maniche: zaino (riferimento in cima al corpo, sotto la maniglia) e calza (bordo superiore)
   backpack: { file: 'backpack.glb', mm: 420, neckY: 89, backNeckY: 89, noSleeve: true },
-  // coppia di calzettoni (sock.mjs): la sagoma è quella di una calza sola (x > 0) riportata al centro;
+  // coppia di calzettoni (sock_pair.mjs): la sagoma è quella di una calza sola (x > 0) riportata al centro;
   // pair = distanza dell'asse di ogni calza dal centro, la stessa grafica va su entrambe
   socks: { file: 'socks.glb', mm: 490, neckY: 99.6, backNeckY: 99.6, noSleeve: true, pair: true },
 }

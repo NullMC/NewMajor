@@ -19,13 +19,10 @@ pagina del sito `/crediti`.
 | `hoodie.glb` | [Hoodie](https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f) | Virtual Pandora | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `backpack.glb` | [Minimalist backpack](https://sketchfab.com/3d-models/minimalist-backpack-13b084b9fb654c6896c98357f838a588) | Jungle Jim | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `leggings.glb` | [FO4 - "CMFRT+" Leggings](https://sketchfab.com/3d-models/fo4-cmfrt-leggings-f07e801ec2124c69ba6e874606c2c8a7) | EvTital | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `socks.glb` | [Socks White](https://sketchfab.com/3d-models/socks-white-8f6b4783895f4a199b9535474000c4d0) | ym052411 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `skirt.glb` | [18PG204 Golf Skort-Tech Pack and Sew-By](https://sketchfab.com/3d-models/18pg204-golf-skort-tech-pack-and-sew-by-1456a223834941d9ac833c3f49b7dbb9) | sinkevichmary | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Modifiche rispetto agli originali: rimozione di texture e materiali, applicazione delle
-trasformazioni, normalizzazione (altezza 1, fronte verso +z; il piumino è stato anche raddrizzato perché inclinato nell’originale, lo zaino ruotato di 60° attorno alla verticale, i leggings tagliati a metà coscia con `scripts/models/cut.mjs`), semplificazione della mesh,
+trasformazioni, normalizzazione (altezza 1, fronte verso +z; il piumino è stato anche raddrizzato perché inclinato nell’originale, lo zaino ruotato di 60° attorno alla verticale, i leggings tagliati a metà coscia con `scripts/models/cut.mjs`; la calza, alta in origine fino a metà polpaccio, è stata allungata fino al ginocchio nel solo tubo della gamba, privata di scritte, etichette e strati interni e affiancata alla sua copia specchiata per formare la coppia, con `scripts/models/sock_pair.mjs`), semplificazione della mesh,
 quantizzazione e compressione meshopt. I nomi di marchi nei titoli originali sono riportati solo
 per attribuzione; i modelli non contengono loghi.
-
-`socks.glb` (coppia di calzettoni) non deriva da modelli di terzi: è generato da `scripts/models/sock.mjs`
-(due calze viste di fronte, con bordo elastico risvoltato, polpaccio, tallone, pianta piatta e punta
-arrotondata) e poi ottimizzato con `optimize.mjs`.

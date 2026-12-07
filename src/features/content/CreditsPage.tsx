@@ -17,6 +17,7 @@ const MODELS = [
   { use: 'Felpa con cappuccio', title: 'Hoodie', author: 'Virtual Pandora', url: 'https://sketchfab.com/3d-models/hoodie-97611a53e3b846f69e0655b210f72b2f', license: CC_BY },
   { use: 'Zaino', title: 'Minimalist backpack', author: 'Jungle Jim', url: 'https://sketchfab.com/3d-models/minimalist-backpack-13b084b9fb654c6896c98357f838a588', license: CC_BY },
   { use: 'Leggings', title: 'FO4 - "CMFRT+" Leggings', author: 'EvTital', url: 'https://sketchfab.com/3d-models/fo4-cmfrt-leggings-f07e801ec2124c69ba6e874606c2c8a7', license: CC_BY },
+  { use: 'Calzettoni', title: 'Socks White', author: 'ym052411', url: 'https://sketchfab.com/3d-models/socks-white-8f6b4783895f4a199b9535474000c4d0', license: CC_BY },
   { use: 'Pantagonna', title: '18PG204 Golf Skort-Tech Pack and Sew-By', author: 'sinkevichmary', url: 'https://sketchfab.com/3d-models/18pg204-golf-skort-tech-pack-and-sew-by-1456a223834941d9ac833c3f49b7dbb9', license: CC_BY },
 ]
 
