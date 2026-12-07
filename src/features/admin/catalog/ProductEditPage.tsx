@@ -177,6 +177,22 @@ export default function ProductEditPage() {
             filterKeys={settings.catalog.filters ?? []}
             onChange={(attributes) => setValues((v) => ({ ...v, attributes }))}
           />
+          <label className="mt-5 flex items-start gap-3 text-sm">
+            <input
+              type="checkbox" className="mt-0.5 h-5 w-5 accent-ink-900"
+              checked={(values.attributes as Record<string, string> | undefined)?.cover === 'portfolio'}
+              onChange={(e) => setValues((v) => {
+                const a = { ...((v.attributes as Record<string, string>) ?? {}) }
+                if (e.target.checked) a.cover = 'portfolio'
+                else delete a.cover
+                return { ...v, attributes: a }
+              })}
+            />
+            <span>
+              <span className="font-medium">Usa le foto del portfolio come copertina</span>
+              <span className="block text-xs text-ink-500">Nella scheda del catalogo e nella pagina prodotto scorrono le foto dei progetti pubblicati, con il commento di ciascuno in stile recensione. Senza progetti pubblicati restano le immagini del prodotto.</span>
+            </span>
+          </label>
           <FormError message={error} />
           <div className="mt-5 flex justify-end"><Button loading={saving} onClick={saveGeneral}>{isNew ? 'Crea prodotto' : 'Salva'}</Button></div>
         </Card>
@@ -319,8 +335,9 @@ export default function ProductEditPage() {
 }
 
 function AttributesEditor({ value, onChange, filterKeys }: { value: Record<string, string>; onChange: (v: Record<string, string>) => void; filterKeys: { key: string; label: string }[] }) {
-  const entries = Object.entries(value)
-  const missing = filterKeys.filter((f) => !(f.key in value))
+  // la copertina ha il suo interruttore: non è un attributo filtrabile
+  const entries = Object.entries(value).filter(([k]) => k !== 'cover')
+  const missing = filterKeys.filter((f) => !(f.key in value) && f.key !== 'cover')
   return (
     <div className="mt-6 border-t border-ink-100 pt-5">
       <p className="text-sm font-semibold">Attributi filtrabili</p>

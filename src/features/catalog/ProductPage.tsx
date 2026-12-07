@@ -15,6 +15,7 @@ import type { ModelShape } from '@/types/db'
 import { getProductBySlug, listRelated } from './api'
 import { ProductCard } from './ProductCard'
 import { AnimatedPrice, ProductStage } from './ProductStage'
+import { portfolioImages, usePortfolioCover } from './portfolioCover'
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || '').replace(/\/$/, '')
 
@@ -23,6 +24,7 @@ export default function ProductPage() {
   const { data: product, loading } = useQuery(`product:${slug}`, () => getProductBySlug(slug))
   const { data: related } = useQuery(product ? `related:${product.id}` : null, () => listRelated(product!.id))
   const [color, setColor] = useState<string | null>(null)
+  const cover = usePortfolioCover(product)
 
   // Pre-caricamento del visualizzatore 3D e dei modelli del prodotto, a pagina ferma:
   // aprendo il configuratore il 3D è già pronto.
@@ -116,7 +118,7 @@ export default function ProductPage() {
       </nav>
 
       <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
-        <ProductStage key={colorImages.length ? selectedVariant : 'all'} images={gallery} name={product.name} word={product.categories?.name} />
+        <ProductStage key={cover ? 'portfolio' : colorImages.length ? selectedVariant : 'all'} images={cover ? [...portfolioImages(cover), ...gallery] : gallery} reviews={cover} name={product.name} word={product.categories?.name} />
 
         {/* Info */}
         <div className="lg:pt-6">

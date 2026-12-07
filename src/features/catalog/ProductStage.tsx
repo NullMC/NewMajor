@@ -1,26 +1,31 @@
 // Vetrina della pagina prodotto: la foto fluttua sopra il proprio riflesso, davanti a una
 // grande scritta della categoria. Tenendo premuto sulla foto compare una lente che la
-// ingrandisce; sotto, le miniature per cambiare foto.
+// ingrandisce; sotto, le miniature per cambiare foto. Con la copertina portfolio ogni foto di
+// progetto porta il commento in stile recensione (al clic si legge per intero).
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { ArrowLeft, ArrowRight, Shirt, ZoomIn } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/format'
 import { publicUrl } from '@/lib/storage'
-import type { ProductImage } from '@/types/db'
+import type { PortfolioPost, ProductImage } from '@/types/db'
+import { postOf, ReviewCard } from './portfolioCover'
 
 const LENS = 168 // diametro della lente in px
 const ZOOM = 2.6
 const HOLD_MS = 160
 
-export function ProductStage({ images, name, word }: { images: ProductImage[]; name: string; word?: string | null }) {
+export function ProductStage({ images, name, word, reviews }: { images: ProductImage[]; name: string; word?: string | null; reviews?: PortfolioPost[] | null }) {
   const [active, setActive] = useState(0)
+  const [expanded, setExpanded] = useState(false)
   const [lens, setLens] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
   const frame = useRef<HTMLDivElement>(null)
   const hold = useRef<number | null>(null)
   const img = images[Math.min(active, Math.max(0, images.length - 1))]
   const url = publicUrl(img?.storage_path)
   const n = images.length
+  const post = postOf(reviews ?? null, img?.id)
+  useEffect(() => setExpanded(false), [active])
 
   const place = (e: { clientX: number; clientY: number }) => {
     const r = frame.current!.getBoundingClientRect()
@@ -80,7 +85,12 @@ export function ProductStage({ images, name, word }: { images: ProductImage[]; n
                   }}
                 />
               )}
-              {url && !lens && (
+              {post && !lens && (
+                <div className="absolute inset-x-3 bottom-3">
+                  <ReviewCard key={post.id} post={post} lines={4} expanded={expanded} onToggle={() => setExpanded((v) => !v)} className="animate-fade-in" />
+                </div>
+              )}
+              {url && !lens && !post && (
                 <span aria-hidden className="glass glass-light pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-2xs font-semibold text-ink-900">
                   <ZoomIn className="h-3.5 w-3.5" /> Tieni premuto per ingrandire
                 </span>

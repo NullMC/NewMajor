@@ -1,25 +1,46 @@
 // Scheda prodotto: la foto occupa tutta la scheda e i testi stanno su una sfumatura
 // scura. Al passaggio del mouse la scheda si inclina verso il puntatore e la foto
 // fluttua; con più foto, muovendo il puntatore in orizzontale si sfogliano (punti in basso).
+// Con la copertina portfolio le foto sono quelle dei progetti e al passaggio compare il loro
+// commento in stile recensione; su touch scorrono da sole con il commento visibile.
 
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Shirt } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { Product } from '@/types/db'
 import { formatPrice, AVAILABILITY_LABEL, SUPPLY_LABEL } from '@/lib/format'
 import { publicUrl } from '@/lib/storage'
+import { portfolioImages, postOf, ReviewCard, usePortfolioCover } from './portfolioCover'
 
 const MAX_TILT = 7 // gradi
 const MAX_DOTS = 5
+const AUTO_MS = 4500 // scorrimento automatico della copertina portfolio su touch
 
 const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function ProductCard({ product, eager }: { product: Product; eager?: boolean }) {
-  const images = (product.product_images ?? []).slice(0, MAX_DOTS)
+  const posts = usePortfolioCover(product)
+  const images = (posts ? portfolioImages(posts) : product.product_images ?? []).slice(0, MAX_DOTS)
   const [shown, setShown] = useState(0)
+  const [touch, setTouch] = useState(false)
   const card = useRef<HTMLAnchorElement>(null)
+  const post = postOf(posts, images[shown]?.id)
+
+  // Su touch (senza passaggio del mouse) le foto dei progetti scorrono da sole quando la scheda è visibile
+  useEffect(() => {
+    if (!posts || images.length < 2 || canHover()) return
+    setTouch(true)
+    if (reduced()) return
+    let timer = 0
+    const io = new IntersectionObserver(([e]) => {
+      window.clearInterval(timer)
+      if (e.isIntersecting) timer = window.setInterval(() => setShown((i) => (i + 1) % images.length), AUTO_MS)
+    }, { threshold: 0.5 })
+    if (card.current) io.observe(card.current)
+    return () => { io.disconnect(); window.clearInterval(timer) }
+  }, [posts, images.length])
   const img = images[shown] ?? images[0]
   const url = publicUrl(img?.storage_path)
   const price = Number(product.base_price) > 0 ? formatPrice(product.base_price) : null
@@ -36,7 +57,7 @@ export function ProductCard({ product, eager }: { product: Product; eager?: bool
     el.style.setProperty('--ry', `${(x - 0.5) * MAX_TILT}deg`)
   }
   const onLeave = () => {
-    setShown(0)
+    if (!touch) setShown(0)
     card.current?.style.setProperty('--rx', '0deg')
     card.current?.style.setProperty('--ry', '0deg')
   }
@@ -81,6 +102,13 @@ export function ProductCard({ product, eager }: { product: Product; eager?: bool
             </span>
           )}
         </div>
+
+        {/* Copertina portfolio: commento del progetto mostrato, in stile recensione */}
+        {post && (
+          <div className={cn('relative px-2.5 transition duration-500 ease-[cubic-bezier(.2,.75,.15,1)] sm:px-3', touch ? 'opacity-100' : 'translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100')}>
+            <ReviewCard key={post.id} post={post} tone="dark" lines={touch ? 2 : 3} className="animate-fade-in" />
+          </div>
+        )}
 
         {/* In basso: testi sulla foto */}
         <div className="relative mt-auto p-3.5 sm:p-5">
