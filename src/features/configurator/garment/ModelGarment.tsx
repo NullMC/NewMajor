@@ -116,12 +116,111 @@ export function useGarmentModel(shape: ModelShape) {
   return state.failed ? { status: 'failed' as const } : { status: 'ready' as const, geos: state.geos! }
 }
 
+const DEPTH_N = 256
+const depthCache = new WeakMap<THREE.BufferGeometry[], { tex: THREE.DataTexture; box: THREE.Vector4; texel: number }>()
+
+/**
+ * Profondità del capo viste dal davanti e da dietro (proiezione ortogonale lungo z), rasterizzate
+ * una volta per modello: per ogni cella (x, y) la superficie più avanti (R, −1e4 se la cella è vuota)
+ * e quella più indietro (G); B e A = la superficie più avanti/indietro nei dintorni (raggio ~6% del
+ * capo), per riconoscere le cavità (interno del cappuccio, del collo) e ombreggiarle. Il materiale stampa il pannello fronte solo sulla superficie visibile
+ * dal davanti e il retro solo su quella visibile da dietro: così la grafica non finisce su spallacci,
+ * fodere o pieghe nascoste, qualunque sia il verso delle normali del modello.
+ */
+function depthMap(geos: THREE.BufferGeometry[]) {
+  const hit = depthCache.get(geos)
+  if (hit) return hit
+  const box = new THREE.Box3()
+  for (const g of geos) { g.computeBoundingBox(); box.union(g.boundingBox!) }
+  const pad = 0.01
+  const x0 = box.min.x - pad, y0 = box.min.y - pad
+  const size = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) + 2 * pad
+  const N = DEPTH_N, cell = size / N
+  const front = new Float32Array(N * N).fill(-Infinity)
+  const back = new Float32Array(N * N).fill(Infinity)
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3()
+  for (const g of geos) {
+    const pos = g.attributes.position
+    const idx = g.index
+    const count = idx ? idx.count : pos.count
+    for (let i = 0; i + 2 < count; i += 3) {
+      a.fromBufferAttribute(pos, idx ? idx.getX(i) : i)
+      b.fromBufferAttribute(pos, idx ? idx.getX(i + 1) : i + 1)
+      c.fromBufferAttribute(pos, idx ? idx.getX(i + 2) : i + 2)
+      const ax = (a.x - x0) / cell, ay = (a.y - y0) / cell, bx = (b.x - x0) / cell, by = (b.y - y0) / cell, cx = (c.x - x0) / cell, cy = (c.y - y0) / cell
+      const den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+      if (Math.abs(den) < 1e-12) continue
+      const i0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), i1 = Math.min(N - 1, Math.ceil(Math.max(ax, bx, cx)))
+      const j0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), j1 = Math.min(N - 1, Math.ceil(Math.max(ay, by, cy)))
+      for (let j = j0; j <= j1; j++) for (let k = i0; k <= i1; k++) {
+        const px = k + 0.5, py = j + 0.5
+        const wa = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den
+        const wb = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den
+        const wc = 1 - wa - wb
+        if (wa < 0 || wb < 0 || wc < 0) continue
+        const z = wa * a.z + wb * b.z + wc * c.z
+        const o = j * N + k
+        if (z > front[o]) front[o] = z
+        if (z < back[o]) back[o] = z
+      }
+    }
+  }
+  // margine di una cella: la superficie più avanti/indietro dei vicini (i bordi restano visibili)
+  const data = new Float32Array(N * N * 4)
+  for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
+    let f = Infinity, bk = -Infinity, covered = 0
+    for (let dj = -1; dj <= 1; dj++) for (let dk = -1; dk <= 1; dk++) {
+      const jj = j + dj, kk = k + dk
+      if (jj < 0 || kk < 0 || jj >= N || kk >= N) continue
+      const o = jj * N + kk
+      if (front[o] === -Infinity) continue
+      covered = 1
+      f = Math.min(f, front[o]); bk = Math.max(bk, back[o])
+    }
+    const o = (j * N + k) * 4
+    data[o] = covered && front[j * N + k] !== -Infinity ? f : -1e4; data[o + 1] = covered ? bk : 0
+  }
+  // inviluppo: massimo davanti / minimo dietro in un quadrato di raggio R celle (filtro separabile)
+  const R = Math.max(2, Math.round(0.06 / cell))
+  const env = (src: Float32Array, better: (a: number, b: number) => number, empty: number) => {
+    const tmp = new Float32Array(N * N), dst = new Float32Array(N * N)
+    for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
+      let v = empty
+      for (let d = Math.max(0, k - R); d <= Math.min(N - 1, k + R); d++) v = better(v, src[j * N + d])
+      tmp[j * N + k] = v
+    }
+    for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) {
+      let v = empty
+      for (let d = Math.max(0, j - R); d <= Math.min(N - 1, j + R); d++) v = better(v, tmp[d * N + k])
+      dst[j * N + k] = v
+    }
+    return dst
+  }
+  const envF = env(front, Math.max, -Infinity), envB = env(back, Math.min, Infinity)
+  for (let o = 0; o < N * N; o++) {
+    data[o * 4 + 2] = Number.isFinite(envF[o]) ? envF[o] : 0
+    data[o * 4 + 3] = Number.isFinite(envB[o]) ? envB[o] : 0
+  }
+  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.FloatType)
+  tex.minFilter = THREE.NearestFilter
+  tex.magFilter = THREE.NearestFilter
+  tex.needsUpdate = true
+  const out = { tex, box: new THREE.Vector4(x0, y0, size, size), texel: cell }
+  depthCache.set(geos, out)
+  return out
+}
+
 export function projectionMaterial(shape: ModelShape, front: THREE.Texture, back: THREE.Texture, base: string) {
   const b = getShape(shape).bounds
   const model = GARMENT_MODELS[shape]
   // Altezza del modello (1) = altezza della sagoma; il fondo del capo coincide con il fondo della sagoma
   const scale = b.maxY - b.minY
   const uniforms = {
+    // profondità davanti/dietro del modello (vedi depthMap); senza mappa tutto è visibile
+    uDepth: { value: EMPTY as THREE.Texture },
+    uDepthBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+    uDepthOn: { value: 0 },
+    uTexel: { value: 0.005 },
     uFront: { value: front },
     uBack: { value: back },
     uBase: { value: new THREE.Color(base) },
@@ -166,6 +265,9 @@ uniform vec2 uSFull;
 uniform vec3 uShoulder;
 uniform vec2 uArm;
 uniform float uMm;
+uniform sampler2D uDepth;
+uniform vec4 uDepthBox;
+uniform float uDepthOn, uTexel;
 // elementi della manica: proiezione laterale; dal pezzo (mm) si risale alle coordinate del canvas
 vec4 sleeveSample(sampler2D tex, vec4 rect, vec2 anchor, float dxMm, float dyMm) {
   vec2 p = vec2(anchor.x + dxMm, anchor.y - dyMm);
@@ -195,13 +297,33 @@ float u = (s.x - uMinX) / uW;
 float v = (s.y - uMinY) / uH;
 vec4 f = panelSample(uFront, vec2(u, v));
 vec4 bk = panelSample(uBack, vec2(1.0 - u, v)); // il retro è disegnato visto da dietro
-float wf = smoothstep(-0.28, 0.28, normalize(vObjNormal).z);
+vec3 nrm = normalize(vObjNormal);
+float wf = smoothstep(-0.28, 0.28, nrm.z);
+float vis = 1.0;
+float cavity = 0.0;
+if (uDepthOn > 0.5) {
+  // visibile dal davanti / da dietro? tolleranza più larga dove la superficie è di taglio
+  vec4 d = texture2D(uDepth, (vObjPos.xy - uDepthBox.xy) / uDepthBox.zw);
+  float slope = min(length(nrm.xy) / max(abs(nrm.z), 0.05), 20.0);
+  float tol = 0.008 + 1.5 * uTexel * slope;
+  float covered = step(-1000.0, d.r);
+  float vf = covered < 0.5 ? 1.0 : step(d.r - tol, vObjPos.z);
+  float vb = covered < 0.5 ? 1.0 : step(vObjPos.z, d.g + tol);
+  // cavità: superficie in vista ma molto più indietro dei dintorni (interno del cappuccio, del collo),
+  // rivolta verso chi guarda: in ombra e senza grafica
+  float facing = 1.0 - smoothstep(0.6, 1.4, slope);
+  float cf = vf * covered * smoothstep(0.035, 0.09, d.b - vObjPos.z);
+  float cb = vb * covered * smoothstep(0.035, 0.09, vObjPos.z - d.a);
+  cavity = facing * (vf * vb > 0.5 ? min(cf, cb) : max(cf, cb));
+  // solo davanti → fronte, solo dietro → retro, entrambi (fianchi, parti sottili) → secondo la normale
+  wf = vf * vb > 0.5 ? wf : vf;
+  vis = max(vf, vb) * (1.0 - cavity);
+}
 vec4 tx = mix(bk, f, wf);
-vec3 col = mix(uBase, tx.rgb, tx.a);
+vec3 col = mix(uBase, tx.rgb, tx.a * vis);
 // maniche: proiezione perpendicolare al braccio. Lungo il braccio (dalla sommità della manica)
 // si misura la quota del pezzo; l'asse fronte-retro dà l'ascissa. Il lato esterno del braccio
 // è la perpendicolare alla direzione, rivolta verso l'alto/esterno (per un braccio verticale: +x).
-vec3 nrm = normalize(vObjNormal);
 if (abs(vObjPos.x) > uShoulder.z) {
   if (vObjPos.x > 0.0) {
     // manica sinistra vista dall'esterno: la destra del pezzo va verso il retro (-z)
@@ -218,7 +340,13 @@ if (abs(vObjPos.x) > uShoulder.z) {
     col = mix(col, sr.rgb, sr.a * max(uSFull.y, smoothstep(0.1, 0.5, dot(nrm.xy, o))));
   }
 }
-diffuseColor.rgb *= col;`,
+diffuseColor.rgb *= col * (1.0 - 0.55 * cavity);`,
+      )
+      // luce sul lato che si vede: nei modelli con normali incoerenti (gusci a doppio strato) le facce
+      // con la normale girata verso l'interno risulterebbero scure
+      .replace(
+        '#include <normal_fragment_begin>',
+        '#include <normal_fragment_begin>\nif (dot(normal, vViewPosition) < 0.0) normal = -normal;',
       )
   }
   return { mat, uniforms }
@@ -354,6 +482,13 @@ export function ModelGarment({ shape, geos, front, back, baseColor, sleeveLeft, 
     if (sleeveRight) { uniforms.uSR.value.set(...sleeveRight.rect); uniforms.uSRA.value.set(...sleeveRight.anchor) }
     uniforms.uSFull.value.set(sleeveLeft?.full ? 1 : 0, sleeveRight?.full ? 1 : 0)
   }, [sleeveLeft, sleeveRight, uniforms])
+  useEffect(() => {
+    const d = depthMap(geos)
+    uniforms.uDepth.value = d.tex
+    uniforms.uDepthBox.value.copy(d.box)
+    uniforms.uTexel.value = d.texel
+    uniforms.uDepthOn.value = 1
+  }, [geos, uniforms])
   useEffect(() => () => mat.dispose(), [mat])
   // altezza 1 → 1.78 unità di scena; i modelli con le braccia aperte vengono ridotti per restare nell'inquadratura
   const scale = useMemo(() => {
