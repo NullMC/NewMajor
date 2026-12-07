@@ -1,82 +1,131 @@
-// Calzettone procedurale: tubo che scende lungo la gamba, curva del tallone e piede con punta arrotondata.
-// Vista frontale = profilo laterale (punta verso +x), così la sagoma 2D è quella di una calza.
-// Uso: node sock.mjs <out.glb>
+// Coppia di calzettoni da calcio generata proceduralmente (nessun modello di terzi): per ogni calza un
+// tubo dritto con bordo elastico risvoltato, polpaccio appena accennato, tallone e piede con pianta
+// piatta e punta arrotondata. Le calze sono viste di fronte (stinco verso +z, piede verso chi guarda),
+// affiancate a x = ±PAIR: la grafica del davanti finisce sullo stinco di entrambe.
+// Uso: node sock.mjs <out.glb>   poi optimize.mjs (normalizza ad altezza 1) e outlines.mjs
 import { Document, NodeIO } from '@gltf-transform/core'
+
 const out = process.argv[2]
-const LEG = 0.40, R = 0.065, FOOT = 0.125, TOE = 0.055
+// misure in metri (taglia M): gamba dal bordo all'inizio del tallone, raggio della curva del
+// tallone, piede dritto, punta
+const TOP = 0.5, LEG = 0.40, R = 0.05, FOOT = 0.125, TOE = 0.06
+const PAIR = 0.072 // asse di ogni calza dal centro
 const ARC = (Math.PI / 2) * R, TOTAL = LEG + ARC + FOOT + TOE
-const top = [0, 0.52]
-const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x) }
+const AROUND = 64
+const TOE_OUT = (11 * Math.PI) / 180 // punte leggermente aperte verso l'esterno
+
 const lerp = (a, b, t) => a + (b - a) * t
-// curva centrale: punto e tangente nel piano xy
+const smooth = (a, b, t) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x) }
+
+// curva centrale nel piano (y, z): punto e tangente; scende lungo la gamba, curva in avanti, poi il piede
 function spine(s) {
-  if (s <= LEG) return { p: [top[0], top[1] - s], t: [0, -1] }
+  if (s <= LEG) return { p: [TOP - s, 0], t: [-1, 0] }
   if (s <= LEG + ARC) {
-    const a = Math.PI + (s - LEG) / R, c = [top[0] + R, top[1] - LEG]
-    return { p: [c[0] + R * Math.cos(a), c[1] + R * Math.sin(a)], t: [-Math.sin(a), Math.cos(a)] }
+    const a = (s - LEG) / R // 0 → π/2
+    const c = [TOP - LEG, R]
+    return { p: [c[0] - R * Math.sin(a), c[1] - R * Math.cos(a)], t: [-Math.cos(a), Math.sin(a)] }
   }
-  const e = [top[0] + R, top[1] - LEG - R]
-  return { p: [e[0] + (s - LEG - ARC), e[1]], t: [1, 0] }
+  return { p: [TOP - LEG - R, R + (s - LEG - ARC)], t: [0, 1] }
 }
-// semiassi della sezione: rN nel piano (stinco/collo del piede ↔ polpaccio/tallone/pianta), rB di lato (z); off = spostamento del centro lungo N
+
+// sezione: semiasse rN lungo la normale N (stinco / dorso del piede), rB di lato (x), off = spostamento
+// del centro lungo N, flat = quanto è piatta la metà opposta a N (pianta del piede)
 function section(s) {
-  let rN, rB, off = 0
   if (s <= LEG) {
-    const calf = Math.exp(-(((s - 0.14) / 0.08) ** 2))
-    rN = lerp(lerp(0.050, 0.036, smooth(0.10, LEG, s)), 0.062, calf * 0.9)
-    rB = lerp(lerp(0.047, 0.032, smooth(0.10, LEG, s)), 0.053, calf * 0.9)
-    off = -0.014 * calf
-    // bordo superiore appena più stretto (elastico)
-    const cuff = 1 - 0.04 * (1 - smooth(0, 0.03, s)); rN *= cuff; rB *= cuff
-  } else if (s <= LEG + ARC) {
-    const u = (s - LEG) / ARC
-    rN = lerp(0.036, 0.040, u) + 0.010 * Math.sin(Math.PI * u)
-    rB = lerp(0.032, 0.038, u)
-    off = -0.010 * Math.sin(Math.PI * u) // tallone
-  } else {
-    const f = s - LEG - ARC
-    rN = lerp(0.040, 0.034, Math.min(1, f / FOOT))
-    rB = lerp(0.038, 0.045, smooth(0, FOOT, f))
-    if (f > FOOT) { const k = Math.min(1, (f - FOOT) / TOE); const c = Math.sqrt(Math.max(0, 1 - k * k)); rN *= c; rB *= c }
+    const k = smooth(0.12, LEG, s)
+    let rB = lerp(lerp(0.049, 0.052, smooth(0, 0.12, s)), 0.033, k)
+    let rN = lerp(lerp(0.047, 0.053, smooth(0, 0.13, s)), 0.035, k)
+    const off = -0.006 * Math.exp(-(((s - 0.13) / 0.07) ** 2)) // polpaccio appena dietro
+    // bordo elastico: fascia di 6 cm leggermente più spessa, con un gradino in basso
+    const cuff = 0.003 * (1 - smooth(0.055, 0.065, s))
+    rB += cuff; rN += cuff
+    return { rN, rB, off, flat: 0 }
   }
-  return { rN, rB, off }
+  if (s <= LEG + ARC) {
+    const u = (s - LEG) / ARC
+    return { rN: lerp(0.035, 0.036, u) + 0.008 * Math.sin(Math.PI * u), rB: lerp(0.033, 0.039, u), off: -0.008 * Math.sin(Math.PI * u), flat: u }
+  }
+  const f = s - LEG - ARC
+  let rN = lerp(0.036, 0.029, smooth(0, FOOT + TOE, f))
+  let rB = lerp(0.039, 0.045, smooth(0, FOOT * 0.8, f))
+  if (f > FOOT) { // punta: si chiude con un profilo arrotondato ma non a sfera
+    const k = Math.min(1, (f - FOOT) / TOE)
+    const c = Math.pow(Math.max(0, 1 - Math.pow(k, 2.6)), 1 / 2.6)
+    rN *= lerp(1, c, 0.85); rB *= c
+  }
+  return { rN, rB, off: 0, flat: 1 }
 }
-const AROUND = 48, ALONG = 150
-const pos = [], idx = []
-for (let i = 0; i <= ALONG; i++) {
-  const s = TOTAL * (i / ALONG) ** 1 // campioni uniformi
-  const { p, t } = spine(Math.min(s, TOTAL - 1e-5))
-  const n = [-t[1], t[0]]
-  const { rN, rB, off } = section(s)
+
+// punto della sezione (angolo th: 0 = verso N, π = verso la pianta/il polpaccio)
+function ring(center, n, { rN, rB, off, flat }, scale = 1) {
+  const pts = []
   for (let j = 0; j < AROUND; j++) {
     const th = (2 * Math.PI * j) / AROUND
-    const a = off + rN * Math.cos(th), b = rB * Math.sin(th)
-    pos.push(p[0] + a * n[0], p[1] + a * n[1], b)
+    const c = Math.cos(th), sn = Math.sin(th)
+    // metà della pianta: superellisse più squadrata
+    const e = c < 0 ? 2 / lerp(2, 3.6, flat) : 1
+    const a = off + rN * scale * Math.sign(c) * Math.pow(Math.abs(c), e) * (c < 0 ? lerp(1, 0.85, flat) : 1)
+    const b = rB * scale * Math.sign(sn) * Math.pow(Math.abs(sn), e)
+    pts.push([b, center[0] + a * n[0], center[1] + a * n[1]]) // x, y, z
   }
+  return pts
 }
-for (let i = 0; i < ALONG; i++) for (let j = 0; j < AROUND; j++) {
-  const a = i * AROUND + j, b = i * AROUND + ((j + 1) % AROUND), c = a + AROUND, d = b + AROUND
-  idx.push(a, c, b, b, c, d)
+
+function sock(dx) {
+  const rings = []
+  const out = Math.sign(dx)
+  const top = section(0)
+  // risvolto dell'apertura: interno che scende per 4 cm, bordo arrotondato, poi l'esterno
+  rings.push(ring([TOP - 0.04, 0], [0, 1], top, 0.9))
+  rings.push(ring([TOP - 0.006, 0], [0, 1], top, 0.91))
+  rings.push(ring([TOP + 0.003, 0], [0, 1], top, 0.955))
+  rings.push(ring([TOP, 0], [0, 1], top, 1))
+  const steps = 150
+  for (let i = 1; i <= steps; i++) {
+    const s = TOTAL * (i / steps)
+    const { p, t } = spine(Math.min(s, TOTAL - 1e-5))
+    const n = [t[1], -t[0]] // gamba: N = +z (stinco); piede: N = +y (dorso)
+    // dalla caviglia in giù il piede ruota attorno all'asse della gamba (punta verso l'esterno)
+    const phi = out * TOE_OUT * smooth(LEG - 0.04, LEG + ARC, s)
+    const cs = Math.cos(phi), sn = Math.sin(phi)
+    rings.push(ring(p, n, section(s)).map(([x, y, z]) => [x * cs + z * sn, y, -x * sn + z * cs]))
+  }
+  const pos = rings.flat().map(([x, y, z]) => [x + dx, y, z])
+  const idx = []
+  for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < AROUND; j++) {
+    const a = i * AROUND + j, b = i * AROUND + ((j + 1) % AROUND), c = a + AROUND, d = b + AROUND
+    idx.push(a, b, c, b, d, c)
+  }
+  return { pos, idx }
 }
-// normali (somma delle facce)
-const nor = new Float32Array(pos.length)
+
+const parts = [sock(-PAIR), sock(PAIR)]
+const pos = [], idx = []
+for (const p of parts) { const base = pos.length; pos.push(...p.pos); idx.push(...p.idx.map((i) => i + base)) }
+
+// normali dalle facce; verso l'esterno (controllo sul bordo davanti: z > 0)
+const nor = pos.map(() => [0, 0, 0])
 for (let k = 0; k < idx.length; k += 3) {
-  const [a, b, c] = [idx[k], idx[k + 1], idx[k + 2]].map((v) => v * 3)
-  const u = [pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], v = [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]]
+  const [a, b, c] = [pos[idx[k]], pos[idx[k + 1]], pos[idx[k + 2]]]
+  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
   const nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
-  for (const o of [a, b, c]) for (let r = 0; r < 3; r++) nor[o + r] += nn[r]
+  for (const i of [idx[k], idx[k + 1], idx[k + 2]]) for (let r = 0; r < 3; r++) nor[i][r] += nn[r]
 }
-for (let k = 0; k < nor.length; k += 3) { const l = Math.hypot(nor[k], nor[k + 1], nor[k + 2]) || 1; nor[k] /= l; nor[k + 1] /= l; nor[k + 2] /= l }
-// punta: le normali dell'ultimo anello (raggio 0) puntano in avanti
-const last = ALONG * AROUND * 3
-for (let j = 0; j < AROUND; j++) { nor[last + j * 3] = 1; nor[last + j * 3 + 1] = 0; nor[last + j * 3 + 2] = 0 }
+const probe = 3 * AROUND + 0 // anello esterno del bordo, angolo 0 = davanti
+if (nor[probe][2] < 0) {
+  for (let k = 0; k < idx.length; k += 3) [idx[k + 1], idx[k + 2]] = [idx[k + 2], idx[k + 1]]
+  for (const n of nor) { n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2] }
+}
+const flatPos = new Float32Array(pos.flat())
+const flatNor = new Float32Array(nor.flatMap((n) => { const l = Math.hypot(...n) || 1; return n.map((v) => v / l) }))
+
 const doc = new Document()
 const buf = doc.createBuffer()
 const prim = doc.createPrimitive()
-  .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(pos)).setBuffer(buf))
-  .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(nor).setBuffer(buf))
+  .setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(flatPos).setBuffer(buf))
+  .setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(flatNor).setBuffer(buf))
   .setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(idx)).setBuffer(buf))
-const mesh = doc.createMesh('sock').addPrimitive(prim)
-doc.createScene().addChild(doc.createNode('sock').setMesh(mesh))
+doc.createScene().addChild(doc.createNode('socks').setMesh(doc.createMesh('socks').addPrimitive(prim)))
 await new NodeIO().write(out, doc)
-console.log(JSON.stringify({ verts: pos.length / 3, tris: idx.length / 3, height: 0.52 - (top[1] - LEG - R - 0.04) }))
+const ys = pos.map((p) => p[1])
+console.log(JSON.stringify({ tris: idx.length / 3, heightM: +(Math.max(...ys) - Math.min(...ys)).toFixed(3) }))

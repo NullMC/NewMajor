@@ -29,9 +29,21 @@ export interface GarmentModel {
   sleeve?: { topY: number; z: number; minAbsX: number; dir: [number, number] }
   /** Unità del modello per millimetro reale (il modello normalizzato è alto 1; valore indicativo, taglia M). */
   unitPerMm: number
+  /** Capi in coppia (calze): distanza dell'asse di ogni pezzo dal centro; la stessa grafica va su entrambi. */
+  pair?: number
+  /**
+   * false = nessuna ombra di cavità: serve per i capi con un rientro aperto e non un interno (la caviglia
+   * della calza, dietro il dorso del piede), che altrimenti risulterebbe in ombra e senza grafica.
+   */
+  cavity?: boolean
 }
 
-const fromOutline = (url: string, o: { unitPerMm: number; sleeve?: GarmentModel['sleeve'] }): GarmentModel => ({ url, unitPerMm: o.unitPerMm, sleeve: o.sleeve })
+const fromOutline = (url: string, o: { unitPerMm: number; sleeve?: GarmentModel['sleeve']; pair?: number }): GarmentModel => ({
+  url,
+  unitPerMm: o.unitPerMm,
+  sleeve: o.sleeve,
+  pair: o.pair,
+})
 
 /**
  * Modelli disponibili per sagoma (altezza normalizzata a 1, fronte verso +z, sinistra di chi indossa
@@ -51,7 +63,7 @@ export const GARMENT_MODELS: Partial<Record<ModelShape, GarmentModel>> = {
   leggings: fromOutline('/models/leggings.glb', MODEL_OUTLINES.leggings),
   skirt: fromOutline('/models/skirt.glb', MODEL_OUTLINES.skirt),
   backpack: fromOutline('/models/backpack.glb', MODEL_OUTLINES.backpack),
-  socks: fromOutline('/models/socks.glb', MODEL_OUTLINES.socks),
+  socks: { ...fromOutline('/models/socks.glb', MODEL_OUTLINES.socks), cavity: false },
 }
 
 /** Manica per l'anteprima: canvas con i soli elementi e riquadro/riferimento del pezzo in mm. */
@@ -240,6 +252,8 @@ export function projectionMaterial(shape: ModelShape, front: THREE.Texture, back
     uShoulder: { value: new THREE.Vector3(model?.sleeve?.topY ?? 0, model?.sleeve?.z ?? 0, model?.sleeve?.minAbsX ?? 99) },
     uArm: { value: new THREE.Vector2(...(model?.sleeve?.dir ?? [0, -1])).normalize() },
     uMm: { value: model?.unitPerMm ?? 0.001 },
+    uPair: { value: model?.pair ?? 0 },
+    uCavity: { value: model?.cavity === false ? 0 : 1 },
   }
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.86, metalness: 0, side: THREE.DoubleSide })
   mat.onBeforeCompile = (sh) => {
@@ -265,6 +279,8 @@ uniform vec2 uSFull;
 uniform vec3 uShoulder;
 uniform vec2 uArm;
 uniform float uMm;
+uniform float uPair;
+uniform float uCavity;
 uniform sampler2D uDepth;
 uniform vec4 uDepthBox;
 uniform float uDepthOn, uTexel;
@@ -292,7 +308,9 @@ vec4 panelSample(sampler2D tex, vec2 uv) {
       .replace(
         '#include <map_fragment>',
         `// punto del modello -> coordinate della sagoma 2D -> coordinate del pannello
-vec2 s = vec2(vObjPos.x * uScale, (vObjPos.y + 0.5) * uScale + uMinY);
+// capi in coppia: ogni pezzo usa la sagoma di uno solo, centrata sul proprio asse
+float px = vObjPos.x - sign(vObjPos.x) * uPair;
+vec2 s = vec2(px * uScale, (vObjPos.y + 0.5) * uScale + uMinY);
 float u = (s.x - uMinX) / uW;
 float v = (s.y - uMinY) / uH;
 vec4 f = panelSample(uFront, vec2(u, v));
@@ -314,7 +332,7 @@ if (uDepthOn > 0.5) {
   float facing = 1.0 - smoothstep(0.6, 1.4, slope);
   float cf = vf * covered * smoothstep(0.035, 0.09, d.b - vObjPos.z);
   float cb = vb * covered * smoothstep(0.035, 0.09, vObjPos.z - d.a);
-  cavity = facing * (vf * vb > 0.5 ? min(cf, cb) : max(cf, cb));
+  cavity = uCavity * facing * (vf * vb > 0.5 ? min(cf, cb) : max(cf, cb));
   // solo davanti → fronte, solo dietro → retro, entrambi (fianchi, parti sottili) → secondo la normale
   wf = vf * vb > 0.5 ? wf : vf;
   vis = max(vf, vb) * (1.0 - cavity);

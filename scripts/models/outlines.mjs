@@ -33,7 +33,9 @@ const MODELS = {
   skirt: { file: 'skirt.glb', mm: 400, bottom: true },
   // senza maniche: zaino (riferimento in cima al corpo, sotto la maniglia) e calza (bordo superiore)
   backpack: { file: 'backpack.glb', mm: 420, neckY: 89, backNeckY: 89, noSleeve: true },
-  socks: { file: 'socks.glb', mm: 505, neckY: 99.8, backNeckY: 99.8, noSleeve: true }, // generato (sock.mjs): profilo, punta verso +x
+  // coppia di calzettoni (sock.mjs): la sagoma è quella di una calza sola (x > 0) riportata al centro;
+  // pair = distanza dell'asse di ogni calza dal centro, la stessa grafica va su entrambe
+  socks: { file: 'socks.glb', mm: 490, neckY: 99.6, backNeckY: 99.6, noSleeve: true, pair: true },
 }
 
 const H = 800 // pixel per unità di altezza
@@ -170,7 +172,16 @@ const toUnits = ([x, y]) => [+(((x - W / 2) / H) * 100).toFixed(1), +((1 - y / H
 
 const result = {}
 for (const [shape, m] of Object.entries(MODELS)) {
-  const { tris, verts } = await load(m.file)
+  let { tris, verts } = await load(m.file)
+  let pair
+  if (m.pair) {
+    tris = tris.filter((t) => t[0][0] + t[1][0] + t[2][0] > 0)
+    // asse della gamba: centro della calza nella metà alta (il piede è girato verso l'esterno)
+    const xs = tris.flat().filter((v) => v[1] > 0.1).map((v) => v[0])
+    pair = (xs.reduce((a, b) => Math.min(a, b)) + xs.reduce((a, b) => Math.max(a, b))) / 2
+    tris = tris.map((t) => t.map(([x, y, z]) => [x - pair, y, z]))
+    verts = verts.filter((v) => v[0] > 0).map(([x, y, z]) => [x - pair, y, z])
+  }
   let g = rasterize(tris)
   g = morph(morph(g, 2, true), 2, false)
   g = fillHoles(g)
@@ -184,7 +195,7 @@ for (const [shape, m] of Object.entries(MODELS)) {
   const centreRows = []
   for (let y = 0; y < H; y++) if (g[y * W + W / 2]) centreRows.push(y)
   const topRow = centreRows[0], hemRow = centreRows[centreRows.length - 1]
-  const info = { outline, hemY: +((1 - hemRow / H) * 100).toFixed(1), neckY: m.neckY ?? +((1 - topRow / H) * 100).toFixed(1), backNeckY: m.backNeckY ?? m.neckY ?? +((1 - topRow / H) * 100).toFixed(1), unitPerMm: +(1 / m.mm).toFixed(7) }
+  const info = { outline, hemY: +((1 - hemRow / H) * 100).toFixed(1), neckY: m.neckY ?? +((1 - topRow / H) * 100).toFixed(1), backNeckY: m.backNeckY ?? m.neckY ?? +((1 - topRow / H) * 100).toFixed(1), unitPerMm: +(1 / m.mm).toFixed(7), ...(pair ? { pair: +pair.toFixed(4) } : {}) }
 
   if (!m.bottom && !m.noSleeve) {
     // mezza larghezza del busto: minimo dell'intervallo centrale tra 8% e 45% dell'altezza del busto
@@ -238,11 +249,14 @@ export interface ModelOutline {
   backNeckY: number
   unitPerMm: number
   sleeve?: { topY: number; z: number; minAbsX: number; dir: [number, number] }
+  /** Coppia (calzettoni): distanza dell'asse di ogni elemento dal centro; la sagoma è quella di uno solo. */
+  pair?: number
 }
 
 `
 const body = Object.entries(result).map(([k, v]) =>
   `  ${k}: {\n    hemY: ${v.hemY}, neckY: ${v.neckY}, backNeckY: ${v.backNeckY}, unitPerMm: ${v.unitPerMm},\n` +
+  (v.pair ? `    pair: ${v.pair},\n` : '') +
   (v.sleeve ? `    sleeve: ${JSON.stringify(v.sleeve).replace(/"(\w+)":/g, '$1: ')},\n` : '') +
   `    outline: ${JSON.stringify(v.outline)},\n  },`).join('\n')
 fs.writeFileSync(outTs, `${header}export const MODEL_OUTLINES = {\n${body}\n} satisfies Record<string, ModelOutline>\n`)

@@ -42,7 +42,8 @@ const SHAPE_BY_TYPE = {
 // Zone di stampa predefinite per sagoma (cm dal centro collo/vita, y verso il basso), modificabili da
 // "Aree di stampa". La t-shirt usa quelle della MJ15 già impostata; le altre sono calcolate dentro la
 // sagoma del modello 3D (margine dai bordi, sotto il collo, sopra l'orlo): i capi inferiori sulla gamba
-// sinistra sotto il cavallo, lo zaino sul corpo sotto la maniglia, la calza sul polpaccio.
+// sinistra sotto il cavallo, lo zaino sul corpo sotto la maniglia, la calza sullo stinco sotto il bordo
+// (le calze sono in coppia: la zona vale per entrambe).
 const SLEEVES = [['sleeve_left', -5, 4, 10, 10, 1], ['sleeve_right', -5, 4, 10, 10, 1]]
 const ZONES = {
   tshirt: [['front', -17.5, 2, 35, 57.5, 8], ['back', -16.5, 6.5, 33, 59, 8], ...SLEEVES],
@@ -57,7 +58,7 @@ const ZONES = {
   leggings: [['front', 5.5, 26, 9, 9, 2], ['back', -14.5, 26, 9, 9, 2]],
   skirt: [['front', 4.5, 23.5, 11, 11, 2], ['back', -15.5, 23.5, 11, 11, 2]],
   backpack: [['front', -8, 11, 15.5, 18, 3]],
-  socks: [['front', -12.5, 4, 7, 9, 1], ['back', 5.5, 4, 7, 9, 1]],
+  socks: [['front', -3.5, 7, 7, 10, 1], ['back', -3.5, 7, 7, 10, 1]], // sullo stinco e sul polpaccio, sotto il bordo
 }
 
 // Colori del pallino: tinta letta dalla foto; per i bicolori ogni parte prende la tinta mediana

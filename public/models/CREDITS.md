@@ -2,7 +2,8 @@
 
 I modelli sono usati dal configuratore come forme neutre: texture e materiali originali sono stati
 rimossi (la grafica viene proiettata dalla piattaforma) e la geometria è stata centrata, scalata,
-semplificata e compressa (`scripts/models/optimize.mjs`). I crediti sono pubblicati anche nella
+semplificata e compressa (`scripts/models/optimize.mjs`); le normali sono orientate verso l'esterno
+(`scripts/models/orient_normals.mjs`). I crediti sono pubblicati anche nella
 pagina del sito `/crediti`.
 
 | File | Modello originale | Autore | Licenza |
@@ -25,5 +26,6 @@ trasformazioni, normalizzazione (altezza 1, fronte verso +z; il piumino è stato
 quantizzazione e compressione meshopt. I nomi di marchi nei titoli originali sono riportati solo
 per attribuzione; i modelli non contengono loghi.
 
-`socks.glb` (calzettone) non deriva da modelli di terzi: è generato da `scripts/models/sock.mjs`
-(tubo con polpaccio, tallone e punta arrotondata) e poi ottimizzato con `optimize.mjs`.
+`socks.glb` (coppia di calzettoni) non deriva da modelli di terzi: è generato da `scripts/models/sock.mjs`
+(due calze viste di fronte, con bordo elastico risvoltato, polpaccio, tallone, pianta piatta e punta
+arrotondata) e poi ottimizzato con `optimize.mjs`.
