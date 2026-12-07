@@ -29,11 +29,11 @@ const MODELS = {
   jacket: { file: 'jacket.glb', mm: 780, neckY: 84, backNeckY: 90 },
   puffer: { file: 'puffer.glb', mm: 950, neckY: 67, backNeckY: 73 },
   shorts: { file: 'shorts.glb', mm: 500, bottom: true },
-  leggings: { file: 'leggings.glb', mm: 950, bottom: true },
+  leggings: { file: 'leggings.glb', mm: 445, bottom: true }, // tagliati a metà coscia (cut.mjs)
   skirt: { file: 'skirt.glb', mm: 400, bottom: true },
   // senza maniche: zaino (riferimento in cima al corpo, sotto la maniglia) e calza (bordo superiore)
   backpack: { file: 'backpack.glb', mm: 420, neckY: 89, backNeckY: 89, noSleeve: true },
-  socks: { file: 'socks.glb', mm: 450, noSleeve: true },
+  socks: { file: 'socks.glb', mm: 505, neckY: 99.8, backNeckY: 99.8, noSleeve: true }, // generato (sock.mjs): profilo, punta verso +x
 }
 
 const H = 800 // pixel per unità di altezza
