@@ -1,4 +1,5 @@
 // Traduzione degli errori Supabase/Postgres in messaggi comprensibili.
+import { isChunkLoadError } from './chunks'
 
 const CODES: Record<string, (arg?: string, arg2?: string) => string> = {
   not_authenticated: () => 'Devi accedere per continuare.',
@@ -47,6 +48,7 @@ const AUTH: Record<string, string> = {
 
 export function errorMessage(err: unknown): string {
   if (!err) return 'Si è verificato un errore.'
+  if (isChunkLoadError(err)) return 'Il sito è stato aggiornato o la connessione si è interrotta: ricarica la pagina e riprova.'
   const raw =
     typeof err === 'string'
       ? err

@@ -131,6 +131,8 @@ Il progetto è una SPA statica (`dist/`). Sono inclusi i rewrite per il routing 
 - **Netlify**: `public/_redirects` (già presente).
 - Altri hosting: reindirizza tutte le rotte a `index.html`.
 
+Ogni pagina è un file a parte con un nome che cambia a ogni build. Chi ha il sito aperto durante un nuovo rilascio, o perde la connessione, non riesce più a scaricare le pagine che non ha ancora visitato: il sito si ricarica da solo una volta (`src/lib/chunks.ts`). Se il problema si ripete entro 30 secondi, mostra una pagina d'errore in italiano con il pulsante "Ricarica la pagina" (`src/app/RouteError.tsx`). Carrello e sessione restano. Lo stesso succede in sviluppo quando `npm run dev` viene fermato o riavviato con il sito aperto.
+
 Dopo il primo deploy esegui `npm run sitemap` (con le variabili di produzione) e ripubblica, oppure aggiungilo alla pipeline prima di `npm run build`.
 
 ## 4. Architettura del codice

@@ -13,6 +13,8 @@ import { PATTERNS, patternLayers, patternSvg, piecePattern } from '../src/lib/pa
 import { signedArea } from '../src/lib/patterns/geometry'
 import type { PlacedElement } from '../src/types/config'
 import { hemCornerY, seamOrigin, seamRemap, underarmY } from '../src/lib/patterns/seams'
+import { isChunkLoadError, retryImport } from '../src/lib/chunks'
+import { errorMessage } from '../src/lib/errors'
 
 let failures = 0
 const ok = (m: string) => console.log('  ✓', m)
@@ -388,6 +390,33 @@ near(bounds(inch.pieces[0].outline).width, 500 * 25.4, 0.5) ? ok('conversione da
   const front: [number, number][] = [[0, 0], [500, 0], [500, 450], [440, 520], [430, 680], [320, 700], [250, 610], [180, 700], [70, 680], [60, 520], [0, 450]]
   const t = largestTorsoBox({ outline: front, anchor: { x: 250, y: 610 } })
   t && t.y1 >= 2 && t.x2 <= 17 && t.y2 <= 59 && near(t.x1, -t.x2) ? ok(`tutto il pezzo: ${t.x2 - t.x1}×${t.y2 - t.y1} cm sotto lo scollo e tra i giromanica`) : fail(JSON.stringify(t))
+}
+
+console.log('\nPagine che non si scaricano')
+{
+  // browser simulato: archivio di sessione e ricarica della pagina
+  const store = new Map<string, string>()
+  let reloads = 0
+  Object.assign(globalThis, {
+    sessionStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) },
+    window: { location: { reload: () => { reloads++ } } },
+  })
+  const chunkErr = new TypeError('error loading dynamically imported module: http://localhost:5173/src/features/cart/CartPage.tsx')
+  isChunkLoadError(chunkErr) && isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: /assets/CartPage-abc.js')) && isChunkLoadError(new TypeError('Importing a module script failed.'))
+    && !isChunkLoadError(new Error('Failed to fetch')) && !isChunkLoadError(null)
+    ? ok('riconosce i moduli non scaricati (Firefox, Chrome, Safari) e non gli altri errori') : fail('isChunkLoadError')
+  let settled = false
+  void retryImport(() => Promise.reject(chunkErr))().then(() => { settled = true }, () => { settled = true })
+  await new Promise((r) => setTimeout(r, 10))
+  reloads === 1 && !settled ? ok('primo errore: ricarica la pagina una volta e resta in attesa') : fail(JSON.stringify({ reloads, settled }))
+  const second = await retryImport(() => Promise.reject(chunkErr))().then(() => 'ok', (e: unknown) => e)
+  reloads === 1 && second === chunkErr ? ok('di nuovo entro 30 s: niente ciclo di ricariche, l’errore passa alla pagina d’errore') : fail(JSON.stringify({ reloads }))
+  const other = new Error('boom')
+  const third = await retryImport(() => Promise.reject(other))().then(() => 'ok', (e: unknown) => e)
+  third === other && reloads === 1 ? ok('un errore nel codice della pagina non provoca ricariche') : fail('other error')
+  const good = await retryImport(() => Promise.resolve({ default: 1 }))()
+  good.default === 1 ? ok('pagina scaricata: passa invariata') : fail('good import')
+  errorMessage(chunkErr).includes('ricarica la pagina') ? ok('messaggio leggibile anche per i download dei file di stampa') : fail(errorMessage(chunkErr))
 }
 
 console.log(failures ? `\n${failures} TEST FALLITI` : '\nTutti i test superati')
