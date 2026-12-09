@@ -10,7 +10,7 @@ import { largestTorsoBox } from '../src/lib/patterns/placement'
 import { bandPolygons, legSideLine, longIntervals, longWidthMm } from '../src/lib/patterns/bands'
 import { FIT_ROWS, fitTable, fitUv } from '../src/features/configurator/garment/pieces'
 import { PATTERNS, patternLayers, patternSvg, piecePattern } from '../src/lib/patterns/templates'
-import { signedArea } from '../src/lib/patterns/geometry'
+import { pointInPolygon, signedArea } from '../src/lib/patterns/geometry'
 import type { PlacedElement } from '../src/types/config'
 import { hemCornerY, seamOrigin, seamRemap, underarmY } from '../src/lib/patterns/seams'
 import { isChunkLoadError, retryImport } from '../src/lib/chunks'
@@ -243,6 +243,17 @@ near(bounds(inch.pieces[0].outline).width, 500 * 25.4, 0.5) ? ok('conversione da
   const fL = jl.placements[0].center, bL = jl.placements[1].center, fR = jr.placements[0].center
   jl.placements.length === 2 && jr.placements.length === 2 && near(fL[0], 80) && near(fL[1], 440) && near(bL[0], 550) && near(bL[1], 520) && near(fR[0], 680) && near(fR[1], 440)
     ? ok('gambe: davanti misurato dal centro davanti, dietro dal centro dietro, su entrambe le gambe') : fail(JSON.stringify({ l: jl.placements.map((p) => p.center), r: jr.placements.map((p) => p.center) }))
+  // numero del pantaloncino (area dell'admin sul davanti, a destra di chi guarda): sulla gamba sinistra di chi lo indossa
+  const numArea = { id: 'n', name: 'Numero pantaloncino', side: 'front', area_type: 'number', x: 60, y: 45, width: 15, height: 15, print_width_cm: 10, print_height_cm: 10, is_active: true, kit_item_id: null }
+  const np = buildPlan({
+    product: { ...(shorts as object), customization_areas: [numArea] } as never,
+    config: { version: 1, optionValueIds: [], areas: { n: { enabled: true } }, roster: [{ id: 'a', size: 'M', number: '9', quantity: 1 }] } as never,
+    pieces: [legL, legR], referenceSize: { main: 'M' }, baseColor: '#FFFFFF', secondaryColor: null, textStyle: style, bleedMm: 5,
+  })
+  const numOn = (k: string) => np.jobs.find((j) => j.piece === k)!.placements.find((p) => p.textKind === 'number')
+  const nL = numOn('leg_left'), nR = numOn('leg_right')
+  nL?.text === '9' && pointInPolygon(nL.center, legL.outline) && !nR && !np.warnings.length
+    ? ok('pantaloncino: il numero dell’admin va solo sulla gamba giusta, misurato dal centro davanti in vita') : fail(JSON.stringify({ nL, nR, w: np.warnings }))
   // fascia laterale: sulla retta del fianco (metà della vita → metà dell'orlo), dalla vita all'orlo
   const side = bandPolygons('leg_left', legL, 40, true)[0] ?? []
   const centerAt = (poly: [number, number][], y: number) => {

@@ -14,7 +14,9 @@
 //   dietro dal centro dietro, e l'area si disegna su entrambe le gambe ritagliata dal contorno
 //   (così un'area a cavallo della cucitura centrale si ricompone una volta cucito il capo);
 // - aree dell'admin (nomi, numeri, loghi in area): la posizione è ricavata una volta sul pezzo
-//   della taglia di riferimento e poi applicata in cm su ogni taglia;
+//   della taglia di riferimento e poi applicata in cm su ogni taglia; su pantaloncini e pantaloni
+//   (gambe intere) dalla sagoma, in cm dal centro davanti o dietro in vita, su entrambe le gambe
+//   come le aree del cliente;
 // - grafiche all-over: coprono l'intero pezzo; per sezione il cliente può scegliere un'altra
 //   grafica o un colore pieno; i modelli pronti (asset con `template`) sono ridisegnati in
 //   vettoriale in mm reali attorno al riferimento del pezzo (`origin`), che per busto e maniche è
@@ -27,7 +29,7 @@
 import type { AssetRef, BandConfig, Configuration, PlacedElement, PrintZone, SectionKey, TechniqueCode, TextStyle } from '@/types/config'
 import type { CustomizationArea, ModelShape, PrintTechnique, PrintZoneRow, ProductDetail } from '@/types/db'
 import { anchorOf, elementCenterMm, elementCornersMm, elementHeightCm, SECTION_LABEL } from '@/lib/patterns/placement'
-import { bounds, cleanOutline, type PieceAnchor, type PieceKind, type Vec } from '@/lib/patterns/geometry'
+import { bounds, cleanOutline, pointInPolygon, type PieceAnchor, type PieceKind, type Vec } from '@/lib/patterns/geometry'
 import { elementPrice, findZone } from '@/lib/printing'
 import { bandPolygons, hasStripes, stripeShapes, type StripeShape } from '@/lib/patterns/bands'
 import { silhouetteFrame, virtualPiece } from '@/features/configurator/garment/elements'
@@ -253,11 +255,14 @@ export function buildPlan(input: PlanInput): PlanResult {
         ? { widthMm: Number(comp.src.band_height_cm ?? 4) * 10, color: bandCfg.mode === 'color' ? bandCfg.color ?? null : null, asset: bandCfg.mode === 'graphic' ? bandCfg.asset ?? null : null, polys: [] }
         : null
 
-    // posizione delle aree dell'admin in cm, calcolata una volta sulla taglia di riferimento
+    // posizione delle aree dell'admin in cm, calcolata una volta sulla taglia di riferimento; per
+    // pantaloncini e pantaloni (gambe intere) sulla sagoma, in cm dal centro davanti o dietro in vita,
+    // come le aree del cliente
+    const bottom = isBottom(comp.shape)
     const areaCm = new Map<string, { xCm: number; yCm: number }>()
     for (const a of areas) {
       if (a.area_type === 'all_over') continue
-      const ref = refOf(a.side)
+      const ref = bottom ? virtualPiece(comp.shape, a.side, comp.id) : refOf(a.side)
       const cm = ref ? areaToCm(a, comp.shape, ref) : null
       if (cm) areaCm.set(a.id, cm)
       else if (config.areas[a.id]?.enabled) warnings.push(`${comp.label}: manca il pezzo ${a.side === 'front' ? 'davanti' : 'dietro'} della taglia di riferimento per l’area “${a.name}”.`)
@@ -289,24 +294,30 @@ export function buildPlan(input: PlanInput): PlanResult {
         let allOver: AssetRef | null = null
         let fill = p.piece === 'collar' || p.piece === 'cuff' ? input.secondaryColor || input.baseColor : input.baseColor
 
-        if (p.piece === 'front' || p.piece === 'back') {
-          for (const a of areas.filter((x) => x.side === p.piece)) {
-            const ac = config.areas[a.id]
-            if (!ac?.enabled) continue
-            if (a.area_type === 'all_over') { if (ac.asset) allOver = ac.asset; continue }
-            const cm = areaCm.get(a.id)
-            if (!cm) continue
-            const [cx, cy] = elementCenterMm(cm, p)
-            const box = { center: [cx, cy] as Vec, w: Number(a.print_width_cm) * 10, h: Number(a.print_height_cm) * 10, rotation: 0, label: a.name }
-            if (a.area_type === 'text') {
-              const t = (name || ac.text || '').toUpperCase()
-              if (t) placements.push({ ...box, kind: 'text', text: t, textKind: 'text' })
-            } else if (a.area_type === 'number') {
-              if (number) placements.push({ ...box, kind: 'text', text: number, textKind: 'number' })
-            } else if (ac.asset) {
-              const s = Math.max(0.05, Math.min(1, ac.scale ?? 1))
-              placements.push({ ...box, w: box.w * s, h: box.h * s, kind: 'image', asset: ac.asset })
-            }
+        // aree dell'admin: sul pezzo del loro lato; sulle gambe sia quelle davanti sia quelle dietro,
+        // misurate dal centro davanti o dietro in vita, solo sulla gamba che ne contiene il centro (su
+        // entrambe se cade sulla cucitura centrale)
+        const adminAreas = isLeg(p.piece) ? areas : p.piece === 'front' || p.piece === 'back' ? areas.filter((x) => x.side === p.piece) : []
+        for (const a of adminAreas) {
+          const ac = config.areas[a.id]
+          if (!ac?.enabled) continue
+          if (a.area_type === 'all_over') { if (ac.asset) allOver = ac.asset; continue }
+          const cm = areaCm.get(a.id)
+          if (!cm) continue
+          if (isLeg(p.piece)) {
+            const hits = sizePieces.filter((q) => isLeg(q.piece) && pointInPolygon(elementCenterMm(cm, q, a.side), q.outline))
+            if (hits.length && !hits.includes(p)) continue
+          }
+          const [cx, cy] = elementCenterMm(cm, p, isLeg(p.piece) ? a.side : 'front')
+          const box = { center: [cx, cy] as Vec, w: Number(a.print_width_cm) * 10, h: Number(a.print_height_cm) * 10, rotation: 0, label: a.name }
+          if (a.area_type === 'text') {
+            const t = (name || ac.text || '').toUpperCase()
+            if (t) placements.push({ ...box, kind: 'text', text: t, textKind: 'text' })
+          } else if (a.area_type === 'number') {
+            if (number) placements.push({ ...box, kind: 'text', text: number, textKind: 'number' })
+          } else if (ac.asset) {
+            const s = Math.max(0.05, Math.min(1, ac.scale ?? 1))
+            placements.push({ ...box, w: box.w * s, h: box.h * s, kind: 'image', asset: ac.asset })
           }
         }
         // aree del cliente stampate sul pezzo: sulle gambe sia il davanti sia il dietro
