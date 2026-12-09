@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Box, Eye, EyeOff, Image as ImageIcon, RotateCcw } from 'lucide-react'
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary'
 import { cn } from '@/lib/cn'
 import { Spinner } from '@/components/ui/Spinner'
 import type { ConfiguratorApi } from './useConfigurator'
@@ -10,7 +11,8 @@ import { SHAPE_LABEL } from './garment/shapes'
 import { PlacementEditor } from './PlacementEditor'
 import { ZONE_LABEL } from '@/lib/patterns/placement'
 
-const GarmentViewer = lazy(() => import('./garment/GarmentViewer'))
+// Un componente lazy che non si è scaricato resta in errore: per riprovare serve un lazy nuovo.
+const loadViewer = () => lazy(() => import('./garment/GarmentViewer'))
 
 function FlatPreview({ source, version, label, shape, side }: { source: HTMLCanvasElement; version: number; label: string; shape: ModelShape; side: 'front' | 'back' }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -32,6 +34,7 @@ export function ConfiguratorViewer({ api }: { api: ConfiguratorApi }) {
   const [webgl] = useState(() => supportsWebGL())
   const [mode, setMode] = useState<'3d' | '2d'>(webgl ? '3d' : '2d')
   const [resetToken, setResetToken] = useState(0)
+  const [GarmentViewer, setGarmentViewer] = useState(loadViewer)
   const { product, view, setView, frontCanvas, backCanvas, version, shape, guides, setGuides } = api
 
   // con un logo/sponsor selezionato la vista diventa l'editor di posizionamento sul pezzo reale
@@ -63,9 +66,23 @@ export function ConfiguratorViewer({ api }: { api: ConfiguratorApi }) {
             <div className="min-h-0 flex-1"><PlacementEditor api={api} zone={selected.zone} piece={placePiece} baseColor={api.baseColor} /></div>
           </div>
         ) : mode === '3d' ? (
-          <Suspense fallback={<div className="flex h-full items-center justify-center text-ink-400"><Spinner label="Caricamento anteprima 3D" /></div>}>
-            <GarmentViewer shape={shape} front={frontCanvas} back={backCanvas} version={version} view={view} baseColor={api.baseColor} sleeves={api.sleeveCanvases} pieces={api.pieceSet} trimColor={api.trimColor} resetToken={resetToken} className="!absolute inset-0 touch-none" />
-          </Suspense>
+          <ErrorBoundary
+            fallback={(_, reset) => (
+              // l'anteprima 3D non parte (file non scaricato, WebGL non disponibile): la configurazione resta
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center" role="alert">
+                <p className="text-sm font-semibold text-ink-900">Anteprima 3D non disponibile</p>
+                <p className="max-w-xs text-xs text-ink-500">La configurazione non è andata persa. Riprova o passa alla vista piana.</p>
+                <div className="flex gap-2">
+                  <button type="button" className="h-9 rounded-lg bg-ink-900 px-3 text-xs font-semibold text-white" onClick={() => { setGarmentViewer(loadViewer); reset() }}>Riprova</button>
+                  <button type="button" className="h-9 rounded-lg bg-ink-100 px-3 text-xs font-semibold text-ink-700" onClick={() => { setMode('2d'); reset() }}>Vista piana</button>
+                </div>
+              </div>
+            )}
+          >
+            <Suspense fallback={<div className="flex h-full items-center justify-center text-ink-400"><Spinner label="Caricamento anteprima 3D" /></div>}>
+              <GarmentViewer shape={shape} front={frontCanvas} back={backCanvas} version={version} view={view} baseColor={api.baseColor} sleeves={api.sleeveCanvases} pieces={api.pieceSet} trimColor={api.trimColor} resetToken={resetToken} className="!absolute inset-0 touch-none" />
+            </Suspense>
+          </ErrorBoundary>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center p-6">
             <FlatPreview
