@@ -143,7 +143,8 @@ export function fitUv(uvs: ArrayLike<number>, table: Float32Array): Float32Array
 }
 
 /** Guide sul pezzo (cm dal riferimento): area di stampa utilizzabile e aree fisse. */
-export interface PieceGuides { anchor: Vec; zone?: Box | null; fixed?: { name: string; box: Box }[] }
+/** `fixed`: aree del prodotto ancora da compilare (name vuoto = compilata ma selezionata: solo il contorno). */
+export interface PieceGuides { anchor: Vec; zone?: Box | null; fixed?: { name: string; box: Box; highlight?: boolean }[] }
 
 /**
  * Disegna il pezzo sul canvas (lato lungo `maxPx`), riempiendo l'intero riquadro: la mesh del
@@ -233,9 +234,10 @@ export function drawPieceCanvas(
     ctx.setLineDash([ctx.lineWidth * 4, ctx.lineWidth * 3])
     for (const f of guides.fixed ?? []) {
       const [x, y, rw, rh] = rect(f.box)
-      ctx.strokeStyle = 'rgba(80,80,90,.7)'
+      ctx.strokeStyle = f.highlight ? 'rgba(194,160,99,.95)' : 'rgba(80,80,90,.7)'
       ctx.strokeRect(x, y, rw, rh)
-      ctx.fillStyle = 'rgba(80,80,90,.8)'
+      if (!f.name) continue
+      ctx.fillStyle = f.highlight ? 'rgba(194,160,99,1)' : 'rgba(80,80,90,.8)'
       ctx.font = `600 ${Math.max(12, w / 40)}px Inter, sans-serif`
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'

@@ -435,8 +435,16 @@ export function useConfigurator(
             const g: PieceGuides | null = guides && side && side === view && piece ? {
               anchor: anchorOf(piece, leg ? view : 'front'),
               zone: usableFor(side, elementKit),
+              // come nella vista piana: un'area già compilata (nome, numero, grafica) non mostra più
+              // guida né etichetta, salvo quando è selezionata (solo il contorno, senza nome)
               fixed: areas.filter((a) => a.side === side && a.area_type !== 'all_over')
-                .flatMap((a) => { const bx = areaBoxCm(a, shape, pieceFor(side, elementKit)); return bx ? [{ name: a.name, box: bx }] : [] }),
+                .flatMap((a) => {
+                  const l = layers.find((x) => x.area.id === a.id)
+                  const filled = !!l?.text || !!l?.image, hl = highlightArea === a.id
+                  if (filled && !hl) return []
+                  const bx = areaBoxCm(a, shape, pieceFor(side, elementKit))
+                  return bx ? [{ name: filled ? '' : a.name, box: bx, highlight: hl }] : []
+                }),
             } : null
             // fasce e righe sul pezzo del modello 3D, in un livello a parte con le UV del modello: restano
             // dritte e si incontrano sulla cucitura della spalla (il file di produzione usa quelle del cartamodello)
