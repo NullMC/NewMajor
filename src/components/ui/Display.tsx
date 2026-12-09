@@ -64,9 +64,10 @@ export function ProgressBar({
 // Skeleton ------------------------------------------------------------------------
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('relative overflow-hidden rounded-xl bg-ink-100', className)} aria-hidden>
-      <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/60 to-transparent" />
-    </div>
+    // span a blocco, non div: valido anche dentro un paragrafo o un pulsante
+    <span className={cn('relative block overflow-hidden rounded-xl bg-ink-100', className)} aria-hidden>
+      <span className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/60 to-transparent" />
+    </span>
   )
 }
 
