@@ -2,8 +2,11 @@
 // gli altri ai due lati ruotati e arretrati in profondità, così la sezione è piena su tutta la
 // larghezza. Scorre da solo finché non lo tocchi; trascina, scorri, usa le frecce o la tastiera.
 // Clic su una scheda laterale: la porta al centro; clic sulla scheda centrale: apre il prodotto.
+// Gli articoli con la copertina portfolio (la divisa da creare da zero) si comportano come nel
+// catalogo: foto dei progetti sfogliate muovendo il puntatore, commento in stile recensione al
+// passaggio e, su touch, foto che scorrono da sole con il commento visibile.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Shirt } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -11,8 +14,13 @@ import type { Product } from '@/types/db'
 import { formatPrice } from '@/lib/format'
 import { publicUrl } from '@/lib/storage'
 import { primaryImage } from '@/features/catalog/api'
+import { portfolioImages, postOf, ReviewCard, usePortfolioCover } from '@/features/catalog/portfolioCover'
 
 const AUTOPLAY_MS = 4500
+const MAX_DOTS = 5
+const PHOTO_MS = 4500 // foto dei progetti che scorrono da sole su touch
+
+const canHover = () => typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches
 const EASE = 'cubic-bezier(.2,.75,.15,1)'
 
 function useWidth() {
@@ -60,13 +68,19 @@ export function FeaturedCarousel({ products }: { products: Product[] }) {
     return () => io.disconnect()
   }, [stage])
 
-  // avanzamento automatico finché l'utente non interagisce
+  // avanzamento automatico finché l'utente non interagisce. Su touch la scheda con la copertina
+  // portfolio resta al centro finché le foto dei progetti non hanno fatto un giro.
+  const currentPosts = usePortfolioCover(current)
+  const photos = Math.min(currentPosts?.length ?? 0, MAX_DOTS)
   useEffect(() => {
     if (n < 2 || touched || hover || !inView || dragging) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const t = window.setInterval(() => { if (!document.hidden) setPos((p) => Math.round(p) + 1) }, AUTOPLAY_MS)
-    return () => window.clearInterval(t)
-  }, [n, touched, hover, inView, dragging])
+    const dwell = photos > 1 && !canHover() ? photos * PHOTO_MS : AUTOPLAY_MS
+    let t = 0
+    const tick = () => { if (document.hidden) t = window.setTimeout(tick, dwell); else setPos((p) => Math.round(p) + 1) }
+    t = window.setTimeout(tick, dwell)
+    return () => window.clearTimeout(t)
+  }, [n, touched, hover, inView, dragging, active, photos])
 
   // rotella orizzontale (trackpad)
   useEffect(() => {
@@ -153,33 +167,19 @@ export function FeaturedCarousel({ products }: { products: Product[] }) {
         <div className="absolute inset-0 top-6 [transform-style:preserve-3d]">
           {products.map((p, i) => {
             const d = offsetOf(i)
-            const isActive = Math.abs(d) < 0.5
-            const img = primaryImage(p)
-            const url = publicUrl(img?.storage_path)
             return (
-              <Link
+              <Slide
                 key={p.id}
-                to={`/prodotti/${p.slug}`}
-                draggable={false}
-                tabIndex={isActive ? 0 : -1}
-                aria-hidden={!isActive}
-                aria-label={isActive ? `${p.name}, ${price(p)}` : undefined}
+                product={p}
+                offset={d}
+                playing={inView && !dragging}
+                label={`${p.name}, ${price(p)}`}
+                style={cardStyle(i)}
                 onClick={(e) => {
                   if (justDragged.current) { e.preventDefault(); return }
-                  if (!isActive) { e.preventDefault(); setTouched(true); go(pos + d) }
+                  if (Math.abs(d) >= 0.5) { e.preventDefault(); setTouched(true); go(pos + d) }
                 }}
-                className={cn(
-                  'group absolute left-1/2 top-0 block overflow-hidden rounded-[1.75rem] bg-ink-100 shadow-[0_40px_70px_-35px_rgba(8,8,10,.6)]',
-                  isActive ? 'cursor-pointer ring-1 ring-ink-900/10' : 'cursor-pointer',
-                )}
-                style={cardStyle(i)}
-              >
-                {url ? (
-                  <img src={url} alt={img?.alt || p.name} draggable={false} loading={Math.abs(d) <= 2 ? 'eager' : 'lazy'} decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
-                ) : (
-                  <span className="flex h-full items-center justify-center text-ink-300"><Shirt className="h-16 w-16" aria-hidden /></span>
-                )}
-              </Link>
+              />
             )
           })}
         </div>
@@ -199,5 +199,91 @@ export function FeaturedCarousel({ products }: { products: Product[] }) {
         </button>
       </div>
     </div>
+  )
+}
+
+/** Scheda del carosello: foto del prodotto o, con la copertina portfolio, foto dei progetti con il loro commento. */
+function Slide({ product: p, offset, playing, label, style, onClick }: {
+  product: Product
+  offset: number
+  playing: boolean
+  label: string
+  style: CSSProperties
+  onClick: (e: MouseEvent<HTMLAnchorElement>) => void
+}) {
+  const active = Math.abs(offset) < 0.5
+  const posts = usePortfolioCover(p)
+  const images = posts ? portfolioImages(posts).slice(0, MAX_DOTS) : null
+  const count = images?.length ?? 0
+  const [shown, setShown] = useState(0)
+  const [touch, setTouch] = useState(false)
+  useEffect(() => setTouch(!canHover()), [])
+
+  // su touch la scheda al centro sfoglia da sola le foto dei progetti; lasciato il centro torna alla prima
+  useEffect(() => {
+    if (!active) { setShown(0); return }
+    if (count < 2 || !touch || !playing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setInterval(() => { if (!document.hidden) setShown((i) => (i + 1) % count) }, PHOTO_MS)
+    return () => window.clearInterval(t)
+  }, [active, count, touch, playing])
+
+  const img = images ? images[shown] ?? images[0] : primaryImage(p)
+  const url = publicUrl(img?.storage_path)
+  const post = postOf(posts, img?.id)
+
+  return (
+    <Link
+      to={`/prodotti/${p.slug}`}
+      draggable={false}
+      tabIndex={active ? 0 : -1}
+      aria-hidden={!active}
+      aria-label={active ? label : undefined}
+      onClick={onClick}
+      onPointerMove={(e) => {
+        // sulla scheda al centro, muovendo il mouse in orizzontale si sfogliano le foto (come nel catalogo)
+        if (count < 2 || !active || e.pointerType !== 'mouse' || e.buttons) return
+        const r = e.currentTarget.getBoundingClientRect()
+        setShown(Math.min(count - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * count))))
+      }}
+      onPointerLeave={() => { if (!touch) setShown(0) }}
+      className={cn(
+        'group absolute left-1/2 top-0 block cursor-pointer overflow-hidden rounded-[1.75rem] bg-ink-100 shadow-[0_40px_70px_-35px_rgba(8,8,10,.6)]',
+        active && 'ring-1 ring-ink-900/10',
+      )}
+      style={style}
+    >
+      {url ? (
+        <img
+          key={img?.id}
+          src={url}
+          alt={img?.alt || p.name}
+          draggable={false}
+          loading={Math.abs(offset) <= 2 ? 'eager' : 'lazy'}
+          decoding="async"
+          className={cn('h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]', images && 'animate-fade-in')}
+        />
+      ) : (
+        <span className="flex h-full items-center justify-center text-ink-300"><Shirt className="h-16 w-16" aria-hidden /></span>
+      )}
+      {images && (
+        <>
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-[linear-gradient(to_top,rgba(8,8,10,.9)_0%,rgba(8,8,10,.55)_45%,transparent)]" />
+          <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
+            {post && active && (
+              <div className={cn('mb-3 transition duration-500 ease-[cubic-bezier(.2,.75,.15,1)]', touch ? 'opacity-100' : 'translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100')}>
+                <ReviewCard key={post.id} post={post} tone="dark" lines={touch ? 2 : 3} className="animate-fade-in" />
+              </div>
+            )}
+            {count > 1 && (
+              <div className="flex justify-center gap-1" aria-hidden>
+                {images.map((im, i) => (
+                  <span key={im.id} className={cn('h-1 rounded-full transition-all duration-300', i === shown ? 'w-5 bg-white' : 'w-1.5 bg-white/45')} />
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </Link>
   )
 }
