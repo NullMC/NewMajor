@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Banknote, Landmark, Plus } from 'lucide-react'
 import type { AddressInput, AddressSnapshot, PaymentMethod } from '@/types/db'
 import { cn } from '@/lib/cn'
@@ -34,7 +34,6 @@ export default function CheckoutPage() {
   const { user, profile, refreshProfile } = useAuth()
   const cart = useCart()
   const { settings } = useSettings()
-  const navigate = useNavigate()
   const { rows, subtotal, loading } = useCartDetails(cart.lines)
   const { data: addresses, loading: addrLoading } = useQuery(user ? `addresses:${user.id}` : null, listAddresses)
   useMeta({ title: 'Checkout', noindex: true })
@@ -52,6 +51,8 @@ export default function CheckoutPage() {
   const [terms, setTerms] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // ordine inviato: da qui si va solo alla conferma, anche quando il carrello si svuota
+  const [placedOrderId, setPlacedOrderId] = useState<string | null>(null)
 
   useEffect(() => {
     if (profile) {
@@ -64,6 +65,7 @@ export default function CheckoutPage() {
     if (addresses?.length && addressId === 'new') setAddressId((addresses.find((a) => a.is_default_shipping) ?? addresses[0]).id)
   }, [addresses]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (placedOrderId) return <Navigate to={`/ordine-confermato/${placedOrderId}`} replace />
   if (cart.loading || cart.syncing || addrLoading) return <PageLoader />
   if (!cart.lines.length) return <Navigate to="/carrello" replace />
 
@@ -112,10 +114,13 @@ export default function CheckoutPage() {
         customer: { name: customer.name.trim(), email: customer.email.trim(), phone: customer.phone.trim() },
         notes,
       })
-      await cart.reload()
-      void refreshProfile()
+      // L'ordine è salvato: prima si fissa la conferma, poi si svuota il carrello. Al contrario,
+      // il carrello vuoto faceva scattare il rimando al carrello invece della conferma; e un
+      // errore nel ricaricarlo non deve far credere al cliente che l'ordine non sia partito.
+      setPlacedOrderId(res.order_id)
       invalidate('orders:')
-      navigate(`/ordine-confermato/${res.order_id}`, { replace: true })
+      void cart.reload().catch(() => undefined)
+      void refreshProfile()
     } catch (err) {
       setError(errorMessage(err))
     } finally {
