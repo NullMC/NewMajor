@@ -11,6 +11,7 @@ import { bandPolygons, longIntervals, longWidthMm } from '../src/lib/patterns/ba
 import { PATTERNS, patternLayers, patternSvg, piecePattern } from '../src/lib/patterns/templates'
 import { signedArea } from '../src/lib/patterns/geometry'
 import type { PlacedElement } from '../src/types/config'
+import { hemCornerY, seamOrigin, seamRemap, underarmY } from '../src/lib/patterns/seams'
 
 let failures = 0
 const ok = (m: string) => console.log('  ✓', m)
@@ -306,6 +307,31 @@ near(bounds(inch.pieces[0].outline).width, 500 * 25.4, 0.5) ? ok('conversione da
   elementIssues({ ...(el as object), yCm: 10 } as never, [el], [zone], tech, false, [sponsor]).length === 0 ? ok('area lontana dalle aree fisse: nessun problema') : fail('falso positivo')
   const slot = nextSlot({ x1: -15, y1: 5, x2: 15, y2: 35 }, [], 20, 5, 'y', [{ x1: -20, x2: 20, y1: 4, y2: 15 }])
   slot && slot.yCm - 2.5 >= 15 ? ok(`posizionamento automatico sotto l’area fissa (centro a ${slot.yCm} cm)`) : fail(JSON.stringify(slot))
+}
+
+// Grafiche all-over sulle cuciture: riferimento allineato all'ascella, corrispondenza verticale lineare lungo il fianco
+{
+  // davanti con scollo a V profondo (collo a 600), dietro con collo alto (680): stessa ascella a 450 e orlo dritto
+  const front: [number, number][] = [[0, 0], [500, 0], [500, 450], [440, 520], [430, 700], [320, 720], [250, 600], [180, 720], [70, 700], [60, 520], [0, 450]]
+  // dietro con la punta della spalla larga quanto l'ascella: non va scambiata per l'ascella
+  const back: [number, number][] = [[0, 0], [500, 0], [500, 450], [470, 520], [500, 700], [320, 720], [250, 680], [180, 720], [0, 700], [30, 520], [0, 450]]
+  const sleeve: [number, number][] = [[20, 0], [360, 0], [380, 150], [190, 250], [0, 150]]
+  const pieces = [
+    { piece: 'front', outline: front, anchor: { x: 250, y: 600 } },
+    { piece: 'back', outline: back, anchor: { x: 250, y: 680 } },
+    { piece: 'sleeve_left', outline: sleeve, anchor: { x: 190, y: 250 } },
+  ]
+  underarmY(front, 'front') === 450 && underarmY(back, 'back') === 450 && underarmY(sleeve, 'sleeve_left') === 150
+    ? ok('ascella trovata su davanti, dietro (spalla larga) e manica') : fail(JSON.stringify([underarmY(front, 'front'), underarmY(back, 'back'), underarmY(sleeve, 'sleeve_left')]))
+  hemCornerY(front, 'front') === 0 && hemCornerY(sleeve, 'sleeve_left') === 0 ? ok('orlo sulla cucitura') : fail('orlo')
+  const [of, ob, os] = pieces.map((p) => seamOrigin(p, pieces))
+  of[1] === 680 && ob[1] === 680 && of[0] === 250 && os[1] === 380
+    ? ok('riferimento del motivo: davanti alla quota del dietro rispetto all’ascella (righe allineate sul fianco), manica idem') : fail(JSON.stringify([of, ob, os]))
+  const r = seamRemap([0.36, 1], [0.35, 1])
+  const lin = [0.4, 0.6, 0.8].every((v) => near(r(v), 0.35 + ((v - 0.36) / 0.64) * 0.65, 1e-9))
+  const mono = Array.from({ length: 100 }, (_, i) => r(i / 99)).every((v, i, a) => !i || v >= a[i - 1])
+  near(r(0), 0, 1e-9) && near(r(0.36), 0.35, 1e-9) && near(r(1), 1, 1e-9) && lin && mono
+    ? ok('corrispondenza verticale: ascella e orlo sui loro omologhi, lineare lungo il fianco, monotona') : fail('seamRemap')
 }
 
 // Intero busto, divisione in parti uguali, spazio utilizzabile e posizioni rapide

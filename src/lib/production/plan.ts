@@ -17,7 +17,8 @@
 //   della taglia di riferimento e poi applicata in cm su ogni taglia;
 // - grafiche all-over: coprono l'intero pezzo; per sezione il cliente può scegliere un'altra
 //   grafica o un colore pieno; i modelli pronti (asset con `template`) sono ridisegnati in
-//   vettoriale in mm reali attorno al riferimento del pezzo (`origin`);
+//   vettoriale in mm reali attorno al riferimento del pezzo (`origin`), che per busto e maniche è
+//   allineato all'ascella (lib/patterns/seams.ts) così il motivo combacia sulle cuciture;
 // - fasce: bande longitudinali dal colletto lungo spalla e sommità della manica (capi superiori) o
 //   lungo il lato esterno della gamba dalla vita all'orlo (pantaloni), vedi lib/patterns/bands.ts;
 //   con le righe, più righe longitudinali e/o righe parallele all'orlo di maniche e gambe;
@@ -32,6 +33,7 @@ import { bandPolygons, hasStripes, stripeShapes, type StripeShape } from '@/lib/
 import { silhouetteFrame, virtualPiece } from '@/features/configurator/garment/elements'
 import { isBottomShape } from '@/features/configurator/garment/shapes'
 import { offsetOutline } from './offset'
+import { seamOrigin } from '@/lib/patterns/seams'
 
 export interface ProductionPiece {
   kitItemId: string | null
@@ -326,7 +328,8 @@ export function buildPlan(input: PlanInput): PlanResult {
           const polys = bandPolygons(p.piece, p, band.widthMm, isBottom(comp.shape))
           if (polys.length) pieceBand = { ...band, polys }
         }
-        const origin = anchorOf(p)
+        // riferimento dei modelli pronti allineato all'ascella: il motivo si incontra sui fianchi e sotto il braccio
+        const origin = seamOrigin(p, sizePieces)
 
         for (let c = 0; c < copies; c++) {
           // coppie specchiate (es. fianchi): si specchiano contorno e posizioni, non le grafiche

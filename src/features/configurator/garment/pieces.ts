@@ -3,7 +3,7 @@
 // grafica all-over, fascia, nomi, numeri e aree di stampa in mm) e applicato alla mesh del modello
 // 3D che corrisponde allo stesso pezzo (UV normalizzate sul riquadro del pezzo, vedi
 // scripts/models/piece_uv.mjs; per le gambe di pantaloncini e pantaloni scripts/models/leg_uv.mjs,
-// adattate riga per riga al contorno del pezzo con fitTable). Così l'anteprima mostra le grafiche
+// adattate al pezzo con fitTable). Così l'anteprima mostra le grafiche
 // dove verranno stampate e cucite.
 
 import type { AssetRef, StripesConfig, TextStyle } from '@/types/config'
@@ -15,6 +15,7 @@ import type { ModelPiece } from './pieceModels'
 import type { Box } from '@/lib/printing'
 import type { PieceJob } from '@/lib/production/plan'
 import { drawFittedText } from './panel'
+import { hemCornerY, seamRemap, underarmY } from '@/lib/patterns/seams'
 
 export type PieceCanvasKind = 'front' | 'back' | 'sleeve_left' | 'sleeve_right' | 'leg_left' | 'leg_right'
 export const PIECE_CANVAS_KINDS: PieceCanvasKind[] = ['front', 'back', 'sleeve_left', 'sleeve_right', 'leg_left', 'leg_right']
@@ -62,23 +63,31 @@ export const FIT_ROWS = 256
 
 /**
  * Tabella dell'adattamento dal pezzo del modello 3D al canvas del pezzo del cartamodello: per FIT_ROWS
- * altezze v (0 in alto, 1 in basso) [sl, sr, dl, dr]. Un punto a u sulla riga va a dl + t·(dr − dl)
- * con t = (u − sl)/(sr − sl). Il materiale la applica pixel per pixel (vedi ModelGarment): calcolata
- * solo ai vertici, tra un vertice e l'altro le linee delle grafiche diventerebbero spezzate.
+ * altezze v del modello (0 in alto, 1 in basso) [dl, dr, dv, 0]. Un punto (u, v) del modello va sul
+ * canvas in (dl + u·(dr − dl), dv). Il materiale la applica pixel per pixel (vedi ModelGarment):
+ * calcolata solo ai vertici, tra un vertice e l'altro le linee delle grafiche diventerebbero spezzate.
  *
  * - Busto e maniche: le UV del modello sono già il suo pezzo in piano (piece_uv.mjs), che va sul
- *   riquadro del pezzo del cartamodello in proporzione: le linee delle grafiche restano dritte.
- *   Adattarlo riga per riga ai contorni le piegherebbe dove giromanica e spalle dei due pezzi non
- *   sono alla stessa altezza. Il canvas è pieno fino ai bordi del riquadro, quindi nessuna parte
- *   resta scoperta; le fasce sono disegnate sul pezzo del modello (drawModelOverlay).
+ *   riquadro del pezzo del cartamodello: in larghezza in proporzione, in altezza con l'ascella e
+ *   l'orlo sulla cucitura del modello portati su quelli del cartamodello (seamRemap). Così le righe
+ *   restano dritte e, con il riferimento dei motivi allineato all'ascella (seamOrigin), davanti,
+ *   dietro e maniche si incontrano alla stessa quota sui fianchi e sotto il braccio. Adattare ogni
+ *   riga alla larghezza dei contorni piegherebbe invece le linee dove giromanica e spalle dei due
+ *   pezzi non sono alla stessa altezza. Il canvas è pieno fino ai bordi del riquadro, quindi nessuna
+ *   parte resta scoperta; le fasce sono disegnate sul pezzo del modello (drawModelOverlay).
  * - Gambe: le UV del modello sono (t, s) di leg_uv.mjs, giro attorno alla gamba dal bordo "davanti"
  *   del pezzo a quello "dietro" e altezza dalla vita all'orlo, e ogni riga copre l'intera larghezza
  *   del pezzo a quell'altezza.
  */
-export function fitTable(shape: { outline: Vec[]; anchor: PieceAnchor }, leg: boolean): Float32Array {
+export function fitTable(shape: { outline: Vec[]; anchor: PieceAnchor }, kind: string, model?: ModelPiece | null): Float32Array {
   const out = new Float32Array(FIT_ROWS * 4)
+  const leg = kind === 'leg_left' || kind === 'leg_right'
   if (!leg) {
-    for (let j = 0; j < FIT_ROWS; j++) out.set([0, 1, 0, 1], j * 4)
+    const remap = model ? modelToPattern(kind, model, shape.outline) : null
+    for (let j = 0; j < FIT_ROWS; j++) {
+      const v = j / (FIT_ROWS - 1)
+      out.set([0, 1, remap ? remap(v) : v, 0], j * 4)
+    }
     return out
   }
   const b = bounds(shape.outline)
@@ -87,10 +96,27 @@ export function fitTable(shape: { outline: Vec[]; anchor: PieceAnchor }, leg: bo
   // il bordo "davanti" del pezzo è quello del centro davanti in vita (x, y), l'altro è il dietro (bx, by)
   const frontLeft = (shape.anchor.x ?? b.minX) <= (shape.anchor.bx ?? b.maxX)
   for (let j = 0; j < FIT_ROWS; j++) {
-    const [xl, xr] = rowAt(dst, j / (FIT_ROWS - 1))
-    out.set([0, 1, nx(frontLeft ? xl : xr), nx(frontLeft ? xr : xl)], j * 4)
+    const v = j / (FIT_ROWS - 1)
+    const [xl, xr] = rowAt(dst, v)
+    out.set([nx(frontLeft ? xl : xr), nx(frontLeft ? xr : xl), v, 0], j * 4)
   }
   return out
+}
+
+/**
+ * Altezza sul pezzo del cartamodello (v, 0 in alto) di un'altezza del pezzo del modello: ascella e
+ * orlo sulla cucitura dell'uno su quelli dell'altro; null se non si trovano.
+ */
+function modelToPattern(kind: string, model: ModelPiece, outline: Vec[]): ((v: number) => number) | null {
+  const [W, H] = model.mm
+  const mOutline: Vec[] = model.outline.map(([u, v]) => [u * W, (1 - v) * H])
+  const knots = (pts: Vec[]) => {
+    const b = bounds(pts)
+    const u = underarmY(pts, kind), h = hemCornerY(pts, kind)
+    return u == null || h == null || b.height <= 0 ? null : [(b.maxY - u) / b.height, (b.maxY - h) / b.height] as [number, number]
+  }
+  const from = knots(mOutline), to = knots(outline)
+  return from && to ? seamRemap(from, to) : null
 }
 
 /** Le UV del modello portate sul canvas del pezzo con la tabella (stessi calcoli del materiale). */
@@ -99,10 +125,10 @@ export function fitUv(uvs: ArrayLike<number>, table: Float32Array): Float32Array
   for (let i = 0; i < uvs.length; i += 2) {
     const u = uvs[i], v = uvs[i + 1]
     const f = Math.min(1, Math.max(0, v)) * (FIT_ROWS - 1), r0 = Math.floor(f), r1 = Math.min(FIT_ROWS - 1, r0 + 1), k = f - r0
-    const [sl, sr, dl, dr] = [0, 1, 2, 3].map((c) => table[r0 * 4 + c] + (table[r1 * 4 + c] - table[r0 * 4 + c]) * k)
-    const t = Math.min(1.05, Math.max(-0.05, (u - sl) / Math.max(1e-4, sr - sl)))
+    const [dl, dr, dv] = [0, 1, 2].map((c) => table[r0 * 4 + c] + (table[r1 * 4 + c] - table[r0 * 4 + c]) * k)
+    const t = Math.min(1.05, Math.max(-0.05, u))
     out[i] = dl + t * (dr - dl)
-    out[i + 1] = v
+    out[i + 1] = dv
   }
   return out
 }

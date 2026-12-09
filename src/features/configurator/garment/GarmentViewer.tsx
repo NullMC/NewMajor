@@ -101,7 +101,7 @@ function Garment({ shape, front, back, version, view, baseColor, sleeves, pieces
   return (
     <group ref={group} position={[0, -0.08, 0]}>
       {model.status === 'ready' && pieces && pieceTextures && hasPieceMeshes(model.geos, Object.keys(pieceTextures)) ? (
-        <PieceGarment geos={model.geos} textures={pieceTextures} overlays={overlayTextures} shapes={pieces.shapes} baseColor={baseColor} trimColor={trimColor ?? baseColor} />
+        <PieceGarment shape={shape} geos={model.geos} textures={pieceTextures} overlays={overlayTextures} shapes={pieces.shapes} baseColor={baseColor} trimColor={trimColor ?? baseColor} />
       ) : model.status === 'ready' && frontTex && backTex ? (
         <ModelGarment shape={shape} geos={model.geos} front={frontTex} back={backTex} baseColor={baseColor} sleeveLeft={sleeveLeft} sleeveRight={sleeveRight} />
       ) : (

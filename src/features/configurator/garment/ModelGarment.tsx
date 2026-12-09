@@ -18,6 +18,7 @@ import type { ModelShape } from '@/types/db'
 import { getShape } from './shapes'
 import { MODEL_OUTLINES } from './outlines'
 import { FIT_ROWS, fitTable, fitUv, type PieceShapes } from './pieces'
+import { MODEL_PIECES } from './pieceModels'
 
 export interface GarmentModel {
   url: string
@@ -399,8 +400,7 @@ vec4 fitRow(float v) {
 }
 vec2 fitUv(vec2 m) {
   vec4 r = fitRow(m.y);
-  float t = clamp((m.x - r.x) / max(1e-4, r.y - r.x), -0.05, 1.05);
-  return vec2(r.z + t * (r.w - r.z), m.y);
+  return vec2(r.x + clamp(m.x, -0.05, 1.05) * (r.y - r.x), r.z);
 }`)
       .replace('#include <map_fragment>', `#ifdef USE_MAP
 diffuseColor *= texture2D(map, fitUv(vUvModel));
@@ -412,7 +412,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ovl.rgb, ovl.a);`)
   return mat
 }
 
-/** Tabella dell'adattamento come texture (una riga di FIT_ROWS texel [sl, sr, dl, dr]). */
+/** Tabella dell'adattamento come texture (una riga di FIT_ROWS texel [dl, dr, dv, 0]). */
 function fitTexture(table: Float32Array) {
   const t = new THREE.DataTexture(table, FIT_ROWS, 1, THREE.RGBAFormat, THREE.FloatType)
   t.minFilter = THREE.NearestFilter
@@ -423,20 +423,19 @@ function fitTexture(table: Float32Array) {
 
 /** Capo ricostruito dai pezzi: ogni mesh con la texture del suo pezzo, le finiture nel colore dei profili. */
 
-export function PieceGarment({ geos, textures, overlays = {}, shapes, baseColor, trimColor }: {
-  geos: THREE.BufferGeometry[]; textures: Partial<Record<string, THREE.Texture>>; overlays?: Partial<Record<string, THREE.Texture>>
+export function PieceGarment({ shape, geos, textures, overlays = {}, shapes, baseColor, trimColor }: {
+  shape: ModelShape; geos: THREE.BufferGeometry[]; textures: Partial<Record<string, THREE.Texture>>; overlays?: Partial<Record<string, THREE.Texture>>
   shapes: PieceShapes; baseColor: string; trimColor: string
 }) {
-  // UV adattate al contorno del pezzo del prodotto: le gambe per giro e altezza, gli altri pezzi riga per riga
+  // UV adattate al pezzo del prodotto: le gambe per giro e altezza, busto e maniche con ascella e orlo allineati
   const shapeKey = JSON.stringify(Object.keys(shapes).map((k) => [k, shapes[k as keyof PieceShapes]?.outline.length, shapes[k as keyof PieceShapes]?.anchor]))
   const { fitted, fits } = useMemo(() => {
     const fits = new Map<string, THREE.DataTexture>()
     const fitted = geos.map((g) => {
       const piece = g.userData.piece as string
-      const leg = piece === 'leg_left' || piece === 'leg_right'
       const sh = shapes[piece as keyof PieceShapes]
       if (!sh || !g.attributes.uv) return g
-      const table = fitTable(sh, leg)
+      const table = fitTable(sh, piece, MODEL_PIECES[shape]?.[piece])
       if (!fits.has(piece)) fits.set(piece, fitTexture(table))
       const out = g.clone()
       // UV quantizzate (interi normalizzati): lette con getX/getY, che le riportano a 0..1
@@ -450,7 +449,7 @@ export function PieceGarment({ geos, textures, overlays = {}, shapes, baseColor,
       return out
     })
     return { fitted, fits }
-  }, [geos, shapeKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [geos, shapeKey, shape]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => {
     for (const g of fitted) if (!geos.includes(g)) g.dispose()
     for (const t of fits.values()) t.dispose()
