@@ -38,9 +38,6 @@ export default {
         shimmer: { '100%': { transform: 'translateX(100%)' } },
         // galleggiamento della foto nelle schede prodotto (mantiene lo zoom dell'hover)
         float: { '0%, 100%': { transform: 'scale(1.07) translateY(0) rotate(0)' }, '50%': { transform: 'scale(1.07) translateY(-1.6%) rotate(.5deg)' } },
-        'stage-float': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
-        'stage-reflect': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(10px)' } },
-        'stage-shadow': { '0%, 100%': { transform: 'scale(1)', opacity: '1' }, '50%': { transform: 'scale(.86)', opacity: '.65' } },
         'word-up': { from: { transform: 'translateY(105%)' }, to: { transform: 'translateY(0)' } },
         // parole delle citazioni: compaiono da una leggera sfocatura
         'blur-in': { from: { opacity: '0', filter: 'blur(10px)', transform: 'translateY(6px)' }, to: { opacity: '1', filter: 'blur(0)', transform: 'none' } },

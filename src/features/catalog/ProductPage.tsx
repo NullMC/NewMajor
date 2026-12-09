@@ -118,7 +118,7 @@ export default function ProductPage() {
       </nav>
 
       <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
-        <ProductStage key={cover ? 'portfolio' : colorImages.length ? selectedVariant : 'all'} images={cover ? [...portfolioImages(cover), ...gallery] : gallery} reviews={cover} name={product.name} word={product.categories?.name} />
+        <ProductStage key={cover ? 'portfolio' : colorImages.length ? selectedVariant : 'all'} images={cover ? [...portfolioImages(cover), ...gallery] : gallery} reviews={cover} name={product.name} />
 
         {/* Info */}
         <div className="lg:pt-6">
