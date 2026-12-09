@@ -15,6 +15,7 @@ import type { PlacedElement } from '../src/types/config'
 import { hemCornerY, seamOrigin, seamRemap, underarmY } from '../src/lib/patterns/seams'
 import { isChunkLoadError, retryImport } from '../src/lib/chunks'
 import { errorMessage } from '../src/lib/errors'
+import { bottomView, type FlatPieces } from '../src/features/configurator/garment/flat'
 
 let failures = 0
 const ok = (m: string) => console.log('  ✓', m)
@@ -401,6 +402,39 @@ near(bounds(inch.pieces[0].outline).width, 500 * 25.4, 0.5) ? ok('conversione da
   const front: [number, number][] = [[0, 0], [500, 0], [500, 450], [440, 520], [430, 680], [320, 700], [250, 610], [180, 700], [70, 680], [60, 520], [0, 450]]
   const t = largestTorsoBox({ outline: front, anchor: { x: 250, y: 610 } })
   t && t.y1 >= 2 && t.x2 <= 17 && t.y2 <= 59 && near(t.x1, -t.x2) ? ok(`tutto il pezzo: ${t.x2 - t.x1}×${t.y2 - t.y1} cm sotto lo scollo e tra i giromanica`) : fail(JSON.stringify(t))
+}
+
+console.log('\nAnteprima d’ordine in piano')
+// pantaloncino con le gambe reali della taglia M: la cucitura centrale rientra sotto la vita, ma tra
+// le gambe non deve restare una fessura; sotto il cavallo le gambe si aprono a V
+{
+  const legR: [number, number][] = [[680, 165], [662, 176], [649, 190], [642, 204], [637, 223], [636, 244], [628, 474], [634, 518], [375, 519], [110, 559], [110, 516], [76, 257], [68, 221], [60, 197], [48, 182], [31, 170], [14, 163], [0, 160], [17, 30], [13, 0], [666, 0], [662, 30]]
+  const legL: [number, number][] = [[18, 30], [14, 0], [667, 0], [663, 30], [680, 159], [660, 165], [644, 172], [629, 185], [618, 201], [610, 226], [604, 257], [570, 514], [570, 558], [305, 518], [46, 517], [52, 473], [44, 243], [43, 222], [38, 203], [29, 186], [18, 175], [0, 164]]
+  const fp: FlatPieces = {
+    leg_right: { canvas: null as never, outline: legR, anchor: { x: 633.86, y: 518.24, bx: 109.69, by: 559.25 } },
+    leg_left: { canvas: null as never, outline: legL, anchor: { x: 46.14, y: 516.83, bx: 570.31, by: 557.72 } },
+  }
+  // x del bordo verso il centro del capo alla quota y (dir 1: gamba a sinistra nella vista)
+  const edgeAt = (poly: [number, number][], y: number, dir: 1 | -1) => {
+    let best = -Infinity * dir
+    for (let i = 0; i < poly.length; i++) {
+      const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length]
+      if ((y1 - y) * (y2 - y) > 0 || y1 === y2) continue
+      const x = x1 + (x2 - x1) * (y - y1) / (y2 - y1)
+      best = dir > 0 ? Math.max(best, x) : Math.min(best, x)
+    }
+    return best
+  }
+  for (const side of ['front', 'back'] as const) {
+    const [l, r] = bottomView(fp, side)?.parts.map((p) => p.outline as [number, number][]) ?? []
+    if (!l || !r) { fail(`pantaloncino in piano (${side}): vista mancante`); continue }
+    const minY = Math.min(...l.map((p) => p[1]))
+    const overlaps = [-10, -44, -150].map((y) => edgeAt(l, y, 1) - edgeAt(r, y, -1))
+    const hemGap = edgeAt(r, minY + 15, -1) - edgeAt(l, minY + 15, 1)
+    overlaps.every((o) => o >= 0 && o <= 20) && hemGap > 40
+      ? ok(`pantaloncino in piano (${side}): gambe unite sopra il cavallo, aperte di ${hemGap.toFixed(0)} mm in fondo`)
+      : fail(JSON.stringify({ side, overlaps, hemGap }))
+  }
 }
 
 console.log('\nPagine che non si scaricano')

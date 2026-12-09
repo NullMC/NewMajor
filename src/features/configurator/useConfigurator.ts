@@ -11,15 +11,16 @@ import { PUBLIC_BUCKET, UPLOADS_BUCKET } from '@/lib/storage'
 import { centerIn, distribute, elementIssues, elementLabel, findZone, fitSize, heightOf, nextSlot, quickSpot, usableBox, zoneBox, type Box, type ElementIssue, type QuickSpot } from '@/lib/printing'
 import { assetDisplayUrl, storeGraphic } from '@/features/cart/assets'
 import { canvasToBlob, drawPanel, ensureFonts, isDark, LIVE_PANEL_WIDTH, type PanelLayer } from './garment/panel'
-import { areaBoxCm, drawSleeve, drawSleevePreview, silhouetteBands, silhouetteStripes, sleeveInfo, toSilhouette, virtualPiece, withTextImages } from './garment/elements'
+import { areaBoxCm, drawSleeve, drawSleevePreview, silhouetteBands, silhouetteStripes, silhouetteUnitsPerMm, sleeveInfo, toSilhouette, virtualPiece, withTextImages } from './garment/elements'
 import { anchorOf, elementDpi, elementHeightCm, SECTION_LABEL, zonePiece, ZONE_LABEL, type ZonePiece } from '@/lib/patterns/placement'
 import { bounds, type PieceKind, type Vec } from '@/lib/patterns/geometry'
 import { hasStripes, stripeShapes } from '@/lib/patterns/bands'
 import { defaultPalette, drawPatternCanvas, patternInfo, patternSvg, piecePattern, REFERENCE_REGION } from '@/lib/patterns/templates'
 import { buildPlan, type ProductionPiece } from '@/lib/production/plan'
-import { drawModelOverlay, drawPieceCanvas, modelOverlayItems, PIECE_CANVAS_KINDS, PIECE_MODELS, type PieceCanvases, type PieceGuides, type PieceSet } from './garment/pieces'
+import { drawModelOverlay, drawPieceCanvas, modelOverlayItems, PIECE_CANVAS_KINDS, PIECE_MODELS, pieceCanvasBox, type PieceCanvases, type PieceCanvasKind, type PieceGuides, type PieceSet } from './garment/pieces'
 import { MODEL_PIECES } from './garment/pieceModels'
-import { isBottomShape } from './garment/shapes'
+import { getShape, isBottomShape } from './garment/shapes'
+import { bottomView, composePanels, PIECE_MARGIN_MM, pieceImage, topView, type FlatPieces, type KitPanel } from './garment/flat'
 
 const patternCache = new Map<string, HTMLCanvasElement>()
 /**
@@ -965,42 +966,90 @@ export function useConfigurator(
     return out
   }, [product, config, roster, qty, qualityIssues, opts.zones, elementQuality])
 
-  /** Anteprime piane fronte/retro senza guide, da salvare con l'ordine. */
+  /**
+   * Anteprime da salvare con l'ordine, senza guide: davanti e dietro dell'intero capo (nei kit tutti
+   * i componenti, uno sotto l'altro e in scala) e le maniche del componente principale. Con il
+   * cartamodello il capo è disegnato in piano con i suoi pezzi, nella forma e nelle misure reali e con
+   * le grafiche come nel file di produzione; senza, sulla sagoma.
+   */
   const renderPreviews = useCallback(async () => {
     await ensureFonts()
-    const layers = buildLayers(product.product_type === 'kit'
-      ? product.customization_areas.filter((a) => a.is_active && (a.kit_item_id ?? firstKitItem) === (firstKitItem))
-      : product.customization_areas.filter((a) => a.is_active))
-    const mainShape = (product.kit_items[0]?.model_shape ?? product.model_shape) as ModelShape
-    const mainBottom = isBottom(mainShape)
-    const mainBandImg = bandImage(product.product_type === 'kit' ? firstKitItem : null)
-    const mainBandMm = Number((product.product_type === 'kit' ? product.kit_items[0] : product)?.band_height_cm ?? 4) * 10
-    const mainBands = (side: 'front' | 'back') => mainBandImg ? { image: mainBandImg, polys: silhouetteBands(mainShape, side, mainBandMm, mainBottom) } : null
-    const common = { shape: mainShape, baseColor, secondaryColor, layers, textStyle: config.textStyle!, guides: false }
-    const f = document.createElement('canvas')
-    const b = document.createElement('canvas')
-    const mainKit = product.product_type === 'kit' ? firstKitItem : null
-    const mainStripes = bandStripes(mainKit)
-    const stripesFor = (side: 'front' | 'back') => mainStripes ? silhouetteStripes(mainShape, side, mainStripes, mainBottom) : null
-    drawPanel(f, { ...common, bands: mainBands('front'), stripes: stripesFor('front'), side: 'front', allOver: allOverImage(mainKit, 'front'), allOverHalves: mainBottom ? legHalves(mainKit, 'front') : null, elements: silhouetteElements('front', mainShape, mainKit) }, 1024)
-    drawPanel(b, { ...common, bands: mainBands('back'), stripes: stripesFor('back'), side: 'back', allOver: allOverImage(mainKit, 'back'), allOverHalves: mainBottom ? legHalves(mainKit, 'back') : null, elements: silhouetteElements('back', mainShape, mainKit) }, 1024)
+    const isKit = product.product_type === 'kit' && product.kit_items.length > 0
+    const comps: (string | null)[] = isKit ? product.kit_items.map((k) => k.id) : [null]
+    // pezzi della taglia di riferimento di tutti i componenti, con la riga del roster in anteprima
+    const real = (opts.zones ?? []).filter((z) => !z.virtual && comps.includes(z.kitItemId ?? null))
+    const pieces: ProductionPiece[] = real.map((z) => ({
+      kitItemId: z.kitItemId ?? null, size: z.size, piece: z.zone as PieceKind, name: z.name, quantity: 1,
+      outline: z.outline, anchor: z.anchor, mirror: false, grain_angle: 0,
+    }))
+    const plan = pieces.length ? buildPlan({
+      product, config: { ...config, roster: row ? [{ ...row, quantity: 1 }] : [] }, pieces,
+      referenceSize: Object.fromEntries(comps.map((k) => [k ?? 'main', real.find((z) => (z.kitItemId ?? null) === k)?.size ?? null])),
+      baseColor, secondaryColor, textStyle: config.textStyle!, bleedMm: 0, preview: true,
+    }) : null
+    const flatOf = (kit: string | null): FlatPieces => {
+      const out: FlatPieces = {}
+      for (const job of plan?.jobs ?? []) {
+        const kind = job.piece as PieceCanvasKind
+        if ((job.kitItemId ?? null) !== kit || !PIECE_CANVAS_KINDS.includes(kind) || out[kind]) continue
+        const z = real.find((x) => (x.kitItemId ?? null) === kit && x.zone === kind)
+        if (!z) continue
+        const canvas = document.createElement('canvas')
+        drawPieceCanvas(canvas, job, imageOf, config.textStyle!, null, 1200, PIECE_MARGIN_MM)
+        out[kind] = { canvas, outline: job.cut, anchor: z.anchor, box: pieceCanvasBox(job.cut, PIECE_MARGIN_MM) }
+      }
+      return out
+    }
+    // componente senza cartamodello: sagoma, con la sua misura reale per stare in scala con gli altri
+    const silhouette = (kit: string | null, side: 'front' | 'back'): KitPanel => {
+      const shp = shapeOf(kit)
+      const bottom = isBottom(shp)
+      const src = isKit ? product.kit_items.find((k) => k.id === kit) : product
+      const bandImg = bandImage(kit)
+      const st = bandStripes(kit)
+      const canvas = document.createElement('canvas')
+      drawPanel(canvas, {
+        shape: shp, baseColor, secondaryColor, textStyle: config.textStyle!, guides: false, side,
+        layers: buildLayers(product.customization_areas.filter((a) => a.is_active && (!isKit || (a.kit_item_id ?? firstKitItem) === kit))),
+        bands: bandImg ? { image: bandImg, polys: silhouetteBands(shp, side, Number(src?.band_height_cm ?? 4) * 10, bottom) } : null,
+        stripes: st ? silhouetteStripes(shp, side, st, bottom) : null,
+        allOver: allOverImage(kit, side), allOverHalves: bottom ? legHalves(kit, side) : null,
+        elements: silhouetteElements(side, shp, kit),
+      }, 1024)
+      const s = getShape(shp), k = silhouetteUnitsPerMm(shp)
+      return { kind: 'image', canvas, widthMm: (s.bounds.maxX - s.bounds.minX) / k, heightMm: (s.bounds.maxY - s.bounds.minY) / k }
+    }
+    const flats = new Map(comps.map((kit) => [kit, flatOf(kit)]))
     const out: Partial<Record<'front' | 'back' | 'sleeveLeft' | 'sleeveRight', Blob>> = {}
-    const [front, back] = await Promise.all([canvasToBlob(f), canvasToBlob(b)])
-    if (front) out.front = front
-    if (back) out.back = back
-    // maniche: solo se hanno aree di stampa, grafica all-over o fascia (pezzo con colore di fondo)
-    const mainBand = !isBottom(mainShape) ? bandImage(mainKit) : null
+    for (const side of ['front', 'back'] as const) {
+      const panels = comps.map((kit): KitPanel => {
+        const flat = flats.get(kit)!
+        const v = isBottom(shapeOf(kit)) ? bottomView(flat, side) : topView(flat, side)
+        return v ? { kind: 'flat', view: v } : silhouette(kit, side)
+      })
+      const blob = await canvasToBlob(panels.length === 1 && panels[0].kind === 'image' ? panels[0].canvas : composePanels(panels))
+      if (blob) out[side] = blob
+    }
+    // maniche del componente principale: solo se hanno aree di stampa, grafica all-over o fascia
+    const mainKit = comps[0]
+    const mainShape = shapeOf(mainKit)
+    const mainBottom = isBottom(mainShape)
+    const mainBand = !mainBottom ? bandImage(mainKit) : null
+    const mainBandMm = Number((isKit ? product.kit_items[0] : product)?.band_height_cm ?? 4) * 10
+    const mainStripes = bandStripes(mainKit)
     for (const [zone, key] of [['sleeve_left', 'sleeveLeft'], ['sleeve_right', 'sleeveRight']] as const) {
       const piece = pieceFor(zone, mainKit)
       const els = elements.filter((e) => e.zone === zone && (e.kitItemId ?? null) === mainKit)
       const fill = allOverImage(mainKit, zone)
       const sleeveStripes = mainStripes && !mainBottom ? stripeShapes(zone, piece, mainStripes, false) : null
       if (!els.length && !fill && !mainBand && !sleeveStripes?.length) continue
-      const blob = await canvasToBlob(drawSleevePreview(piece, els, elementImages, baseColor, fill, mainBand ? { image: mainBand, widthMm: mainBandMm } : null, sleeveStripes))
+      const drawn = flats.get(mainKit)?.[zone]
+      const blob = await canvasToBlob(drawn ? pieceImage(drawn)
+        : drawSleevePreview(piece, els, elementImages, baseColor, fill, mainBand ? { image: mainBand, widthMm: mainBandMm } : null, sleeveStripes))
       if (blob) out[key] = blob
     }
     return out
-  }, [buildLayers, product, firstKitItem, baseColor, secondaryColor, config.textStyle, silhouetteElements, pieceFor, elements, elementImages, allOverImage, bandImage, bandStripes, bandHeightCm, legHalves])
+  }, [buildLayers, product, opts.zones, config, row, imageOf, shapeOf, firstKitItem, baseColor, secondaryColor, silhouetteElements, pieceFor, elements, elementImages, allOverImage, bandImage, bandStripes, legHalves])
 
   return {
     product, config, setConfig, patch, setArea, toggleOption, uploadGraphic, pickLibraryAsset, setRoster, setTextStyle,

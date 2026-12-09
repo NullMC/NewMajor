@@ -72,10 +72,13 @@ export function ProductionDownloads({ item, orderRef, index }: { item: OrderItem
       }))
       const list = imgs.filter(Boolean) as { img: HTMLImageElement; label: string }[]
       if (!list.length) throw new Error('Nessuna anteprima salvata per questo articolo.')
+      // celle larghe 900 px, alte quanto serve alla vista più alta (il kit, maglia sopra pantaloncino,
+      // è verticale), entro 1400 px
       const cell = 900, pad = 40, head = 110
+      const cellH = Math.min(1400, Math.max(cell - 40, ...list.map(({ img }) => cell * img.naturalHeight / img.naturalWidth))) + 40
       const c = document.createElement('canvas')
       c.width = pad + list.length * (cell + pad)
-      c.height = head + cell + pad * 2
+      c.height = head + cellH + pad * 2
       const g = c.getContext('2d')!
       g.fillStyle = '#ffffff'
       g.fillRect(0, 0, c.width, c.height)
@@ -84,7 +87,7 @@ export function ProductionDownloads({ item, orderRef, index }: { item: OrderItem
       g.fillText(`${orderRef} · ${item.product_name}`, pad, 58)
       list.forEach(({ img, label }, i) => {
         const x = pad + i * (cell + pad), y = head
-        const s = Math.min(cell / img.naturalWidth, (cell - 40) / img.naturalHeight)
+        const s = Math.min(cell / img.naturalWidth, (cellH - 40) / img.naturalHeight)
         g.drawImage(img, x + (cell - img.naturalWidth * s) / 2, y + 40, img.naturalWidth * s, img.naturalHeight * s)
         g.fillStyle = '#6B6B73'
         g.font = '600 24px Inter, sans-serif'

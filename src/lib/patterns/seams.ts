@@ -23,14 +23,14 @@ export const hasUnderarm = (kind: string) => isBody(kind) || isSleeve(kind)
  * verso l'interno di più di una ventina di gradi comincia il giromanica (o la testa della manica): lì c'è
  * l'ascella. Funziona anche con il fianco sagomato in vita e con la spalla più larga dell'ascella.
  */
-function seamSides(outline: Vec[], kind: string): { hem: Vec; underarm: Vec }[] {
+function seamSides(outline: Vec[], kind: string): { side: -1 | 1; hem: Vec; underarm: Vec }[] {
   if (!hasUnderarm(kind) || outline.length < 3) return []
   const b = bounds(outline)
   if (b.width <= 0 || b.height <= 0) return []
   const cx = b.minX + b.width / 2
   const n = outline.length
-  const sides: { hem: Vec; underarm: Vec }[] = []
-  for (const side of [-1, 1]) {
+  const sides: { side: -1 | 1; hem: Vec; underarm: Vec }[] = []
+  for (const side of [-1, 1] as const) {
     let hi = -1
     const score = (p: Vec) => p[1] - 0.5 * Math.abs(p[0] - cx)
     outline.forEach((p, i) => {
@@ -52,9 +52,15 @@ function seamSides(outline: Vec[], kind: string): { hem: Vec; underarm: Vec }[] 
       if (dy <= 0 || inward > dy * 0.35) break
       cur = q
     }
-    if (cur[1] - outline[hi][1] > b.height * 0.1) sides.push({ hem: outline[hi], underarm: cur })
+    if (cur[1] - outline[hi][1] > b.height * 0.1) sides.push({ side, hem: outline[hi], underarm: cur })
   }
   return sides
+}
+
+/** Ascelle del pezzo (mm): a sinistra e a destra del centro del riquadro, guardando il pezzo dall'esterno. */
+export function underarmPoints(outline: Vec[], kind: string): { left?: Vec; right?: Vec } {
+  const s = seamSides(outline, kind)
+  return { left: s.find((x) => x.side < 0)?.underarm, right: s.find((x) => x.side > 0)?.underarm }
 }
 
 const meanY = (pts: Vec[]) => (pts.length ? pts.reduce((a, p) => a + p[1], 0) / pts.length : null)

@@ -7,7 +7,7 @@
 // dove verranno stampate e cucite.
 
 import type { AssetRef, StripesConfig, TextStyle } from '@/types/config'
-import { bounds, type PieceAnchor, type Vec } from '@/lib/patterns/geometry'
+import { bounds, type Bounds, type PieceAnchor, type Vec } from '@/lib/patterns/geometry'
 import { horizontalHits } from '@/lib/patterns/placement'
 import { bandPolygons, legSideLine, legWaistY, stripeShapes, type StripeShape } from '@/lib/patterns/bands'
 import { drawPatternCanvas, piecePattern } from '@/lib/patterns/templates'
@@ -142,19 +142,27 @@ export function fitUv(uvs: ArrayLike<number>, table: Float32Array): Float32Array
   return out
 }
 
+/** Riquadro (mm) coperto dal canvas di drawPieceCanvas: quello del contorno più il margine. */
+export function pieceCanvasBox(cut: Vec[], marginMm = 0): Bounds {
+  const b = bounds(cut)
+  if (!marginMm) return b
+  return { minX: b.minX - marginMm, minY: b.minY - marginMm, maxX: b.maxX + marginMm, maxY: b.maxY + marginMm, width: b.width + marginMm * 2, height: b.height + marginMm * 2 }
+}
+
 /** Guide sul pezzo (cm dal riferimento): area di stampa utilizzabile e aree fisse. */
 /** `fixed`: aree del prodotto ancora da compilare (name vuoto = compilata ma selezionata: solo il contorno). */
 export interface PieceGuides { anchor: Vec; zone?: Box | null; fixed?: { name: string; box: Box; highlight?: boolean }[] }
 
 /**
  * Disegna il pezzo sul canvas (lato lungo `maxPx`), riempiendo l'intero riquadro: la mesh del
- * modello può uscire di poco dal contorno del cartamodello e non deve restare scoperta.
+ * modello può uscire di poco dal contorno del cartamodello e non deve restare scoperta. Con
+ * `marginMm` il canvas copre anche un margine attorno al riquadro (il motivo resta quello del pezzo).
  */
 export function drawPieceCanvas(
   canvas: HTMLCanvasElement, job: PieceJob, image: (a: AssetRef) => CanvasImageSource | null, textStyle: TextStyle,
-  guides?: PieceGuides | null, maxPx = 1024,
+  guides?: PieceGuides | null, maxPx = 1024, marginMm = 0,
 ) {
-  const b = bounds(job.cut)
+  const b = pieceCanvasBox(job.cut, marginMm)
   const k = maxPx / Math.max(b.width, b.height)
   const w = Math.max(1, Math.round(b.width * k)), h = Math.max(1, Math.round(b.height * k))
   if (canvas.width !== w) canvas.width = w
@@ -178,7 +186,13 @@ export function drawPieceCanvas(
     drawPatternCanvas(ctx, piecePattern(job.allOver.template, job.cut, job.origin), (v) => [X(v[0]), Y(v[1])])
   } else if (job.allOver) {
     const img = image(job.allOver)
-    if (img) cover(img, 0, 0, w, h)
+    if (img) {
+      // come nel file di produzione: l'immagine copre il riquadro del pezzo; il margine (se c'è) ne
+      // riceve una copia allargata sotto, solo per non restare a tinta unita
+      const cb = bounds(job.cut)
+      if (marginMm) cover(img, 0, 0, w, h)
+      cover(img, X(cb.minX), Y(cb.maxY), cb.width * k, cb.height * k)
+    }
   }
   for (const s of job.band?.shapes ?? []) {
     // righe: ognuna con il suo colore
