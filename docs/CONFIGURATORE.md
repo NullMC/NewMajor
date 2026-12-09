@@ -32,7 +32,7 @@ Codice: `src/lib/patterns/templates.ts`, interfaccia in `sections/PatternPicker.
 
 Codice: `src/lib/patterns/bands.ts` (`stripeShapes`), interfaccia in `sections/BandSection.tsx`.
 
-- **Righe longitudinali**: da 1 a 5 righe dello stesso colore, larghezza e distanza a scelta, centrate sulla cucitura della spalla e sulla sommità della manica (capi superiori) o a metà della gamba sul lato esterno (pantaloni). Sul davanti e sul dietro c’è la metà del gruppo verso il pezzo; la riga a cavallo della cucitura prosegue nell’abbondanza.
+- **Righe longitudinali**: da 1 a 5 righe dello stesso colore, larghezza e distanza a scelta, centrate sulla cucitura della spalla e sulla sommità della manica (capi superiori) o sul lato esterno della gamba (pantaloni): sul pezzo della gamba la retta dalla metà della vita alla metà dell’orlo, dritta anche dove il cavallo allarga il pezzo, e nell’anteprima 3D cade sul fianco del modello. Sul davanti e sul dietro c’è la metà del gruppo verso il pezzo; la riga a cavallo della cucitura prosegue nell’abbondanza.
 - **Righe sul fondo**: da 1 a 4 righe (un colore ciascuna, dall’orlo verso l’alto) parallele all’orlo della manica o della gamba, con distanza dall’orlo: fascia sul polsino, doppio filetto, tricolore.
 - Combinazioni pronte: tre righe sottili, due righe, riga larga, fascia sul fondo, doppio filetto, tricolore, righe e fondo.
 - Nella configurazione la fascia resta `mode: 'color'` (colore = prima riga) con il campo `stripes: { long?, hem? }`: prezzo (`band_price`) e controlli SQL sono quelli della fascia.

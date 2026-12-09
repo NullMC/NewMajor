@@ -7,7 +7,7 @@
 //   della spalla (le due metà si uniscono cucendo il capo), sulla manica la larghezza intera
 //   centrata sulla linea della sommità (riferimento del pezzo).
 // - Pantaloncini e pantaloni con le gambe intere: la fascia corre lungo il lato esterno della
-//   gamba, dalla vita all'orlo, a metà tra il bordo davanti e il bordo dietro del pezzo.
+//   gamba, dalla vita all'orlo, sulla retta del fianco tra la metà della vita e la metà dell'orlo.
 
 import type { HemStripes, LongStripes, StripesConfig } from '@/types/config'
 import { bounds, type Vec } from './geometry'
@@ -87,26 +87,41 @@ export function shoulderStripesAt(piece: PieceShape, from: number, to: number): 
   return out
 }
 
-/** Gamba intera: striscia lungo il lato esterno (a metà del pezzo a ogni altezza), dalla vita all'orlo. */
+/**
+ * Quota della vita sul pezzo della gamba: l'angolo più basso tra centro davanti e centro dietro.
+ * Sopra resta solo il triangolo del dietro (il dietro sale più del davanti), non l'intera riga.
+ */
+export function legWaistY(piece: PieceShape): number {
+  const b = bounds(piece.outline)
+  const ys = [piece.anchor?.y, piece.anchor?.by].filter((y): y is number => Number.isFinite(y) && y! > b.minY + b.height * 0.5)
+  return Math.min(b.maxY, ...ys)
+}
+
+/**
+ * Lato esterno della gamba (la linea del fianco del capo cucito): retta dal punto a metà della vita,
+ * appena sotto l'angolo più basso della vita, al punto a metà dell'orlo. Il punto a metà di ogni
+ * riga invece salta dove il cavallo allarga il pezzo, e una fascia lo seguirebbe con una tacca.
+ */
+export function legSideLine(piece: PieceShape): (y: number) => number {
+  const b = bounds(piece.outline)
+  const mid = (y: number) => { const xs = horizontalHits(piece.outline, y); return xs.length >= 2 ? (xs[0] + xs[xs.length - 1]) / 2 : (b.minX + b.maxX) / 2 }
+  const yT = legWaistY(piece) - b.height * 0.01, yB = b.minY + b.height * 0.01
+  const xT = mid(yT), xB = mid(yB)
+  return (y: number) => xB + ((xT - xB) * (y - yB)) / (yT - yB || 1)
+}
+
+/** Gamba intera: striscia lungo il lato esterno (legSideLine), dalla vita all'orlo. */
 export function legSideStripe(piece: PieceShape, widthMm: number): Vec[] {
   return legSideStripeAt(piece, -widthMm / 2, widthMm / 2)
 }
 
-/** Gamba intera: striscia tra le distanze `a` e `b` (mm) dalla linea a metà del pezzo. */
+/** Gamba intera: striscia tra le distanze `a` e `b` (mm) dal lato esterno, dritta come il fianco. */
 export function legSideStripeAt(piece: PieceShape, a: number, bOff: number): Vec[] {
   const b = bounds(piece.outline)
-  const mids: Vec[] = []
-  const STEPS = 60
-  for (let i = 0; i <= STEPS; i++) {
-    const y = b.maxY - (i / STEPS) * b.height * 0.999 - b.height * 0.0005
-    const xs = horizontalHits(piece.outline, y)
-    if (xs.length >= 2) mids.push([(xs[0] + xs[xs.length - 1]) / 2, y])
-  }
-  if (mids.length < 2) return []
+  const x = legSideLine(piece)
   // prolunga oltre vita e orlo
-  mids[0] = [mids[0][0], b.maxY + OUT]
-  mids[mids.length - 1] = [mids[mids.length - 1][0], b.minY - OUT]
-  return [...mids.map(([x, y]) => [x + a, y] as Vec), ...[...mids].reverse().map(([x, y]) => [x + bOff, y] as Vec)]
+  const yT = b.maxY + OUT, yB = b.minY - OUT
+  return [[x(yT) + a, yT], [x(yT) + bOff, yT], [x(yB) + bOff, yB], [x(yB) + a, yB]]
 }
 
 /** Fasce del pezzo indicato per un capo superiore o inferiore (vuoto se il pezzo non ne ha). */

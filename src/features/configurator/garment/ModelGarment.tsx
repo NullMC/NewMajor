@@ -400,7 +400,8 @@ vec4 fitRow(float v) {
 }
 vec2 fitUv(vec2 m) {
   vec4 r = fitRow(m.y);
-  return vec2(r.x + clamp(m.x, -0.05, 1.05) * (r.y - r.x), r.z);
+  float u = clamp(m.x, -0.05, 1.05);
+  return vec2(u < 0.5 ? mix(r.x, r.w, 2.0 * u) : mix(r.w, r.y, 2.0 * u - 1.0), r.z);
 }`)
       .replace('#include <map_fragment>', `#ifdef USE_MAP
 diffuseColor *= texture2D(map, fitUv(vUvModel));
@@ -412,7 +413,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, ovl.rgb, ovl.a);`)
   return mat
 }
 
-/** Tabella dell'adattamento come texture (una riga di FIT_ROWS texel [dl, dr, dv, 0]). */
+/** Tabella dell'adattamento come texture (una riga di FIT_ROWS texel [dl, dr, dv, dm]). */
 function fitTexture(table: Float32Array) {
   const t = new THREE.DataTexture(table, FIT_ROWS, 1, THREE.RGBAFormat, THREE.FloatType)
   t.minFilter = THREE.NearestFilter

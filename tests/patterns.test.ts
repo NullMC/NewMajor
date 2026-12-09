@@ -7,7 +7,8 @@ import { layoutPieces } from '../src/lib/production/layout'
 import { buildPlan, type ProductionPiece } from '../src/lib/production/plan'
 import { boxesOverlap, distribute, elementBox, elementIssues, insideBox, nextSlot, quickSpot, usableBox, type Box } from '../src/lib/printing'
 import { largestTorsoBox } from '../src/lib/patterns/placement'
-import { bandPolygons, longIntervals, longWidthMm } from '../src/lib/patterns/bands'
+import { bandPolygons, legSideLine, longIntervals, longWidthMm } from '../src/lib/patterns/bands'
+import { FIT_ROWS, fitTable, fitUv } from '../src/features/configurator/garment/pieces'
 import { PATTERNS, patternLayers, patternSvg, piecePattern } from '../src/lib/patterns/templates'
 import { signedArea } from '../src/lib/patterns/geometry'
 import type { PlacedElement } from '../src/types/config'
@@ -240,12 +241,40 @@ near(bounds(inch.pieces[0].outline).width, 500 * 25.4, 0.5) ? ok('conversione da
   const fL = jl.placements[0].center, bL = jl.placements[1].center, fR = jr.placements[0].center
   jl.placements.length === 2 && jr.placements.length === 2 && near(fL[0], 80) && near(fL[1], 440) && near(bL[0], 550) && near(bL[1], 520) && near(fR[0], 680) && near(fR[1], 440)
     ? ok('gambe: davanti misurato dal centro davanti, dietro dal centro dietro, su entrambe le gambe') : fail(JSON.stringify({ l: jl.placements.map((p) => p.center), r: jr.placements.map((p) => p.center) }))
-  // fascia laterale: a metà della gamba a ogni altezza (lato esterno), dalla vita all'orlo
+  // fascia laterale: sulla retta del fianco (metà della vita → metà dell'orlo), dalla vita all'orlo
   const side = bandPolygons('leg_left', legL, 40, true)[0] ?? []
-  const atY = (y: number) => side.filter((p) => near(p[1], y, 6)).map((p) => p[0])
-  const mid100 = (() => { const xs = atY(100); return xs.length >= 2 ? (Math.min(...xs) + Math.max(...xs)) / 2 : NaN })()
+  const centerAt = (poly: [number, number][], y: number) => {
+    const xs: number[] = []
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [x1, y1] = poly[j], [x2, y2] = poly[i]
+      if ((y1 > y) !== (y2 > y)) xs.push(x1 + ((y - y1) / (y2 - y1)) * (x2 - x1))
+    }
+    return xs.length >= 2 ? (Math.min(...xs) + Math.max(...xs)) / 2 : NaN
+  }
+  const mid100 = centerAt(side, 100)
   side.length > 0 && near(mid100, 300, 3) && Math.max(...side.map((p) => p[1])) > 560 && Math.min(...side.map((p) => p[1])) < 0
     ? ok(`pantaloncino: fascia di 4 cm sul lato esterno della gamba, centrata a metà pezzo (${mid100.toFixed(0)} mm)`) : fail(JSON.stringify({ mid100, n: side.length }))
+  // gamba con il cavallo: la riga del pezzo si allarga di colpo sotto il cavallo, la fascia resta dritta
+  const crotch: [number, number][] = [[20, 0], [660, 0], [680, 160], [600, 240], [570, 520], [570, 560], [300, 520], [50, 517], [45, 240], [0, 165]]
+  const legC = pc('M', 'leg_left', crotch, { x: 50, y: 517, bx: 570, by: 560 })
+  const cSide = bandPolygons('leg_left', legC, 30, true)[0] ?? []
+  const line = legSideLine(legC)
+  const ysC = [400, 250, 200, 165, 150, 100]
+  const cs = ysC.map((y) => centerAt(cSide, y))
+  // ogni centro sulla retta del fianco: nessuna tacca dove il cavallo allarga il pezzo
+  cSide.length === 4 && near(line(1), 340, 1) && near(line(512), (45 + 570) / 2, 3) && cs.every((x, i) => near(x, line(ysC[i]), 0.5))
+    ? ok(`gamba con cavallo: fascia dritta dalla metà della vita (${line(512).toFixed(0)}) alla metà dell’orlo (${line(1).toFixed(0)})`) : fail(JSON.stringify({ cs, top: line(512), bot: line(1), n: cSide.length }))
+  // anteprima 3D: il lato esterno della gamba (u = 0,5) cade sulla retta del fianco; sopra l'angolo più basso
+  // della vita le righe tengono la larghezza della vita; busto e maniche restano proporzionali
+  const ft = fitTable(legC, 'leg_left')
+  const bC = bounds(crotch)
+  const rowV = (v: number) => { const j = Math.round(v * (FIT_ROWS - 1)); return [0, 1, 2, 3].map((c) => ft[j * 4 + c]) }
+  const xOn = (n: number) => bC.minX + n * bC.width
+  const r1 = rowV(0.5), r0 = rowV(0), rW = rowV((bC.maxY - 517) / bC.height + 0.015)
+  const [u1] = fitUv([0.5, 0.5], ft)
+  near(xOn(r1[3]), line(bC.maxY - 0.5 * bC.height), 2) && near(xOn(u1), xOn(r1[3]), 1) && near(r0[0], rW[0], 0.02) && near(r0[1], rW[1], 0.02) && near(r0[2], 0, 1e-6)
+    && [...fitTable(legC, 'front').filter((_, i) => i % 4 === 3)].every((d) => d === 0.5)
+    ? ok('anteprima gamba: lato esterno sulla retta del fianco, vita senza restringimenti, busto invariato') : fail(JSON.stringify({ r0, rW, r1, side: line(bC.maxY - 0.5 * bC.height) }))
   bandPolygons('sleeve_left', legL, 40, true).length === 0 ? ok('capi inferiori: nessuna fascia sulle maniche') : fail('fascia sbagliata')
 
   // Righe: tre righe longitudinali di 1 cm distanti 1 cm, centrate sulla sommità della manica
