@@ -1,8 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, ShoppingBag } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Circle, ShoppingBag } from 'lucide-react'
 import type { ProductDetail } from '@/types/db'
 import type { Configuration } from '@/types/config'
+import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { useQuery } from '@/hooks/useQuery'
@@ -17,7 +18,7 @@ import { useCart } from '@/features/cart/CartProvider'
 import { storePreviews } from '@/features/cart/assets'
 import { useSettings } from '@/features/settings/SettingsProvider'
 import { getPrintZones, getProductBySlug, listLibraryAssets } from '@/features/catalog/api'
-import { useConfigurator } from './useConfigurator'
+import { useConfigurator, type ConfiguratorApi } from './useConfigurator'
 import { ConfiguratorViewer } from './ConfiguratorViewer'
 import { ColorSection, GarmentSection, OptionsSection, TextStyleSection } from './sections/BasicSections'
 import { GraphicsSection } from './sections/GraphicsSection'
@@ -25,7 +26,7 @@ import { PrintAreasSection } from './sections/PrintAreasSection'
 import { BandSection } from './sections/BandSection'
 import { useTechniques } from '@/features/catalog/techniques'
 import { AllOverSection } from './sections/AllOverSection'
-import { RosterSection } from './sections/RosterSection'
+import { RosterSection, TextAreaToggles } from './sections/RosterSection'
 
 function Step({ n, title, children, issues }: { n: number; title: string; children: ReactNode; issues?: string[] }) {
   return (
@@ -41,6 +42,60 @@ function Step({ n, title, children, issues }: { n: number; title: string; childr
         </ul>
       )}
     </section>
+  )
+}
+
+type KitState = 'done' | 'plain' | 'todo'
+const KIT_STATE_LABEL: Record<KitState, string> = { done: 'Personalizzato', plain: 'In tinta unita', todo: 'Da personalizzare' }
+
+/** Il capo del kit ha qualcosa di suo oltre al colore base: grafiche, all-over, fasce, nome o numero. */
+function kitCustomized(api: ConfiguratorApi, kitId: string): boolean {
+  const { product, config } = api
+  const first = product.kit_items[0]?.id ?? null
+  return api.elements.some((e) => e.kitItemId === kitId)
+    || (config.allOver ?? []).some((x) => x.kitItemId === kitId)
+    || (config.bands ?? []).some((b) => b.kitItemId === kitId && (b.mode === 'graphic' ? !!b.asset : !!b.color || !!b.stripes))
+    || product.customization_areas.some((a) => a.is_active && (a.kit_item_id ?? first) === kitId && !!config.areas[a.id]?.enabled)
+}
+
+/**
+ * Intestazione della fase dei capi del kit: un capo alla volta, con lo stato di ciascuno. I passi
+ * che seguono (grafiche, aree di stampa, fasce…) riguardano il capo scelto qui.
+ */
+function KitPhaseHeader({ api, visited, onPick }: { api: ConfiguratorApi; visited: Set<string>; onPick: (id: string) => void }) {
+  const items = api.product.kit_items
+  return (
+    <div className="pb-2 pt-5">
+      <h2 className="font-sans text-base font-semibold" style={{ fontStretch: '100%' }}>Personalizza ogni capo del kit</h2>
+      <p className="mt-1 text-sm text-ink-500">
+        Il kit comprende {items.map((k) => k.label).join(' e ')}: ogni capo ha le sue grafiche, aree di stampa e fasce.
+      </p>
+      <div className="mt-3 grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(items.length, 3)}, minmax(0, 1fr))` }} role="group" aria-label="Capo del kit da personalizzare">
+        {items.map((k, i) => {
+          const active = api.activeKitItem === k.id
+          const state: KitState = kitCustomized(api, k.id) ? 'done' : visited.has(k.id) ? 'plain' : 'todo'
+          return (
+            <button
+              key={k.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onPick(k.id)}
+              className={cn(
+                'min-h-[4.5rem] rounded-2xl border p-3 text-left transition-colors',
+                active ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white text-ink-900 hover:border-ink-400',
+              )}
+            >
+              <span className={cn('block text-[11px] font-medium', active ? 'text-white/70' : 'text-ink-500')}>Capo {i + 1} di {items.length}</span>
+              <span className="block truncate text-sm font-semibold">{k.label}</span>
+              <span className={cn('mt-1 flex items-center gap-1 text-[11px] font-medium', state === 'done' ? (active ? 'text-white' : 'text-success-700') : active ? 'text-white/70' : state === 'todo' ? 'text-warning-700' : 'text-ink-500')}>
+                {state === 'done' ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <Circle className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+                {KIT_STATE_LABEL[state]}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -69,9 +124,44 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
   const [showIssues, setShowIssues] = useState(false)
   const [note, setNote] = useState(editLine?.configuration.customDescription ?? '')
 
+  // Kit con più capi: una fase per capo. Si tiene traccia dei capi visti, così nessun componente
+  // (es. il pantaloncino) resta fuori dall'ordine per distrazione.
+  const kitPhase = product.product_type === 'kit' && product.kit_items.length > 1
+  const [visited, setVisited] = useState<Set<string>>(() =>
+    new Set(editLine ? product.kit_items.map((k) => k.id) : api.activeKitItem ? [api.activeKitItem] : []))
+  useEffect(() => {
+    const k = api.activeKitItem
+    if (k) setVisited((v) => (v.has(k) ? v : new Set(v).add(k)))
+  }, [api.activeKitItem])
+  const nextUnvisited = kitPhase ? product.kit_items.find((k) => !visited.has(k.id)) ?? null : null
+  const kitIndex = product.kit_items.findIndex((k) => k.id === api.activeKitItem)
+  const nextKit = kitPhase ? product.kit_items[kitIndex + 1] ?? null : null
+  const phaseRef = useRef<HTMLDivElement>(null)
+  const viewerRef = useRef<HTMLDivElement>(null)
+
+  /** Porta la fase del kit in vista: sotto il visore fisso su telefono, sotto l'intestazione su desktop. */
+  const scrollToPhase = () => {
+    const el = phaseRef.current
+    if (!el) return
+    const wide = window.matchMedia('(min-width: 1024px)').matches
+    const offset = wide ? 96 : 64 + (viewerRef.current?.offsetHeight ?? 0) + 12
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset), behavior: 'smooth' })
+  }
+  const pickKit = (id: string, scroll: boolean) => {
+    api.setSelectedElement(null)
+    api.setActiveKitItem(id)
+    api.setView('front')
+    if (scroll) requestAnimationFrame(scrollToPhase)
+  }
+
   const issuesBy = (s: string) => (showIssues ? api.issues.filter((i) => i.section === s).map((i) => i.message) : [])
 
   const submit = async () => {
+    if (nextUnvisited) {
+      pickKit(nextUnvisited.id, true)
+      toast(`Personalizza anche: ${nextUnvisited.label}`, 'info')
+      return
+    }
     if (api.issues.length) {
       setShowIssues(true)
       toast(api.issues[0].message, 'error')
@@ -100,6 +190,46 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
 
   let n = 0
   const hasGraphics = api.areas.some((a) => ['logo', 'sponsor', 'all_over'].includes(a.area_type))
+  // nei kit le aree nome/numero stanno nella fase del capo (es. il numero sul pantaloncino)
+  const kitTextAreas = kitPhase ? api.areas.filter((a) => a.area_type === 'text' || a.area_type === 'number') : []
+  const kitTextTitle = kitTextAreas.some((a) => a.area_type === 'text')
+    ? kitTextAreas.some((a) => a.area_type === 'number') ? 'Nome e numero' : 'Nome'
+    : 'Numero'
+  const of = kitPhase && api.kitItem ? ` · ${api.kitItem.label}` : ''
+  const kitSteps = hasGraphics || kitTextAreas.length > 0 || api.allOverEnabled || api.printEnabled || api.bandEnabled
+  const nextLabel = nextUnvisited ? `Avanti: ${nextUnvisited.label}` : null
+
+  // funzione, non elemento: i passi si numerano nel punto in cui compaiono
+  const kitSpecific = () => (
+    <>
+      {hasGraphics && (
+        <Step n={++n} title={`Loghi, sponsor e grafiche${of}`} issues={issuesBy('graphics')}>
+          <GraphicsSection api={api} library={library ?? []} />
+        </Step>
+      )}
+      {kitTextAreas.length > 0 && (
+        <Step n={++n} title={`${kitTextTitle}${of}`}>
+          <TextAreaToggles api={api} areas={kitTextAreas} />
+          <p className="mt-2 text-xs text-ink-500">Nomi e numeri dei giocatori si inseriscono più avanti, nella lista.</p>
+        </Step>
+      )}
+      {api.allOverEnabled && (
+        <Step n={++n} title={`Grafica all-over${of}`} issues={issuesBy('allover')}>
+          <AllOverSection api={api} library={library ?? []} />
+        </Step>
+      )}
+      {api.printEnabled && (
+        <Step n={++n} title={`Aree di stampa${of}`} issues={issuesBy('elements')}>
+          <PrintAreasSection api={api} library={library ?? []} />
+        </Step>
+      )}
+      {api.bandEnabled && (
+        <Step n={++n} title={`${api.isBottomShape ? 'Fasce laterali' : 'Fasce su spalle e maniche'}${of}`} issues={issuesBy('bands')}>
+          <BandSection api={api} />
+        </Step>
+      )}
+    </>
+  )
 
   return (
     <div className="container pb-32 pt-4 lg:pb-16">
@@ -107,7 +237,7 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
         <ArrowLeft className="h-4 w-4" /> {product.name}
       </Link>
       <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
-        <div className="sticky top-16 z-10 -mx-4 h-[46vh] min-h-[300px] bg-ink-50 px-4 pb-2 sm:mx-0 sm:px-0 lg:top-20 lg:h-[calc(100dvh-7rem)]">
+        <div ref={viewerRef} className="sticky top-16 z-10 -mx-4 h-[46vh] min-h-[300px] bg-ink-50 px-4 pb-2 sm:mx-0 sm:px-0 lg:top-20 lg:h-[calc(100dvh-7rem)]">
           <ConfiguratorViewer api={api} />
         </div>
 
@@ -132,28 +262,25 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
           {product.product_options.some((o) => (o.product_option_values ?? []).length) && (
             <Step n={++n} title="Opzioni" issues={issuesBy('options')}><OptionsSection api={api} /></Step>
           )}
-          {hasGraphics && (
-            <Step n={++n} title="Loghi, sponsor e grafiche" issues={issuesBy('graphics')}>
-              <GraphicsSection api={api} library={library ?? []} />
-            </Step>
-          )}
-          {api.allOverEnabled && (
-            <Step n={++n} title="Grafica all-over" issues={issuesBy('allover')}>
-              <AllOverSection api={api} library={library ?? []} />
-            </Step>
-          )}
-          {api.printEnabled && (
-            <Step n={++n} title="Aree di stampa" issues={issuesBy('elements')}>
-              <PrintAreasSection api={api} library={library ?? []} />
-            </Step>
-          )}
-          {api.bandEnabled && (
-            <Step n={++n} title={api.isBottomShape ? 'Fasce laterali' : 'Fasce su spalle e maniche'} issues={issuesBy('bands')}>
-              <BandSection api={api} />
-            </Step>
-          )}
+          {kitPhase ? (
+            <div ref={phaseRef} className="mt-6 rounded-3xl border border-ink-200 bg-white/70 px-4 sm:px-5">
+              <KitPhaseHeader api={api} visited={visited} onPick={(id) => pickKit(id, false)} />
+              {kitSteps ? kitSpecific() : (
+                <p className="border-t border-ink-200 py-5 text-sm text-ink-600">
+                  {api.kitItem?.label} non ha personalizzazioni proprie: viene prodotto nel colore base scelto.
+                </p>
+              )}
+              {nextKit && (
+                <div className={cn('py-4', !kitSteps && 'border-t border-ink-200')}>
+                  <Button variant="secondary" className="w-full" onClick={() => pickKit(nextKit.id, true)} icon={<ArrowRight className="h-4 w-4" />}>
+                    Avanti: {nextKit.label}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : kitSpecific()}
           <Step n={++n} title={api.roster ? 'Nomi, numeri, taglie e quantità' : 'Quantità'} issues={issuesBy('roster')}>
-            <RosterSection api={api} />
+            <RosterSection api={api} showAreaToggles={!kitPhase} />
             <div className="mt-4"><TextStyleSection api={api} /></div>
           </Step>
           <Step n={++n} title="Riepilogo">
@@ -183,8 +310,8 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
             </div>
           </Step>
           <div className="hidden lg:block">
-            <Button size="lg" className="w-full" loading={submitting} onClick={submit} icon={<ShoppingBag className="h-5 w-5" />}>
-              {editLine ? 'Salva modifiche' : 'Aggiungi al carrello'} · {formatPrice(api.price.total)}
+            <Button size="lg" className="w-full" loading={submitting} onClick={submit} icon={nextLabel ? <ArrowRight className="h-5 w-5" /> : <ShoppingBag className="h-5 w-5" />}>
+              {nextLabel ?? `${editLine ? 'Salva modifiche' : 'Aggiungi al carrello'} · ${formatPrice(api.price.total)}`}
             </Button>
           </div>
         </div>
@@ -196,8 +323,8 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
             <p className="text-xs text-ink-500">{api.qty} {api.qty === 1 ? 'capo' : 'capi'}</p>
             <p className="text-lg font-bold leading-tight">{formatPrice(api.price.total)}</p>
           </div>
-          <Button size="lg" loading={submitting} onClick={submit} icon={<ShoppingBag className="h-5 w-5" />}>
-            {editLine ? 'Salva' : 'Aggiungi'}
+          <Button size="lg" loading={submitting} onClick={submit} icon={nextLabel ? <ArrowRight className="h-5 w-5" /> : <ShoppingBag className="h-5 w-5" />}>
+            {nextLabel ?? (editLine ? 'Salva' : 'Aggiungi')}
           </Button>
         </div>
       </div>

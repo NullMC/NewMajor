@@ -34,7 +34,35 @@ function QtyStepper({ value, onChange, min = 1, label }: { value: number; onChan
 
 export { QtyStepper }
 
-export function RosterSection({ api }: { api: ConfiguratorApi }) {
+type CustomizationArea = ConfiguratorApi['product']['customization_areas'][number]
+
+/** Interruttori delle aree nome/numero indicate (nei kit: quelle del componente, nella sua fase). */
+export function TextAreaToggles({ api, areas }: { api: ConfiguratorApi; areas: CustomizationArea[] }) {
+  if (!areas.length) return null
+  return (
+    <div className="space-y-2 rounded-2xl border border-ink-200 bg-white p-4">
+      {areas.map((a) => (
+        <div key={a.id} className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold">{a.name}</p>
+            <p className="text-xs text-ink-500">
+              {a.side === 'front' ? 'Fronte' : 'Retro'}{Number(a.price_delta) > 0 && ` · +${formatPrice(a.price_delta)} a capo`}
+            </p>
+          </div>
+          <Switch
+            label={`Attiva ${a.name}`}
+            checked={!!api.config.areas[a.id]?.enabled}
+            disabled={a.is_required}
+            onChange={(v) => { api.setArea(a.id, { enabled: v }); api.setView(a.side) }}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** `showAreaToggles`: falso nei kit, dove le aree nome/numero stanno nella fase di ciascun capo. */
+export function RosterSection({ api, showAreaToggles = true }: { api: ConfiguratorApi; showAreaToggles?: boolean }) {
   const { product, config } = api
   const [pasteOpen, setPasteOpen] = useState(false)
   const [pasteText, setPasteText] = useState('')
@@ -100,26 +128,7 @@ export function RosterSection({ api }: { api: ConfiguratorApi }) {
 
   return (
     <div className="space-y-4">
-      {textAreas.length > 0 && (
-        <div className="space-y-2 rounded-2xl border border-ink-200 bg-white p-4">
-          {textAreas.map((a) => (
-            <div key={a.id} className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold">{a.name}</p>
-                <p className="text-xs text-ink-500">
-                  {a.side === 'front' ? 'Fronte' : 'Retro'}{Number(a.price_delta) > 0 && ` · +${formatPrice(a.price_delta)} a capo`}
-                </p>
-              </div>
-              <Switch
-                label={`Attiva ${a.name}`}
-                checked={!!config.areas[a.id]?.enabled}
-                disabled={a.is_required}
-                onChange={(v) => { api.setArea(a.id, { enabled: v }); api.setView(a.side) }}
-              />
-            </div>
-          ))}
-        </div>
-      )}
+      {showAreaToggles && <TextAreaToggles api={api} areas={textAreas} />}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-ink-600">
