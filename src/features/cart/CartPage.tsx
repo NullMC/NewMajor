@@ -13,6 +13,7 @@ import { useUi } from '@/components/ui/Toast'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { useSettings } from '@/features/settings/SettingsProvider'
 import { getProductsByIds } from '@/features/catalog/api'
+import { useTechniques } from '@/features/catalog/techniques'
 import { describeConfiguration, PreviewThumbs } from '@/features/orders/components'
 import { useCart, type CartLine } from './CartProvider'
 
@@ -20,9 +21,11 @@ export function useCartDetails(lines: CartLine[]) {
   const ids = useMemo(() => [...new Set(lines.map((l) => l.productId))].sort(), [lines])
   const { data: products, loading } = useQuery(ids.length ? `cart:products:${ids.join(',')}` : null, () => getProductsByIds(ids))
   const byId = useMemo(() => new Map((products ?? []).map((p) => [p.id, p])), [products])
+  // tecniche di stampa: senza, il prezzo delle aree di stampa resterebbe fuori dal totale stimato
+  const techniques = useTechniques()
   const rows = lines.map((l) => {
     const product = byId.get(l.productId)
-    const price = product ? computePrice(product, l.configuration, l.quantity) : null
+    const price = product ? computePrice(product, l.configuration, l.quantity, techniques) : null
     const unavailable = !!products && (!product || !product.is_published || !!product.deleted_at || product.availability === 'out_of_stock')
     return { line: l, product, price, unavailable }
   })
@@ -96,7 +99,7 @@ export default function CartPage() {
           {rows.map(({ line, product, price, unavailable }) => (
             <li key={line.id} className="surface p-4 sm:p-5">
               <div className="flex gap-4">
-                <PreviewThumbs preview={line.configuration.preview ?? { front: line.pendingPreview?.front, back: line.pendingPreview?.back }} size="sm" />
+                <PreviewThumbs preview={line.configuration.preview ?? line.pendingPreview} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
