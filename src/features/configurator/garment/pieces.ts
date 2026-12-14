@@ -151,7 +151,8 @@ export function pieceCanvasBox(cut: Vec[], marginMm = 0): Bounds {
 
 /** Guide sul pezzo (cm dal riferimento): area di stampa utilizzabile e aree fisse. */
 /** `fixed`: aree del prodotto ancora da compilare (name vuoto = compilata ma selezionata: solo il contorno). */
-export interface PieceGuides { anchor: Vec; zone?: Box | null; fixed?: { name: string; box: Box; highlight?: boolean }[] }
+/** Guide sul pezzo: aree di stampa del lato (`zones`), aree fisse; `color` del tratteggio delle aree. */
+export interface PieceGuides { anchor: Vec; zones?: Box[]; color?: string; fixed?: { name: string; box: Box; highlight?: boolean }[] }
 
 /**
  * Disegna il pezzo sul canvas (lato lungo `maxPx`), riempiendo l'intero riquadro: la mesh del
@@ -257,9 +258,9 @@ export function drawPieceCanvas(
       ctx.textBaseline = 'middle'
       ctx.fillText(f.name, x + rw / 2, y + rh / 2)
     }
-    if (guides.zone) {
-      const [x, y, rw, rh] = rect(guides.zone)
-      ctx.strokeStyle = 'rgba(194,160,99,.95)'
+    for (const z of guides.zones ?? []) {
+      const [x, y, rw, rh] = rect(z)
+      ctx.strokeStyle = guides.color ?? 'rgba(194,160,99,.95)'
       ctx.strokeRect(x, y, rw, rh)
     }
     ctx.restore()

@@ -12,9 +12,10 @@ import { supabase } from '@/lib/supabase'
 import { errorMessage } from '@/lib/errors'
 import { slugify } from '@/lib/slug'
 import { publicUrl, signedUrl, UPLOADS_BUCKET } from '@/lib/storage'
-import { SECTION_LABEL } from '@/lib/patterns/placement'
+import { SECTION_LABEL, zoneAnchorText, zoneLabel as sideLabel, zoneReference } from '@/lib/patterns/placement'
 import { TECHNIQUE_LABEL } from '@/lib/printing'
-import type { TechniqueCode } from '@/types/config'
+import type { PrintZone, TechniqueCode } from '@/types/config'
+import type { ModelShape } from '@/types/db'
 import { listTechniques } from '@/features/catalog/techniques'
 import { Button } from '@/components/ui/Button'
 import { Field, Input } from '@/components/ui/Form'
@@ -112,16 +113,19 @@ export function ProductionDownloads({ item, orderRef, index }: { item: OrderItem
       for (const [i, c] of rows.entries()) {
         const m = c.asset_meta as Record<string, unknown>
         const zone = (m.zone as keyof typeof SECTION_LABEL | undefined) ?? (c.side ?? 'front')
-        const zoneLabel = SECTION_LABEL[zone as keyof typeof SECTION_LABEL] ?? String(zone)
+        const shape = (m.shape as ModelShape | undefined) ?? null
+        const isPrintZone = ['front', 'back', 'sleeve_left', 'sleeve_right'].includes(zone)
+        // nome dell'area scelto dall'admin (es. "Frontale inferiore"), altrimenti il nome del lato
+        const zoneLabel = (m.zoneLabel as string | undefined) || (isPrintZone ? sideLabel(zone as PrintZone, shape) : SECTION_LABEL[zone as keyof typeof SECTION_LABEL] ?? String(zone))
         const name = `${String(i + 1).padStart(2, '0')}_${slugify(c.area_name)}_${slugify(zoneLabel)}.${extOf(m.name as string, m.mime as string)}`
         zip.file(name, await fetchBytes(c.asset_bucket ?? UPLOADS_BUCKET, c.asset_path!))
         const pos = m.free
-          ? `${m.technique ? ` · ${TECHNIQUE_LABEL[m.technique as TechniqueCode] ?? m.technique}` : ''} · ${m.heightCm ? `${m.widthCm} × ${m.heightCm} cm` : `larghezza ${m.widthCm} cm`} · ${Number(m.xCm) === 0 ? 'centrato' : `${Math.abs(Number(m.xCm))} cm a ${Number(m.xCm) > 0 ? 'destra' : 'sinistra'} del centro`} · ${m.yCm} cm ${String(zone).startsWith('sleeve') ? 'dalla sommità della manica' : 'sotto il centro collo'}${Number(m.rotation) ? ` · ruotato ${m.rotation}°` : ''}`
+          ? `${m.technique ? ` · ${TECHNIQUE_LABEL[m.technique as TechniqueCode] ?? m.technique}` : ''} · ${m.heightCm ? `${m.widthCm} × ${m.heightCm} cm` : `larghezza ${m.widthCm} cm`} · ${Number(m.xCm) === 0 ? 'centrato' : `${Math.abs(Number(m.xCm))} cm a ${Number(m.xCm) > 0 ? 'destra' : 'sinistra'} del centro`} · ${m.yCm} cm ${zoneReference(zone as PrintZone, shape).toLowerCase()}${Number(m.rotation) ? ` · ruotato ${m.rotation}°` : ''}`
           : ''
         lines.push(`${name}: ${c.area_name} (${zoneLabel})${pos} · file originale "${m.name ?? ''}"${m.width ? ` ${m.width}×${m.height} px` : ''}${m.effectiveDpi ? ` · ≈${m.effectiveDpi} dpi` : ''}`)
       }
       if (!rows.length) throw new Error('Il cliente non ha caricato file per questo articolo.')
-      lines.push('', 'Posizioni misurate guardando il pezzo dall’esterno, dal punto di riferimento del cartamodello.')
+      lines.push('', `Posizioni misurate guardando il pezzo dall’esterno, dal punto di riferimento del cartamodello (${[...new Set(rows.map((c) => { const m = c.asset_meta as Record<string, unknown>; return zoneAnchorText(((m.zone as string) ?? c.side ?? 'front') as PrintZone, (m.shape as ModelShape) ?? null) }))].join(', ')}).`)
       zip.file('riepilogo.txt', lines.join('\r\n'))
       save(await zip.generateAsync({ type: 'blob' }), `${base}_file-cliente.zip`)
     } catch (e) {

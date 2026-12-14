@@ -1,19 +1,21 @@
-// Aree di stampa del prodotto (configuratore personale dell'admin): per ogni componente e zona
-// (davanti, dietro, maniche) si definisce l'area massima di stampa in cm, posizionata sul pezzo
-// del cartamodello o, in mancanza, sulla sagoma ("Tutto il pezzo" la estende all'intero busto);
-// il numero massimo di aree che il cliente può inserire, le categorie (grafica, testo) e le
-// tecniche ammesse. Le aree fisse (nome, numero, loghi) attivate dal cliente riducono lo spazio
-// disponibile. Qui si attivano anche le fasce e la grafica all-over.
+// Aree di stampa del prodotto (configuratore personale dell'admin): per ogni componente e lato
+// (davanti, dietro, maniche; per lo zaino frontale e laterali) si definiscono una o più aree di
+// stampa con nome (es. sopra e sotto la zip), ciascuna con l'area massima in cm posizionata sul
+// pezzo del cartamodello o, in mancanza, sulla sagoma ("Tutto il pezzo" la estende all'intero
+// busto); il numero massimo di grafiche o testi, le categorie e le tecniche ammesse. Le aree fisse
+// (nome, numero, loghi) attivate dal cliente riducono lo spazio disponibile. Qui si attivano anche
+// le fasce e la grafica all-over.
 
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
-import { Save, Trash2 } from 'lucide-react'
+import { Plus, Save, Trash2 } from 'lucide-react'
 import type { ModelShape, PrintZoneRow, ProductDetail } from '@/types/db'
 import type { PrintZone, TechniqueCode } from '@/types/config'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
+import { slugify } from '@/lib/slug'
 import { bounds, outlinePath, round } from '@/lib/patterns/geometry'
-import { anchorOf, largestTorsoBox, ZONE_LABEL, zonePiece, type ZonePiece } from '@/lib/patterns/placement'
+import { anchorOf, areaLabel, largestTorsoBox, zoneAnchorText, zoneLabel, zonePiece, type ZonePiece } from '@/lib/patterns/placement'
 import { boxesOverlap, TECHNIQUE_LABEL, zoneBox, type Box } from '@/lib/printing'
 import { useQuery } from '@/hooks/useQuery'
 import { Button } from '@/components/ui/Button'
@@ -31,17 +33,17 @@ const n = (s: string) => Number(s.replace(',', '.'))
 /** Area fissa dell'admin (logo, sponsor, nome, numero) sullo stesso lato, in cm dal riferimento. */
 type FixedBox = { name: string; box: Box }
 
-type Draft = Pick<PrintZoneRow, 'x_cm' | 'y_cm' | 'width_cm' | 'height_cm' | 'max_items' | 'allow_graphic' | 'allow_text' | 'techniques'>
+type Draft = Pick<PrintZoneRow, 'x_cm' | 'y_cm' | 'width_cm' | 'height_cm' | 'max_items' | 'allow_graphic' | 'allow_text' | 'techniques'> & { label: string }
 
 const DEFAULTS: Record<PrintZone, Draft> = {
-  front: { x_cm: -15, y_cm: 6, width_cm: 30, height_cm: 30, max_items: 3, allow_graphic: true, allow_text: true, techniques: ['screen', 'dtf', 'embroidery'] },
-  back: { x_cm: -15, y_cm: 4, width_cm: 30, height_cm: 40, max_items: 3, allow_graphic: true, allow_text: true, techniques: ['screen', 'dtf', 'embroidery'] },
-  sleeve_left: { x_cm: -5, y_cm: 4, width_cm: 10, height_cm: 10, max_items: 1, allow_graphic: true, allow_text: true, techniques: ['screen', 'dtf', 'embroidery'] },
-  sleeve_right: { x_cm: -5, y_cm: 4, width_cm: 10, height_cm: 10, max_items: 1, allow_graphic: true, allow_text: true, techniques: ['screen', 'dtf', 'embroidery'] },
+  front: { label: '', x_cm: -15, y_cm: 6, width_cm: 30, height_cm: 30, max_items: 3, allow_graphic: true, allow_text: true, techniques: ['screen', 'dtf', 'embroidery'] },
+  back: { label: '', x_cm: -15, y_cm: 4, width_cm: 30, height_cm: 40, max_items: 3, allow_graphic: true, allow_text: true, techniques: ['screen', 'dtf', 'embroidery'] },
+  sleeve_left: { label: '', x_cm: -5, y_cm: 4, width_cm: 10, height_cm: 10, max_items: 1, allow_graphic: true, allow_text: true, techniques: ['screen', 'dtf', 'embroidery'] },
+  sleeve_right: { label: '', x_cm: -5, y_cm: 4, width_cm: 10, height_cm: 10, max_items: 1, allow_graphic: true, allow_text: true, techniques: ['screen', 'dtf', 'embroidery'] },
 }
 
-/** Pezzo con il rettangolo dell'area massima, trascinabile (spostamento) e ridimensionabile (angolo). */
-function ZoneCanvas({ piece, draft, fixed, onChange }: { piece: ZonePiece; draft: Draft; fixed: FixedBox[]; onChange: (d: Partial<Draft>) => void }) {
+/** Pezzo con il rettangolo dell'area massima, trascinabile (spostamento) e ridimensionabile (angolo); le altre aree del lato in grigio. */
+function ZoneCanvas({ piece, draft, fixed, others, onChange }: { piece: ZonePiece; draft: Draft; fixed: FixedBox[]; others: FixedBox[]; onChange: (d: Partial<Draft>) => void }) {
   const svg = useRef<SVGSVGElement>(null)
   const drag = useRef<{ mode: 'move' | 'resize'; x: number; y: number; d: Draft } | null>(null)
   const b = bounds(piece.outline)
@@ -95,37 +97,66 @@ function ZoneCanvas({ piece, draft, fixed, onChange }: { piece: ZonePiece; draft
           </g>
         )
       })}
+      {others.map((f) => {
+        const [fx, fy] = toSvg(ax + f.box.x1 * 10, ay - f.box.y1 * 10)
+        const fw = (f.box.x2 - f.box.x1) * 10, fh = (f.box.y2 - f.box.y1) * 10
+        return (
+          <g key={`o-${f.name}`} className="pointer-events-none">
+            <rect x={fx} y={fy} width={fw} height={fh} className="fill-none stroke-ink-400" strokeWidth={1.5} strokeDasharray="8 6" vectorEffect="non-scaling-stroke" />
+            <text x={fx + fw / 2} y={fy + fh / 2} textAnchor="middle" dominantBaseline="middle" fontSize={Math.max(b.width, b.height) * 0.028} className="fill-ink-400">{f.name}</text>
+          </g>
+        )
+      })}
       <rect x={zx} y={zy} width={zw} height={zh} className="cursor-move fill-gold-500/15 stroke-gold-600" strokeWidth={2} strokeDasharray="8 6" vectorEffect="non-scaling-stroke" onPointerDown={(e) => down(e, 'move')} />
       <rect x={zx + zw - handle / 2} y={zy + zh - handle / 2} width={handle} height={handle} className="cursor-nwse-resize fill-white stroke-ink-900" strokeWidth={1.5} vectorEffect="non-scaling-stroke" onPointerDown={(e) => down(e, 'resize')} />
     </svg>
   )
 }
 
-function ZoneEditor({ product, kitItemId, zone, row, piece, fixed, onSaved }: {
-  product: ProductDetail; kitItemId: string | null; zone: PrintZone; row: PrintZoneRow | null; piece: ZonePiece; fixed: FixedBox[]; onSaved: () => void
+/** Chiave di una nuova area del lato, ricavata dal nome e diversa da quelle già presenti. */
+function newSlot(label: string, taken: string[]): string {
+  const base = slugify(label).slice(0, 34) || 'area'
+  let slot = base
+  for (let i = 2; taken.includes(slot); i++) slot = `${base}-${i}`
+  return slot
+}
+
+function ZoneEditor({ product, kitItemId, shape, zone, row, siblings, piece, fixed, onSaved }: {
+  product: ProductDetail; kitItemId: string | null; shape: ModelShape; zone: PrintZone; row: PrintZoneRow | null
+  /** Le altre aree dello stesso lato. */
+  siblings: PrintZoneRow[]; piece: ZonePiece; fixed: FixedBox[]; onSaved: (id?: string) => void
 }) {
   const { toast, confirm } = useUi()
-  const [d, setD] = useState<Draft>(() => row ? { ...row, techniques: [...row.techniques] } : { ...DEFAULTS[zone] })
+  const [d, setD] = useState<Draft>(() => row ? { ...row, label: row.label ?? '', techniques: [...row.techniques] } : { ...DEFAULTS[zone] })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }))
   const allOverOk = !!product.all_over_enabled
-  const clashes = fixed.filter((f) => Number(d.width_cm) > 0 && Number(d.height_cm) > 0 && boxesOverlap(zoneBox(d), f.box))
+  const others: FixedBox[] = siblings.map((r) => ({ name: areaLabel(r, shape), box: zoneBox(r) }))
+  const clashes = [...fixed, ...others].filter((f) => Number(d.width_cm) > 0 && Number(d.height_cm) > 0 && boxesOverlap(zoneBox(d), f.box))
+  const side = zoneLabel(zone, shape)
 
   const save = async () => {
+    const label = d.label.trim()
+    if (siblings.length && !label) return setError('Il lato ha più aree: dai un nome a questa (es. “Frontale superiore”), è quello che vede il cliente.')
+    if (label.length > 60) return setError('Il nome dell’area può avere al massimo 60 caratteri.')
+    if (siblings.some((r) => areaLabel(r, shape).toLowerCase() === (label || side).toLowerCase())) return setError('C’è già un’area con questo nome sullo stesso lato.')
     if (!(Number(d.width_cm) > 0 && Number(d.height_cm) > 0)) return setError('Larghezza e altezza devono essere maggiori di zero.')
     if (!d.allow_graphic && !d.allow_text) return setError('Consenti almeno grafiche o testi.')
     if (!d.techniques.length) return setError('Scegli almeno una tecnica.')
     setSaving(true)
     setError(null)
     try {
-      const payload = { ...d, product_id: product.id, kit_item_id: kitItemId, zone, sort_order: ZONES.indexOf(zone) }
-      const { error: e } = row
-        ? await supabase.from('print_zones').update(payload).eq('id', row.id)
-        : await supabase.from('print_zones').insert(payload)
+      // la prima area del lato resta senza chiave (compatibile con le configurazioni già salvate)
+      const slot = row ? row.slot : siblings.length ? newSlot(label, siblings.map((r) => r.slot)) : ''
+      const position = row ? siblings.filter((r) => r.sort_order < row.sort_order).length : siblings.length
+      const payload = { ...d, label: label || null, slot, product_id: product.id, kit_item_id: kitItemId, zone, sort_order: ZONES.indexOf(zone) * 10 + position }
+      const { data, error: e } = row
+        ? await supabase.from('print_zones').update(payload).eq('id', row.id).select('id').single()
+        : await supabase.from('print_zones').insert(payload).select('id').single()
       if (e) throw e
       toast('Area di stampa salvata')
-      onSaved()
+      onSaved(data?.id)
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -133,7 +164,9 @@ function ZoneEditor({ product, kitItemId, zone, row, piece, fixed, onSaved }: {
     }
   }
   const remove = async () => {
-    if (!row || !(await confirm({ title: `Disattivare ${ZONE_LABEL[zone].toLowerCase()}?`, message: 'Il cliente non potrà più inserire aree di stampa in questa zona.', confirmLabel: 'Disattiva', danger: true }))) return
+    if (!row || !(await confirm(siblings.length
+      ? { title: `Eliminare l’area “${areaLabel(row, shape)}”?`, message: 'Il cliente non potrà più stampare in quest’area; le altre aree del lato restano attive.', confirmLabel: 'Elimina area', danger: true }
+      : { title: `Disattivare ${side.toLowerCase()}?`, message: 'Il cliente non potrà più inserire aree di stampa su questo lato.', confirmLabel: 'Disattiva', danger: true }))) return
     const { error: e } = await supabase.from('print_zones').delete().eq('id', row.id)
     if (e) toast(errorMessage(e), 'error')
     else onSaved()
@@ -142,27 +175,36 @@ function ZoneEditor({ product, kitItemId, zone, row, piece, fixed, onSaved }: {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div>
-        <ZoneCanvas piece={piece} draft={d} fixed={fixed} onChange={set} />
+        <ZoneCanvas piece={piece} draft={d} fixed={fixed} others={others} onChange={set} />
         <p className="mt-2 text-xs text-ink-500">
           {piece.virtual ? 'Nessun cartamodello per questo componente: posizione indicativa sulla sagoma (misure reali in cm). ' : `Pezzo del cartamodello, taglia ${piece.size}. `}
-          Il punto oro è il riferimento (centro collo o sommità della manica). Trascina il riquadro per spostarlo, l’angolo per ridimensionarlo.
-          {fixed.length > 0 && ' I riquadri grigi sono le aree fisse (scheda Aree personalizzazione).'}
+          Il punto oro è il riferimento ({zoneAnchorText(zone, shape)}). Trascina il riquadro per spostarlo, l’angolo per ridimensionarlo.
+          {others.length > 0 && ' I riquadri grigi tratteggiati sono le altre aree dello stesso lato.'}
+          {fixed.length > 0 && ' I riquadri grigi pieni sono le aree fisse (scheda Aree personalizzazione).'}
         </p>
-        {clashes.length > 0 && (
+        {clashes.filter((f) => fixed.includes(f)).length > 0 && (
           <p className="mt-2 rounded-xl bg-ink-50 p-3 text-sm text-ink-600">
-            Dentro l’area ci sono {clashes.map((f) => f.name).join(', ')}: quando il cliente le attiva, quello spazio resta riservato e le sue aree si dispongono nello spazio libero rimanente.
+            Dentro l’area ci sono {clashes.filter((f) => fixed.includes(f)).map((f) => f.name).join(', ')}: quando il cliente le attiva, quello spazio resta riservato e le sue aree si dispongono nello spazio libero rimanente.
+          </p>
+        )}
+        {clashes.filter((f) => others.includes(f)).length > 0 && (
+          <p className="mt-2 rounded-xl bg-warning-50 p-3 text-sm text-warning-700">
+            L’area si sovrappone a {clashes.filter((f) => others.includes(f)).map((f) => `“${f.name}”`).join(', ')}: le aree dello stesso lato dovrebbero essere separate (es. sopra e sotto la zip).
           </p>
         )}
       </div>
       <div className="space-y-4">
+        <Field label="Nome dell’area" hint={siblings.length ? 'Mostrato al cliente, es. “Frontale superiore”.' : `Facoltativo: vuoto mostra “${side}”. Serve quando aggiungi altre aree a questo lato.`}>
+          <Input value={d.label} maxLength={60} placeholder={side} onChange={(e) => set({ label: e.target.value })} />
+        </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Orizzontale (cm)" hint="Lato sinistro dal centro"><Input inputMode="decimal" value={d.x_cm} onChange={(e) => set({ x_cm: n(e.target.value) })} /></Field>
           <Field label="Dal riferimento (cm)" hint="Lato superiore, verso il basso"><Input inputMode="decimal" value={d.y_cm} onChange={(e) => set({ y_cm: n(e.target.value) })} /></Field>
           <Field label="Larghezza (cm)"><Input inputMode="decimal" value={d.width_cm} onChange={(e) => set({ width_cm: n(e.target.value) })} /></Field>
           <Field label="Altezza (cm)"><Input inputMode="decimal" value={d.height_cm} onChange={(e) => set({ height_cm: n(e.target.value) })} /></Field>
-          <Field label="Aree al massimo"><Input inputMode="numeric" value={d.max_items} onChange={(e) => set({ max_items: Math.max(1, Math.min(20, Math.round(n(e.target.value)) || 1)) })} /></Field>
+          <Field label="Grafiche o testi al massimo"><Input inputMode="numeric" value={d.max_items} onChange={(e) => set({ max_items: Math.max(1, Math.min(20, Math.round(n(e.target.value)) || 1)) })} /></Field>
           <div className="flex flex-wrap items-end gap-2 pb-1">
-            {(zone === 'front' || zone === 'back') && (
+            {(zone === 'front' || zone === 'back') && !siblings.length && (
               <Button size="sm" variant="secondary" onClick={() => {
                 const box = largestTorsoBox(piece)
                 if (box) set({ x_cm: box.x1, y_cm: box.y1, width_cm: round(box.x2 - box.x1, 1), height_cm: round(box.y2 - box.y1, 1) })
@@ -196,8 +238,8 @@ function ZoneEditor({ product, kitItemId, zone, row, piece, fixed, onSaved }: {
         </fieldset>
         <FormError message={error} />
         <div className="flex flex-wrap justify-end gap-2">
-          {row && <Button variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={() => void remove()}>Disattiva zona</Button>}
-          <Button loading={saving} icon={<Save className="h-4 w-4" />} onClick={() => void save()}>{row ? 'Salva' : 'Attiva zona'}</Button>
+          {row && <Button variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={() => void remove()}>{siblings.length ? 'Elimina area' : 'Disattiva lato'}</Button>}
+          <Button loading={saving} icon={<Save className="h-4 w-4" />} onClick={() => void save()}>{row ? 'Salva' : siblings.length ? 'Aggiungi area' : 'Attiva lato'}</Button>
         </div>
       </div>
     </div>
@@ -255,9 +297,14 @@ export function PrintZonesTab({ product, onChanged }: { product: ProductDetail; 
   ), [product])
   const [ti, setTi] = useState(0)
   const [zone, setZone] = useState<PrintZone>('front')
+  /** Area del lato in modifica: id della riga, 'new' per una nuova, null = la prima del lato. */
+  const [areaId, setAreaId] = useState<string | null>(null)
   const target = targets[Math.min(ti, targets.length - 1)]
   const { data: pieces } = useQuery(`print-zones:${product.id}`, () => getPrintZones(product.id))
-  const row = (product.print_zones ?? []).find((z) => z.zone === zone && (z.kit_item_id ?? null) === target.kitItemId) ?? null
+  const rowsOf = (z: PrintZone) => (product.print_zones ?? []).filter((r) => r.zone === z && (r.kit_item_id ?? null) === target.kitItemId)
+  const sideRows = rowsOf(zone)
+  const row = areaId === 'new' ? null : sideRows.find((r) => r.id === areaId) ?? sideRows[0] ?? null
+  const siblings = sideRows.filter((r) => r.id !== row?.id)
   const piece = zonePiece(pieces ?? [], zone, target.kitItemId) ?? virtualPiece(target.shape, zone, target.kitItemId)
   // aree fisse dello stesso lato e componente (solo davanti e dietro)
   const firstKit = product.kit_items[0]?.id ?? null
@@ -265,20 +312,21 @@ export function PrintZonesTab({ product, onChanged }: { product: ProductDetail; 
     .filter((a) => a.is_active && a.area_type !== 'all_over' && a.side === zone
       && (product.product_type !== 'kit' || (a.kit_item_id ?? firstKit) === target.kitItemId))
     .flatMap((a) => { const box = areaBoxCm(a, target.shape, piece); return box ? [{ name: a.name, box }] : [] })
-  const active = (z: PrintZone) => (product.print_zones ?? []).some((r) => r.zone === z && (r.kit_item_id ?? null) === target.kitItemId)
+  const chip = (on: boolean) => cn('inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition', on ? 'bg-ink-900 text-white ring-ink-900' : 'ring-ink-200 hover:ring-ink-400')
 
   return (
     <div className="space-y-6">
       <Card className="p-5 text-sm leading-6 text-ink-600">
         <p>
-          Per ogni zona definisci l’<strong>area massima di stampa</strong> in centimetri: il cliente vi inserisce grafiche o testi (fino al numero indicato),
-          accanto o uno sotto l’altro, e sceglie la tecnica. Il prezzo di ogni area va dal minimo al massimo della tecnica in proporzione alla superficie
-          occupata rispetto all’area massima (Impostazioni → Tecniche di stampa).
+          Per ogni lato definisci l’<strong>area massima di stampa</strong> in centimetri: il cliente vi inserisce grafiche o testi (fino al numero indicato),
+          accanto o uno sotto l’altro, e sceglie la tecnica. Su un lato puoi creare <strong>più aree con nome</strong> (es. sopra e sotto la zip di uno zaino,
+          davanti sinistro e destro di una giacca con zip): il cliente le sceglie per nome. Il prezzo di ogni grafica va dal minimo al massimo della tecnica
+          in proporzione alla superficie occupata rispetto alla sua area (Impostazioni → Tecniche di stampa).
         </p>
         {targets.length > 1 && (
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Componente del kit">
             {targets.map((t, i) => (
-              <button key={t.kitItemId ?? 'main'} type="button" onClick={() => setTi(i)} aria-pressed={i === ti}
+              <button key={t.kitItemId ?? 'main'} type="button" onClick={() => { setTi(i); setAreaId(null) }} aria-pressed={i === ti}
                 className={cn('rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition', i === ti ? 'bg-ink-900 text-white ring-ink-900' : 'ring-ink-200 hover:ring-ink-400')}>
                 {t.label}
               </button>
@@ -288,18 +336,36 @@ export function PrintZonesTab({ product, onChanged }: { product: ProductDetail; 
       </Card>
 
       <Card>
-        <CardHeader title="Aree di stampa" description="Seleziona la zona da attivare o modificare." />
+        <CardHeader title="Aree di stampa" description="Seleziona il lato, poi l’area da modificare o aggiungine un’altra." />
         <div className="space-y-5 p-5">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Zona">
-            {ZONES.map((z) => (
-              <button key={z} type="button" onClick={() => setZone(z)} aria-pressed={z === zone}
-                className={cn('inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition', z === zone ? 'bg-ink-900 text-white ring-ink-900' : 'ring-ink-200 hover:ring-ink-400')}>
-                <span className={cn('h-2 w-2 rounded-full', active(z) ? 'bg-success-600' : 'bg-ink-300')} aria-hidden />
-                {ZONE_LABEL[z]}
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Lato">
+            {ZONES.map((z) => {
+              const count = rowsOf(z).length
+              return (
+                <button key={z} type="button" onClick={() => { setZone(z); setAreaId(null) }} aria-pressed={z === zone} className={chip(z === zone)}>
+                  <span className={cn('h-2 w-2 rounded-full', count ? 'bg-success-600' : 'bg-ink-300')} aria-hidden />
+                  {zoneLabel(z, target.shape)}
+                  {count > 1 && <span className="tabular-nums opacity-70">· {count}</span>}
+                </button>
+              )
+            })}
           </div>
-          <ZoneEditor key={`${target.kitItemId}-${zone}-${row?.id ?? 'new'}`} product={product} kitItemId={target.kitItemId} zone={zone} row={row} piece={piece} fixed={fixed} onSaved={onChanged} />
+          {sideRows.length > 0 && (
+            <div className="flex flex-wrap gap-2 border-t border-ink-100 pt-4" role="group" aria-label="Area del lato">
+              {sideRows.map((r) => (
+                <button key={r.id} type="button" onClick={() => setAreaId(r.id)} aria-pressed={r.id === row?.id}
+                  className={cn('rounded-lg px-3 py-1.5 text-sm font-medium ring-1 transition', r.id === row?.id ? 'bg-gold-100 text-ink-900 ring-gold-500' : 'ring-ink-200 hover:ring-ink-400')}>
+                  {areaLabel(r, target.shape)}
+                </button>
+              ))}
+              <button type="button" onClick={() => setAreaId('new')} aria-pressed={areaId === 'new'}
+                className={cn('inline-flex items-center gap-1.5 rounded-lg border border-dashed px-3 py-1.5 text-sm font-semibold transition', areaId === 'new' ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-300 text-ink-700 hover:border-ink-500')}>
+                <Plus className="h-4 w-4" aria-hidden /> Aggiungi area
+              </button>
+            </div>
+          )}
+          <ZoneEditor key={`${target.kitItemId}-${zone}-${row?.id ?? 'new'}`} product={product} kitItemId={target.kitItemId} shape={target.shape} zone={zone} row={row}
+            siblings={siblings} piece={piece} fixed={fixed} onSaved={(id) => { setAreaId(id ?? null); onChanged() }} />
         </div>
       </Card>
 

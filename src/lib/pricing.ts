@@ -53,7 +53,7 @@ export function computePrice(product: ProductDetail, config: Configuration, fall
   const byTech = new Map<string, { n: number; amount: number }>()
   for (const e of all) {
     if (!e.technique) continue
-    const z = findZone(product.print_zones ?? [], e.zone, e.kitItemId)
+    const z = findZone(product.print_zones ?? [], e.zone, e.kitItemId, e.slot)
     const t = techniques.find((x) => x.code === e.technique)
     if (!z || !t) continue
     const cur = byTech.get(e.technique) ?? { n: 0, amount: 0 }

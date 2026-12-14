@@ -8,11 +8,11 @@ import { computePrice, configQuantity } from '@/lib/pricing'
 import { evaluateQuality, effectiveDpi, readImageInfo, type QualityReport } from '@/lib/imageQuality'
 import { uid } from '@/lib/slug'
 import { PUBLIC_BUCKET, UPLOADS_BUCKET } from '@/lib/storage'
-import { centerIn, distribute, elementIssues, elementLabel, findZone, fitSize, heightOf, nextSlot, quickSpot, usableBox, zoneBox, type Box, type ElementIssue, type QuickSpot } from '@/lib/printing'
+import { centerIn, distribute, elementIssues, elementLabel, findZone, fitSize, heightOf, inArea, nextSlot, quickSpot, usableBox, zoneBox, type Box, type ElementIssue, type QuickSpot } from '@/lib/printing'
 import { assetDisplayUrl, storeGraphic } from '@/features/cart/assets'
-import { canvasToBlob, drawPanel, ensureFonts, isDark, LIVE_PANEL_WIDTH, type PanelLayer } from './garment/panel'
+import { canvasToBlob, drawPanel, ensureFonts, guideColor, isDark, LIVE_PANEL_WIDTH, type PanelLayer } from './garment/panel'
 import { areaBoxCm, drawSleeve, drawSleevePreview, silhouetteBands, silhouetteStripes, silhouetteUnitsPerMm, sleeveInfo, toSilhouette, virtualPiece, withTextImages } from './garment/elements'
-import { anchorOf, elementDpi, elementHeightCm, SECTION_LABEL, zonePiece, ZONE_LABEL, type ZonePiece } from '@/lib/patterns/placement'
+import { anchorOf, areaLabel, elementDpi, elementHeightCm, SECTION_LABEL, zoneLabel, zonePiece, type ZonePiece } from '@/lib/patterns/placement'
 import { bounds, type PieceKind, type Vec } from '@/lib/patterns/geometry'
 import { hasStripes, stripeShapes } from '@/lib/patterns/bands'
 import { defaultPalette, drawPatternCanvas, patternInfo, patternSvg, piecePattern, REFERENCE_REGION } from '@/lib/patterns/templates'
@@ -20,6 +20,8 @@ import { buildPlan, type ProductionPiece } from '@/lib/production/plan'
 import { drawModelOverlay, drawPieceCanvas, modelOverlayItems, PIECE_CANVAS_KINDS, PIECE_MODELS, pieceCanvasBox, type PieceCanvases, type PieceCanvasKind, type PieceGuides, type PieceSet } from './garment/pieces'
 import { MODEL_PIECES } from './garment/pieceModels'
 import { getShape, isBottomShape } from './garment/shapes'
+import { hasSidePanels } from './garment/sidePanels'
+import type { SideTurn } from './garment/GarmentViewer'
 import { bottomView, composePanels, PIECE_MARGIN_MM, pieceImage, topView, type FlatPieces, type KitPanel } from './garment/flat'
 
 const patternCache = new Map<string, HTMLCanvasElement>()
@@ -58,19 +60,30 @@ export function solidImage(color: string): HTMLCanvasElement {
 }
 
 const ISSUE_TEXT: Record<ElementIssue, string> = {
-  no_zone: 'la zona non prevede aree di stampa',
+  no_zone: 'l’area di stampa scelta non è disponibile: rimuovila',
   outside: 'esce dall’area di stampa: spostala o riducila',
   overlap: 'si sovrappone a un’altra area',
   overlap_fixed: 'si sovrappone a un logo, sponsor, nome o numero già scelto: spostala',
-  technique: 'tecnica non disponibile in questa zona',
-  category: 'questo tipo di contenuto non è ammesso in questa zona',
-  too_many: 'troppe aree in questa zona',
+  technique: 'tecnica non disponibile in quest’area',
+  category: 'questo tipo di contenuto non è ammesso in quest’area',
+  too_many: 'troppe grafiche o testi in quest’area',
   empty_text: 'scrivi il testo',
 }
 
 export const DEFAULT_BASE = '#F4F4F2'
 
 const round1 = (v: number) => Math.round(v * 10) / 10
+/** Chiave della disposizione di un'area di stampa (lato e area del lato) per componente. */
+const layoutKey = (zone: PrintZone, kit: string | null, slot?: string | null) => `${kit ?? 'main'}:${zone}${slot ? `:${slot}` : ''}`
+
+/** Taglia già scelta dove ce n'è una sola (es. "Taglia unica" degli zaini), per articolo o componente del kit. */
+export function singleSizes(product: ProductDetail): Pick<RosterEntry, 'size' | 'sizes'> {
+  if (product.product_type === 'kit') {
+    const one = Object.fromEntries(product.kit_items.filter((k) => k.sizes.length === 1).map((k) => [k.id, k.sizes[0]]))
+    return Object.keys(one).length ? { sizes: one } : {}
+  }
+  return product.sizes.length === 1 ? { size: product.sizes[0] } : {}
+}
 
 export function usesRoster(product: ProductDetail) {
   return (
@@ -142,14 +155,17 @@ export function useConfigurator(
     }
     if (roster) {
       const rows = Math.max(1, product.min_quantity)
-      c.roster = Array.from({ length: Math.min(rows, 30) }, () => ({ id: uid(), quantity: 1 }))
+      c.roster = Array.from({ length: Math.min(rows, 30) }, () => ({ id: uid(), quantity: 1, ...singleSizes(product) }))
       if (rows > 30) c.roster[0].quantity = rows - 29
     }
     return c
   })
   const [quantity, setQuantity] = useState(Math.max(opts.initialQuantity ?? 1, product.min_quantity))
   const [activeKitItem, setActiveKitItem] = useState<string | null>(product.kit_items[0]?.id ?? null)
-  const [view, setView] = useState<'front' | 'back'>('front')
+  const [view, setViewState] = useState<'front' | 'back'>('front')
+  /** Vista di un fianco (laterali dello zaino); null = fronte o retro secondo `view`. */
+  const [sideView, setSideView] = useState<SideTurn | null>(null)
+  const setView = useCallback((v: 'front' | 'back') => { setSideView(null); setViewState(v) }, [])
   const [previewRow, setPreviewRow] = useState(0)
   const [highlightArea, setHighlightArea] = useState<string | null>(null)
   const [uploading, setUploading] = useState<Record<string, boolean>>({})
@@ -250,17 +266,16 @@ export function useConfigurator(
       .filter((b): b is Box => !!b)
   }, [product, config.areas, pieceFor, shapeOf, firstKitItem])
   /** Spazio utilizzabile di una zona: l'area massima meno le fasce occupate dalle aree fisse in uso. */
-  const usableFor = useCallback((zone: PrintZone, kit: string | null): Box | null => {
-    const z = findZone(product.print_zones ?? [], zone, kit)
+  const usableFor = useCallback((zone: PrintZone, kit: string | null, slot = ''): Box | null => {
+    const z = findZone(product.print_zones ?? [], zone, kit, slot)
     return z ? usableBox(zoneBox(z), blockedFor(zone, kit)) : null
   }, [product.print_zones, blockedFor])
-  const layoutKey = (zone: PrintZone, kit: string | null) => `${kit ?? 'main'}:${zone}`
-  const layoutOf = useCallback((zone: PrintZone, kit: string | null): ZoneLayout => config.printLayouts?.[layoutKey(zone, kit)] ?? 'free', [config.printLayouts])
-  /** Ridistribuisce in parti uguali le aree della zona secondo la disposizione (nulla se libera). */
-  const relayout = useCallback((els: PlacedElement[], zone: PrintZone, kit: string | null, layout: ZoneLayout): PlacedElement[] => {
-    const box = usableFor(zone, kit)
+  const layoutOf = useCallback((zone: PrintZone, kit: string | null, slot = ''): ZoneLayout => config.printLayouts?.[layoutKey(zone, kit, slot)] ?? 'free', [config.printLayouts])
+  /** Ridistribuisce in parti uguali le aree dell'area di stampa secondo la disposizione (nulla se libera). */
+  const relayout = useCallback((els: PlacedElement[], zone: PrintZone, kit: string | null, layout: ZoneLayout, slot = ''): PlacedElement[] => {
+    const box = usableFor(zone, kit, slot)
     if (layout === 'free' || !box) return els
-    const mine = els.filter((e) => e.technique && e.zone === zone && (e.kitItemId ?? null) === kit)
+    const mine = els.filter((e) => e.technique && inArea(e, zone, slot, kit))
     const pos = distribute(box, mine, layout)
     return els.map((e) => {
       const p = pos.get(e.id)
@@ -304,6 +319,9 @@ export function useConfigurator(
     return images[`band:${kit ?? '_'}`] ?? null
   }, [config.bands, images, bandStripes])
 
+  /** Aree di stampa (spazio utilizzabile, cm dal riferimento) del lato indicato, per le guide. */
+  const zoneBoxesFor = useCallback((zone: PrintZone): Box[] => printZones.filter((z) => z.zone === zone)
+    .flatMap((z) => { const b = usableFor(zone, elementKit, z.slot); return b && b.x2 > b.x1 && b.y2 > b.y1 ? [b] : [] }), [printZones, usableFor, elementKit])
   /** Rettangoli delle aree massime di stampa del lato indicato, in unità della sagoma (guide). */
   const zoneRectsFor = useCallback((side: 'front' | 'back') => printZones.filter((z) => z.zone === side).flatMap((z) => {
     const u = usableBox(zoneBox(z), blockedFor(side, elementKit))
@@ -413,7 +431,8 @@ export function useConfigurator(
           const piece = pieceFor(zone, elementKit)
           drawSleeve(canvas, piece, elements.filter((e) => e.zone === zone && (e.kitItemId ?? null) === elementKit), elementImages,
             allOverImage(elementKit, zone), sleeveBand ? { image: sleeveBand, widthMm: bandHeightCm * 10 } : null,
-            st && !isBottom(shape) ? stripeShapes(zone, piece, st, false) : null)
+            st && !isBottom(shape) ? stripeShapes(zone, piece, st, false) : null,
+            guides ? { zones: zoneBoxesFor(zone), color: guideColor(baseColor) } : null)
         }
         if (pieceMode) {
           // ricostruzione dai pezzi: piano di produzione del capo in anteprima (riga del roster scelta)
@@ -435,7 +454,8 @@ export function useConfigurator(
             const side = leg ? view : kind === 'front' || kind === 'back' ? kind : null
             const g: PieceGuides | null = guides && side && side === view && piece ? {
               anchor: anchorOf(piece, leg ? view : 'front'),
-              zone: usableFor(side, elementKit),
+              zones: zoneBoxesFor(side),
+              color: guideColor(baseColor),
               // come nella vista piana: un'area già compilata (nome, numero, grafica) non mostra più
               // guida né etichetta, salvo quando è selezionata (solo il contorno, senza nome)
               fixed: areas.filter((a) => a.side === side && a.area_type !== 'all_over')
@@ -465,7 +485,7 @@ export function useConfigurator(
       })
     }, 16)
     return () => { cancelled = true; clearTimeout(timer) }
-  }, [areas, buildLayers, shape, baseColor, secondaryColor, config, guides, view, highlightArea, frontCanvas, backCanvas, silhouetteElements, elementKit, pieceFor, elements, elementImages, sleeveLeftCanvas, sleeveRightCanvas, allOverImage, bandImage, bandStripes, bandHeightCm, zoneRectsFor, legHalves, pieceMode, realPieces, product, row, pieceCanvases, overlayCanvases, imageOf, usableFor])
+  }, [areas, buildLayers, shape, baseColor, secondaryColor, config, guides, view, highlightArea, frontCanvas, backCanvas, silhouetteElements, elementKit, pieceFor, elements, elementImages, sleeveLeftCanvas, sleeveRightCanvas, allOverImage, bandImage, bandStripes, bandHeightCm, zoneRectsFor, zoneBoxesFor, legHalves, pieceMode, realPieces, product, row, pieceCanvases, overlayCanvases, imageOf])
 
   // Azioni --------------------------------------------------------------------------
   const patch = useCallback((p: Partial<Configuration>) => setConfig((c) => ({ ...c, ...p })), [])
@@ -566,7 +586,7 @@ export function useConfigurator(
     setConfig((c) => {
       const cur = (c.elements ?? []).find((e) => e.id === id)
       const manual = cur && ['xCm', 'yCm', 'widthCm', 'heightCm', 'rotation'].some((k) => k in p)
-      const key = cur ? `${cur.kitItemId ?? 'main'}:${cur.zone}` : ''
+      const key = cur ? layoutKey(cur.zone, cur.kitItemId ?? null, cur.slot) : ''
       const printLayouts = manual && c.printLayouts?.[key] && c.printLayouts[key] !== 'free' ? { ...c.printLayouts, [key]: 'free' as const } : c.printLayouts
       return { ...c, printLayouts, elements: (c.elements ?? []).map((e) => {
       if (e.id !== id) return e
@@ -595,51 +615,51 @@ export function useConfigurator(
       const rest = (c.elements ?? []).filter((e) => e.id !== id)
       if (!gone) return c
       const kit = gone.kitItemId ?? null
-      return { ...c, elements: relayout(rest, gone.zone, kit, c.printLayouts?.[`${kit ?? 'main'}:${gone.zone}`] ?? 'free') }
+      return { ...c, elements: relayout(rest, gone.zone, kit, c.printLayouts?.[layoutKey(gone.zone, kit, gone.slot)] ?? 'free', gone.slot) }
     })
     setSelectedElement((s) => (s === id ? null : s))
   }, [relayout])
 
-  /** Cambia la disposizione della zona del componente visualizzato e ridistribuisce le aree. */
-  const setLayout = useCallback((zone: PrintZone, layout: ZoneLayout) => {
+  /** Cambia la disposizione di un'area di stampa del componente visualizzato e ridistribuisce le aree. */
+  const setLayout = useCallback((zone: PrintZone, layout: ZoneLayout, slot = '') => {
     setConfig((c) => ({
       ...c,
-      printLayouts: { ...(c.printLayouts ?? {}), [layoutKey(zone, elementKit)]: layout },
-      elements: relayout(c.elements ?? [], zone, elementKit, layout),
+      printLayouts: { ...(c.printLayouts ?? {}), [layoutKey(zone, elementKit, slot)]: layout },
+      elements: relayout(c.elements ?? [], zone, elementKit, layout, slot),
     }))
   }, [elementKit, relayout])
 
   /** Posizione rapida sul davanti (lato cuore, centro petto, lato opposto). */
   const placeElement = useCallback((id: string, spot: QuickSpot) => {
     const e = (config.elements ?? []).find((x) => x.id === id)
-    const box = e ? usableFor(e.zone, e.kitItemId ?? null) : null
+    const box = e ? usableFor(e.zone, e.kitItemId ?? null, e.slot) : null
     if (e && box) updateElement(id, quickSpot(box, e, spot))
   }, [config.elements, usableFor, updateElement])
 
   /** Centra un'area nell'area massima della sua zona, in orizzontale o in verticale. */
   const centerElement = useCallback((id: string, axis: 'x' | 'y') => {
     const e = (config.elements ?? []).find((x) => x.id === id)
-    const box = e ? usableFor(e.zone, e.kitItemId ?? null) : null
+    const box = e ? usableFor(e.zone, e.kitItemId ?? null, e.slot) : null
     if (e && box) updateElement(id, centerIn(box, axis))
   }, [config.elements, usableFor, updateElement])
 
 
   /**
-   * Aggiunge un'area di stampa (grafica caricata o dalla libreria, oppure testo) nella zona
-   * indicata, accanto (asse orizzontale) o sotto (asse verticale) all'ultima, finché c'è spazio
-   * nell'area massima. La dimensione si adatta alle proporzioni della grafica.
+   * Aggiunge un'area di stampa (grafica caricata o dalla libreria, oppure testo) nell'area di stampa
+   * indicata (lato e area del lato), accanto (asse orizzontale) o sotto (asse verticale) all'ultima,
+   * finché c'è spazio nell'area massima. La dimensione si adatta alle proporzioni della grafica.
    */
   const addElement = useCallback(async (
-    kind: 'graphic' | 'text', zone: PrintZone, axis: 'x' | 'y', source?: { file: File } | { library: CustomizationAsset },
+    kind: 'graphic' | 'text', zone: PrintZone, axis: 'x' | 'y', source?: { file: File } | { library: CustomizationAsset }, areaSlot = '',
   ): Promise<{ error?: string; report?: QualityReport; element?: PlacedElement }> => {
-    const z = findZone(product.print_zones ?? [], zone, elementKit)
-    if (!z) return { error: 'Questa zona non prevede aree di stampa.' }
-    if (kind === 'text' && !z.allow_text) return { error: 'In questa zona non si possono inserire testi.' }
-    if (kind === 'graphic' && !z.allow_graphic) return { error: 'In questa zona non si possono inserire grafiche.' }
-    const existing = (config.elements ?? []).filter((e) => e.technique && e.zone === zone && (e.kitItemId ?? null) === elementKit)
-    if (existing.length >= z.max_items) return { error: `In questa zona puoi inserire al massimo ${z.max_items} ${z.max_items === 1 ? 'area' : 'aree'}.` }
+    const z = findZone(product.print_zones ?? [], zone, elementKit, areaSlot)
+    if (!z) return { error: 'Quest’area non prevede stampe.' }
+    if (kind === 'text' && !z.allow_text) return { error: 'In quest’area non si possono inserire testi.' }
+    if (kind === 'graphic' && !z.allow_graphic) return { error: 'In quest’area non si possono inserire grafiche.' }
+    const existing = (config.elements ?? []).filter((e) => e.technique && inArea(e, zone, areaSlot, elementKit))
+    if (existing.length >= z.max_items) return { error: `In quest’area puoi inserire al massimo ${z.max_items} ${z.max_items === 1 ? 'grafica o testo' : 'grafiche o testi'}.` }
     const tech = techniquesFor(z)[0]
-    if (!tech) return { error: 'Nessuna tecnica di stampa disponibile per questa zona.' }
+    if (!tech) return { error: 'Nessuna tecnica di stampa disponibile per quest’area.' }
     const zb = zoneBox(z)
 
     let asset: AssetRef | undefined
@@ -674,21 +694,22 @@ export function useConfigurator(
     // dimensione iniziale: 10 cm di larghezza (fino a 20 per i testi), ridotta per stare nell'area massima
     const w0 = kind === 'text' ? Math.min(20, zb.x2 - zb.x1) : 10
     const size = fitSize(w0, w0 * ratio, zb)
-    const layout = layoutOf(zone, elementKit)
+    const layout = layoutOf(zone, elementKit, areaSlot)
     const usable = usableBox(zb, blockedFor(zone, elementKit))
     const slot = layout !== 'free' ? { xCm: round1((usable.x1 + usable.x2) / 2), yCm: round1((usable.y1 + usable.y2) / 2) } : nextSlot(usable, existing, size.w, size.h, axis, blockedFor(zone, elementKit))
     if (!slot) return { error: 'Non c’è più spazio nell’area di stampa: riduci o sposta le aree presenti (loghi, sponsor, nomi e numeri scelti occupano parte dell’area).' }
     const el: PlacedElement = {
-      id: uid(), kind, zone, kitItemId: elementKit, xCm: slot.xCm, yCm: slot.yCm, widthCm: size.w, heightCm: size.h, rotation: 0,
+      id: uid(), kind, zone, ...(areaSlot ? { slot: areaSlot } : {}), kitItemId: elementKit, xCm: slot.xCm, yCm: slot.yCm, widthCm: size.w, heightCm: size.h, rotation: 0,
       technique: tech.code, lockRatio: kind === 'graphic',
       ...(kind === 'graphic' ? { asset } : { text: 'Testo', font: 'block' as const, color: isDark(baseColor) ? '#FFFFFF' : '#111111' }),
     }
     if (el.asset) el.asset = { ...el.asset, quality: elementQuality(el), effectiveDpi: elementDpi(el) }
-    setConfig((c) => ({ ...c, elements: relayout([...(c.elements ?? []), el], zone, elementKit, layout) }))
+    setConfig((c) => ({ ...c, elements: relayout([...(c.elements ?? []), el], zone, elementKit, layout, areaSlot) }))
     setSelectedElement(el.id)
     if (zone === 'front' || zone === 'back') setView(zone)
+    else if (hasSidePanels(shapeOf(elementKit))) setSideView(zone)
     return { element: el }
-  }, [product.print_zones, config.elements, elementKit, techniquesFor, opts.quality, opts.userId, baseColor, elementQuality, blockedFor, layoutOf, relayout])
+  }, [product.print_zones, config.elements, elementKit, techniquesFor, opts.quality, opts.userId, baseColor, elementQuality, blockedFor, layoutOf, relayout, setView, shapeOf])
 
   /** Sostituisce la grafica di un'area mantenendo posizione e larghezza (altezza dalle nuove proporzioni). */
   const replaceElementAsset = useCallback(async (id: string, file: File): Promise<{ error?: string; report?: QualityReport }> => {
@@ -708,7 +729,7 @@ export function useConfigurator(
       setConfig((c) => {
         const els = (c.elements ?? []).map((x) => (x.id === id ? { ...x, asset, heightCm: Math.round(x.widthCm * ratio * 10) / 10 } : x))
         const kit = e.kitItemId ?? null
-        return { ...c, elements: relayout(els, e.zone, kit, c.printLayouts?.[`${kit ?? 'main'}:${e.zone}`] ?? 'free') }
+        return { ...c, elements: relayout(els, e.zone, kit, c.printLayouts?.[layoutKey(e.zone, kit, e.slot)] ?? 'free', e.slot) }
       })
       return {}
     } finally {
@@ -934,7 +955,9 @@ export function useConfigurator(
     const els = config.elements ?? []
     for (const [i, e] of els.entries()) {
       const comp = product.kit_items.find((k) => k.id === e.kitItemId)?.label
-      const label = `${elementLabel(e, i)} (${ZONE_LABEL[e.zone].toLowerCase()}${comp ? `, ${comp}` : ''})`
+      const z = findZone(product.print_zones ?? [], e.zone, e.kitItemId, e.slot)
+      const where = z ? areaLabel(z, shapeOf(e.kitItemId ?? null)) : zoneLabel(e.zone, shapeOf(e.kitItemId ?? null))
+      const label = `${elementLabel(e, i)} (${where.toLowerCase()}${comp ? `, ${comp}` : ''})`
       for (const issue of elementIssues(e, els, product.print_zones ?? [], opts.techniques ?? [], allOverAllowedFor(e.kitItemId ?? null), blockedFor(e.zone, e.kitItemId ?? null))) {
         out.push({ section: 'elements', message: `${label}: ${ISSUE_TEXT[issue]}.` })
       }
@@ -1054,11 +1077,11 @@ export function useConfigurator(
   return {
     product, config, setConfig, patch, setArea, toggleOption, uploadGraphic, pickLibraryAsset, setRoster, setTextStyle,
     roster, quantity, setQuantity, qty, price, issues, qualityIssues,
-    kitItem, activeKitItem, setActiveKitItem, shape, areas, view, setView, previewRow, setPreviewRow,
+    kitItem, activeKitItem, setActiveKitItem, shape, areas, view, setView, sideView, setSideView, previewRow, setPreviewRow,
     highlightArea, setHighlightArea, uploading, frontCanvas, backCanvas, version, guides, setGuides,
     baseColor, secondaryColor, renderPreviews,
     zones, elements, elementKit, selectedElement, setSelectedElement, pieceFor, blockedFor, usableFor, layoutOf, setLayout, placeElement,
-    printZones, printEnabled, techniques, techniquesFor,
+    printZones, printEnabled, techniques, techniquesFor, shapeOf,
     pieceSet: pieceMode ? pieceSet : null, trimColor: secondaryColor ?? baseColor,
     sleeveCanvases: {
       left: sleeveInfo(pieceFor('sleeve_left', elementKit), sleeveLeftCanvas, !!allOverImage(elementKit, 'sleeve_left')),

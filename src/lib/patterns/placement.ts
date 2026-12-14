@@ -6,6 +6,7 @@
 // distanza dal suo riferimento (come si fa in produzione).
 
 import type { PlacedElement, PrintZone, SectionKey } from '@/types/config'
+import type { ModelShape } from '@/types/db'
 import { bounds, pointInPolygon, type PieceAnchor, type Vec } from './geometry'
 import { heightOf, type Box } from '@/lib/printing'
 
@@ -25,6 +26,41 @@ export const ZONE_LABEL: Record<PrintZone, string> = {
   back: 'Dietro',
   sleeve_left: 'Manica sinistra',
   sleeve_right: 'Manica destra',
+}
+
+/**
+ * Nomi dei lati per sagoma. Zaino: le "maniche" sono i laterali. sleeve_left sta verso +x, cioè a
+ * destra di chi guarda il frontale; per uno zaino indossato è anche la destra di chi lo porta
+ * (il frontale guarda indietro), quindi è il laterale destro.
+ */
+const SHAPE_ZONE_LABEL: Partial<Record<ModelShape, Record<PrintZone, string>>> = {
+  backpack: { front: 'Frontale', back: 'Retro', sleeve_left: 'Laterale destro', sleeve_right: 'Laterale sinistro' },
+}
+
+/** Nome del lato per la sagoma indicata. */
+export function zoneLabel(zone: PrintZone, shape?: ModelShape | null): string {
+  return (shape && SHAPE_ZONE_LABEL[shape]?.[zone]) || ZONE_LABEL[zone]
+}
+
+/** Nome di un'area di stampa: quello scelto dall'admin, altrimenti il nome del lato. */
+export function areaLabel(z: { zone: PrintZone; label?: string | null }, shape?: ModelShape | null): string {
+  return z.label?.trim() || zoneLabel(z.zone, shape)
+}
+
+/** Riferimento delle misure verticali di un'area, per i campi in cm. */
+export function zoneReference(zone: PrintZone, shape?: ModelShape | null): string {
+  if (shape === 'backpack' || shape === 'socks') return 'Dal bordo superiore'
+  if (zone === 'sleeve_left' || zone === 'sleeve_right') return 'Dalla spalla'
+  if (shape && ['shorts', 'track_pants', 'leggings', 'skirt'].includes(shape)) return 'Dalla vita'
+  return 'Sotto il collo'
+}
+
+/** Punto di riferimento (punto oro) del pezzo, per le note di produzione. */
+export function zoneAnchorText(zone: PrintZone | SectionKey, shape?: ModelShape | null): string {
+  if (shape === 'backpack' || shape === 'socks') return 'centro del bordo superiore'
+  if (zone === 'sleeve_left' || zone === 'sleeve_right') return 'sommità della manica'
+  if (zone === 'leg_left' || zone === 'leg_right' || (shape && ['shorts', 'track_pants', 'leggings', 'skirt'].includes(shape))) return 'centro vita'
+  return 'centro collo'
 }
 
 /** Sezioni del capo (all-over): le zone più le gambe del pantaloncino. */

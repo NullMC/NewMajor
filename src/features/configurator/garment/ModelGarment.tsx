@@ -17,6 +17,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { ModelShape } from '@/types/db'
 import { getShape } from './shapes'
 import { MODEL_OUTLINES } from './outlines'
+import { SIDE_PANELS } from './sidePanels'
 import { FIT_ROWS, fitTable, fitUv, type PieceShapes } from './pieces'
 import { MODEL_PIECES } from './pieceModels'
 
@@ -63,7 +64,8 @@ export const GARMENT_MODELS: Partial<Record<ModelShape, GarmentModel>> = {
   shorts: fromOutline('/models/shorts.glb', MODEL_OUTLINES.shorts),
   leggings: fromOutline('/models/leggings.glb', MODEL_OUTLINES.leggings),
   skirt: fromOutline('/models/skirt.glb', MODEL_OUTLINES.skirt),
-  backpack: fromOutline('/models/backpack.glb', MODEL_OUTLINES.backpack),
+  // zaino: i laterali usano la proiezione delle maniche, con l'asse verticale (garment/sidePanels.ts)
+  backpack: { ...fromOutline('/models/backpack.glb', MODEL_OUTLINES.backpack), sleeve: { ...SIDE_PANELS.backpack!, dir: [0, -1] } },
   socks: { ...fromOutline('/models/socks.glb', MODEL_OUTLINES.socks), cavity: false },
 }
 

@@ -9,10 +9,9 @@ import { RotateCw } from 'lucide-react'
 import type { PlacedElement, PrintZone } from '@/types/config'
 import { cn } from '@/lib/cn'
 import { bounds, outlinePath, round } from '@/lib/patterns/geometry'
-import { anchorOf, elementCenterMm, elementHeightCm, placementIssue, ZONE_LABEL, type ZonePiece } from '@/lib/patterns/placement'
-import { elementIssues, findZone } from '@/lib/printing'
+import { anchorOf, elementCenterMm, elementHeightCm, placementIssue, zoneLabel, zoneReference, type ZonePiece } from '@/lib/patterns/placement'
+import { elementIssues } from '@/lib/printing'
 import { textImage } from './garment/elements'
-import { referenceLabel } from './garment/shapes'
 import { assetDisplayUrl } from '@/features/cart/assets'
 import type { ConfiguratorApi } from './useConfigurator'
 
@@ -41,7 +40,8 @@ export function PlacementEditor({ api, zone, piece, baseColor }: { api: Configur
   const assetUrls = useAssetUrls(els)
   const urls: Record<string, string> = { ...assetUrls }
   for (const e of els) if (e.kind === 'text' && e.text?.trim()) urls[e.id] = textImage(e).toDataURL()
-  const zoneRow = findZone(api.product.print_zones ?? [], zone, api.elementKit)
+  // aree di stampa del lato (zaino: superiore e inferiore; davanti con zip: sinistro e destro)
+  const zoneRows = api.printZones.filter((z) => z.zone === zone)
   const b = bounds(piece.outline)
   const pad = Math.max(b.width, b.height) * 0.05
   const [ax, ay] = anchorOf(piece)
@@ -118,7 +118,7 @@ export function PlacementEditor({ api, zone, piece, baseColor }: { api: Configur
         tabIndex={0}
         onKeyDown={onKey}
         role="application"
-        aria-label={`Posizionamento su ${ZONE_LABEL[zone].toLowerCase()}. Frecce per spostare, più e meno per la dimensione, parentesi quadre per ruotare.`}
+        aria-label={`Posizionamento su ${zoneLabel(zone, api.shape).toLowerCase()}. Frecce per spostare, più e meno per la dimensione, parentesi quadre per ruotare.`}
       >
         <svg
           ref={svg}
@@ -136,13 +136,14 @@ export function PlacementEditor({ api, zone, piece, baseColor }: { api: Configur
           {/* asse centrale e punto di riferimento */}
           <line x1={sax} y1={-pad} x2={sax} y2={b.height + pad} className={snapX ? 'stroke-gold-500' : 'stroke-ink-900/25'} strokeWidth={snapX ? 2 : 1} strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
           <circle cx={sax} cy={say} r={handle * 0.45} className="fill-gold-500" />
-          {zoneRow && (() => {
-            // spazio utilizzabile: l'area massima meno nome, numero o loghi fissi in uso
-            const zb = api.usableFor(zone, api.elementKit)
-            if (!zb) return null
+          {zoneRows.map((z) => {
+            // spazio utilizzabile: l'area massima meno nome, numero o loghi fissi in uso; in evidenza l'area dell'elemento scelto
+            const zb = api.usableFor(zone, api.elementKit, z.slot)
+            if (!zb || zb.x2 <= zb.x1 || zb.y2 <= zb.y1) return null
+            const mine = !sel || (sel.slot ?? '') === z.slot
             const [zx, zy] = toSvg(ax + zb.x1 * 10, ay - zb.y1 * 10)
-            return <rect x={zx} y={zy} width={(zb.x2 - zb.x1) * 10} height={(zb.y2 - zb.y1) * 10} fill="rgba(194,160,99,.08)" className="stroke-gold-500" strokeWidth={1.5} strokeDasharray="8 6" vectorEffect="non-scaling-stroke" />
-          })()}
+            return <rect key={z.id} x={zx} y={zy} width={(zb.x2 - zb.x1) * 10} height={(zb.y2 - zb.y1) * 10} fill={mine ? 'rgba(194,160,99,.08)' : 'none'} className={mine ? 'stroke-gold-500' : 'stroke-ink-900/30'} strokeWidth={1.5} strokeDasharray="8 6" vectorEffect="non-scaling-stroke" />
+          })}
           <g clipPath={`url(#clip-${zone})`}>
             {els.map((el) => {
               const [cx, cy] = elementCenterMm(el, piece)
@@ -179,7 +180,7 @@ export function PlacementEditor({ api, zone, piece, baseColor }: { api: Configur
         {sel ? (
           <>
             <span className="font-mono tabular-nums">
-              {sel.xCm === 0 ? 'centrato' : `${fmt(Math.abs(sel.xCm))} cm a ${sel.xCm > 0 ? 'destra' : 'sinistra'}`} · {fmt(sel.yCm)} cm {zone.startsWith('sleeve') ? 'dalla spalla' : referenceLabel(api.shape)} · {fmt(sel.widthCm)} × {fmt(elementHeightCm(sel))} cm{sel.rotation ? ` · ${sel.rotation}°` : ''}
+              {sel.xCm === 0 ? 'centrato' : `${fmt(Math.abs(sel.xCm))} cm a ${sel.xCm > 0 ? 'destra' : 'sinistra'}`} · {fmt(sel.yCm)} cm {zoneReference(zone, api.shape).toLowerCase()} · {fmt(sel.widthCm)} × {fmt(elementHeightCm(sel))} cm{sel.rotation ? ` · ${sel.rotation}°` : ''}
             </span>
             {issue && (
               <span className={cn('font-semibold', issue === 'outside' ? 'text-danger-600' : 'text-warning-700')}>

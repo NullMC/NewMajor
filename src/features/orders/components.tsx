@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Download, ImageOff, Landmark, Copy } from 'lucide-react'
-import type { AddressSnapshot, Order, OrderItem, OrderStatus, ProductDetail, BankTransferSettings } from '@/types/db'
-import type { Configuration, TechniqueCode } from '@/types/config'
+import type { AddressSnapshot, ModelShape, Order, OrderItem, OrderStatus, ProductDetail, BankTransferSettings } from '@/types/db'
+import type { Configuration, PrintZone, TechniqueCode } from '@/types/config'
 import { TECHNIQUE_LABEL } from '@/lib/printing'
+import { zoneLabel, zoneReference } from '@/lib/patterns/placement'
 import { cn } from '@/lib/cn'
 import { formatPrice, PAYMENT_STATUS_LABEL } from '@/lib/format'
 import { downloadUrl, signedUrl, UPLOADS_BUCKET } from '@/lib/storage'
@@ -116,13 +117,18 @@ function Row({ label, value, onCopy, mono }: { label: string; value: string; onC
   )
 }
 
-/** Zona e, per loghi/sponsor liberi, misure e posizione in cm. */
+/** Area (o zona) e, per loghi/sponsor liberi, misure e posizione in cm. */
 function placementText(side: string | null, m: Record<string, unknown>) {
+  const shape = (m.shape as ModelShape | undefined) ?? null
   const zones: Record<string, string> = {
-    front: 'Fronte', back: 'Retro', sleeve_left: 'Manica sinistra', sleeve_right: 'Manica destra', leg_left: 'Gamba sinistra', leg_right: 'Gamba destra',
+    front: 'Fronte', back: 'Retro', leg_left: 'Gamba sinistra', leg_right: 'Gamba destra',
+    sleeve_left: zoneLabel('sleeve_left', shape), sleeve_right: zoneLabel('sleeve_right', shape),
+    ...(shape === 'backpack' ? { front: zoneLabel('front', shape), back: zoneLabel('back', shape) } : {}),
   }
   if (m.band) return m.mode === 'color' ? 'Fascia o righe in colore (dettaglio nel file di produzione)' : 'Fascia con grafica'
   const zone = (m.zone as string) ?? side ?? 'front'
+  // nome dell'area scelto dall'admin (es. "Frontale inferiore", "Davanti sinistro")
+  if (typeof m.zoneLabel === 'string' && m.zoneLabel) zones[zone] = m.zoneLabel
   const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',')
   const technique = m.technique ? TECHNIQUE_LABEL[m.technique as TechniqueCode] ?? String(m.technique) : null
   if (!m.free) {
@@ -132,7 +138,7 @@ function placementText(side: string | null, m: Record<string, unknown>) {
   }
   const x = Number(m.xCm), y = Number(m.yCm)
   const size = m.heightCm ? `${fmt(Number(m.widthCm))} × ${fmt(Number(m.heightCm))} cm` : `${fmt(Number(m.widthCm))} cm di larghezza`
-  return `${zones[zone] ?? zone}${technique ? ` · ${technique}` : ''} · ${size} · ${x === 0 ? 'centrato' : `${fmt(Math.abs(x))} cm a ${x > 0 ? 'destra' : 'sinistra'}`} · ${fmt(y)} cm ${zone.startsWith('sleeve') ? 'dalla spalla' : zone === 'back' ? 'sotto il collo (dietro)' : 'sotto il collo'}${Number(m.rotation) ? ` · ${m.rotation}°` : ''}`
+  return `${zones[zone] ?? zone}${technique ? ` · ${technique}` : ''} · ${size} · ${x === 0 ? 'centrato' : `${fmt(Math.abs(x))} cm a ${x > 0 ? 'destra' : 'sinistra'}`} · ${fmt(y)} cm ${zoneReference(zone as PrintZone, shape).toLowerCase()}${zone === 'back' && zoneReference(zone as PrintZone, shape) === 'Sotto il collo' ? ' (dietro)' : ''}${Number(m.rotation) ? ` · ${m.rotation}°` : ''}`
 }
 
 /** Aree di stampa raggruppate per tecnica, con il prezzo a capo. */

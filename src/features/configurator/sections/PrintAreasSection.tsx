@@ -6,19 +6,22 @@
 // dalla superficie occupata.
 
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   AlertTriangle, AlignCenterHorizontal, AlignCenterVertical, Columns3, Grid2x2, Hand, Heart, Image as ImageIcon,
-  Library, Link2, Link2Off, Move, Replace, RotateCcw, RotateCw, Rows3, Trash2, Type,
+  Library, Link2, Link2Off, MessageSquareText, Move, Replace, RotateCcw, RotateCw, Rows3, Trash2, Type,
 } from 'lucide-react'
 import type { CustomizationAsset } from '@/types/db'
-import type { PlacedElement, PrintZone, TechniqueCode, ZoneLayout } from '@/types/config'
+import type { PlacedElement, TechniqueCode, ZoneLayout } from '@/types/config'
+import type { PrintZoneRow } from '@/types/db'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { ACCEPTED_GRAPHIC_TYPES } from '@/lib/imageQuality'
 import { publicUrl } from '@/lib/storage'
-import { elementDpi, ZONE_LABEL } from '@/lib/patterns/placement'
-import { elementIssues, elementLabel, elementPrice, findZone, heightOf, TECHNIQUE_LABEL, type QuickSpot } from '@/lib/printing'
+import { areaLabel, elementDpi, zoneLabel, zoneReference } from '@/lib/patterns/placement'
+import { elementIssues, elementLabel, elementPrice, findZone, heightOf, inArea, TECHNIQUE_LABEL, type QuickSpot } from '@/lib/printing'
+import { hasSidePanels } from '../garment/sidePanels'
 import { Button } from '@/components/ui/Button'
 import { Checkbox, Input, Select } from '@/components/ui/Form'
 import { Modal } from '@/components/ui/Overlay'
@@ -46,11 +49,11 @@ const ISSUE: Record<string, string> = {
   outside: 'Esce dall’area di stampa: spostala o riducila.',
   overlap: 'Si sovrappone a un’altra area.',
   overlap_fixed: 'Si sovrappone a un logo, sponsor, nome o numero già scelto: spostala.',
-  technique: 'Tecnica non disponibile in questa zona.',
-  category: 'Questo contenuto non è ammesso in questa zona.',
-  too_many: 'Troppe aree in questa zona.',
+  technique: 'Tecnica non disponibile in quest’area.',
+  category: 'Questo contenuto non è ammesso in quest’area.',
+  too_many: 'Troppe grafiche o testi in quest’area.',
   empty_text: 'Scrivi il testo.',
-  no_zone: 'Questa zona non prevede aree di stampa.',
+  no_zone: 'L’area di stampa scelta non è disponibile: rimuovila.',
 }
 
 function NumberField({ label, value, onChange, step = 0.5, suffix }: { label: string; value: number; onChange: (v: number) => void; step?: number; suffix?: string }) {
@@ -64,7 +67,8 @@ function NumberField({ label, value, onChange, step = 0.5, suffix }: { label: st
 function AreaCard({ api, el, index }: { api: ConfiguratorApi; el: PlacedElement; index: number }) {
   const { settings } = useSettings()
   const [error, setError] = useState<string | null>(null)
-  const zone = findZone(api.product.print_zones ?? [], el.zone, el.kitItemId)
+  const zone = findZone(api.product.print_zones ?? [], el.zone, el.kitItemId, el.slot)
+  const shape = api.shapeOf(el.kitItemId ?? null)
   const techs = zone ? api.techniquesFor(zone) : []
   const tech = api.techniques.find((t) => t.code === el.technique)
   const price = zone && tech ? elementPrice(el, zone, tech) : 0
@@ -93,7 +97,7 @@ function AreaCard({ api, el, index }: { api: ConfiguratorApi; el: PlacedElement;
         ) : el.asset ? <Thumb asset={el.asset} /> : null}
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-ink-900">{elementLabel(el, index)}</p>
-          <p className="text-xs text-ink-500">{ZONE_LABEL[el.zone]} · {fmt(el.widthCm)} × {fmt(heightOf(el))} cm{el.rotation ? ` · ${el.rotation}°` : ''}{dpi ? ` · ≈ ${dpi} dpi` : ''}</p>
+          <p className="text-xs text-ink-500">{zone ? areaLabel(zone, shape) : zoneLabel(el.zone, shape)} · {fmt(el.widthCm)} × {fmt(heightOf(el))} cm{el.rotation ? ` · ${el.rotation}°` : ''}{dpi ? ` · ≈ ${dpi} dpi` : ''}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {!isText && <QualityBadge q={q} />}
             {price > 0 && <span className="text-sm font-semibold text-ink-800">+{formatPrice(price)}</span>}
@@ -133,7 +137,7 @@ function AreaCard({ api, el, index }: { api: ConfiguratorApi; el: PlacedElement;
         <NumberField label="Larghezza" suffix="cm" value={el.widthCm} onChange={(v) => up({ widthCm: v })} />
         <NumberField label="Altezza" suffix="cm" value={heightOf(el)} onChange={(v) => up({ heightCm: v })} />
         <NumberField label="Orizzontale" suffix="cm" value={el.xCm} onChange={(v) => up({ xCm: v })} />
-        <NumberField label={el.zone.startsWith('sleeve') ? 'Dalla spalla' : 'Sotto il collo'} suffix="cm" value={el.yCm} onChange={(v) => up({ yCm: v })} />
+        <NumberField label={zoneReference(el.zone, shape)} suffix="cm" value={el.yCm} onChange={(v) => up({ yCm: v })} />
         <NumberField label="Rotazione" suffix="°" step={5} value={el.rotation} onChange={(v) => up({ rotation: ((Math.round(v) + 540) % 360) - 180 })} />
         <div className="flex items-end gap-1">
           {!isText && (
@@ -147,7 +151,8 @@ function AreaCard({ api, el, index }: { api: ConfiguratorApi; el: PlacedElement;
         </div>
       </div>
 
-      {el.zone === 'front' && (
+      {/* posizioni sul petto: solo sul davanti intero dei capi superiori */}
+      {el.zone === 'front' && !el.slot && !api.isBottomShape && shape !== 'backpack' && shape !== 'socks' && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-600"><Heart className="h-3.5 w-3.5" aria-hidden /> Posizione rapida</span>
           {SPOTS.map((s) => <Button key={s.value} size="sm" variant="ghost" onClick={() => api.placeElement(el.id, s.value)}>{s.label}</Button>)}
@@ -184,21 +189,31 @@ function AreaCard({ api, el, index }: { api: ConfiguratorApi; el: PlacedElement;
 
 export function PrintAreasSection({ api, library }: { api: ConfiguratorApi; library: CustomizationAsset[] }) {
   const zones = api.printZones
-  const [zoneKey, setZoneKey] = useState<PrintZone>(zones[0]?.zone ?? 'front')
+  const [zoneId, setZoneId] = useState<string | null>(zones[0]?.id ?? null)
   const [libOpen, setLibOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const zone = zones.find((z) => z.zone === zoneKey) ?? zones[0]
+  const zone = zones.find((z) => z.id === zoneId) ?? zones[0]
   if (!zone) return null
+  const shape = api.shapeOf(api.elementKit)
   const libItems = library.filter((a) => a.kind !== 'pattern')
-  const inZone = api.elements.filter((e) => e.technique && e.zone === zone.zone && (e.kitItemId ?? null) === api.elementKit)
+  const inZone = api.elements.filter((e) => e.technique && inArea(e, zone.zone, zone.slot, api.elementKit))
   const list = api.elements.filter((e) => (e.kitItemId ?? null) === api.elementKit)
   const full = inZone.length >= zone.max_items
   const techs = api.techniquesFor(zone)
+  const consult = `/contatti?prodotto=${encodeURIComponent(api.product.slug)}${api.config.variantId ? `&colore=${encodeURIComponent(api.config.variantId)}` : ''}`
+
+  /** Sceglie l'area e porta il modello sul lato giusto (fronte, retro o fianco dello zaino). */
+  const pick = (z: PrintZoneRow) => {
+    setZoneId(z.id)
+    setError(null)
+    if (z.zone === 'front' || z.zone === 'back') api.setView(z.zone)
+    else if (hasSidePanels(shape)) api.setSideView(z.zone)
+  }
 
   const add = async (kind: 'graphic' | 'text', source?: Parameters<ConfiguratorApi['addElement']>[3]) => {
     setError(null)
     try {
-      const r = await api.addElement(kind, zone.zone, 'x', source)
+      const r = await api.addElement(kind, zone.zone, 'x', source, zone.slot)
       if (r.error) setError(r.error)
       else if (r.report?.blocking) setError(r.report.messages.find((m) => m.level === 'error')?.text ?? 'File non valido.')
     } catch (e) {
@@ -207,24 +222,28 @@ export function PrintAreasSection({ api, library }: { api: ConfiguratorApi; libr
   }
 
   const seg = (on: boolean) => cn('inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors', on ? 'bg-ink-900 text-white' : 'text-ink-600 hover:text-ink-900')
-  const layout = api.layoutOf(zone.zone, api.elementKit)
-  const usable = api.usableFor(zone.zone, api.elementKit)
+  const layout = api.layoutOf(zone.zone, api.elementKit, zone.slot)
+  const usable = api.usableFor(zone.zone, api.elementKit, zone.slot)
 
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-ink-200 bg-ink-50 p-4">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Zona di stampa">
-          {zones.map((z) => (
-            <button key={z.id} type="button" onClick={() => setZoneKey(z.zone)} aria-pressed={z.zone === zone.zone}
-              className={cn('h-10 rounded-full px-4 text-sm font-semibold transition-colors', z.zone === zone.zone ? 'bg-ink-900 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-200 hover:ring-ink-400')}>
-              {ZONE_LABEL[z.zone]}
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Area di stampa">
+          {zones.map((z) => {
+            const n = api.elements.filter((e) => e.technique && inArea(e, z.zone, z.slot, api.elementKit)).length
+            return (
+              <button key={z.id} type="button" onClick={() => pick(z)} aria-pressed={z.id === zone.id}
+                className={cn('inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-left text-sm font-semibold transition-colors', z.id === zone.id ? 'bg-ink-900 text-white' : 'bg-white text-ink-700 ring-1 ring-ink-200 hover:ring-ink-400')}>
+                {areaLabel(z, shape)}
+                {n > 0 && <span className={cn('rounded-full px-1.5 text-2xs tabular-nums', z.id === zone.id ? 'bg-white/20' : 'bg-ink-100')}>{n}</span>}
+              </button>
+            )
+          })}
         </div>
         <p className="mt-3 text-sm text-ink-600">
           Area di stampa {fmt(Number(zone.width_cm))} × {fmt(Number(zone.height_cm))} cm
           {usable && (usable.x2 - usable.x1 < Number(zone.width_cm) - 0.05 || usable.y2 - usable.y1 < Number(zone.height_cm) - 0.05) && <> (libero {fmt(usable.x2 - usable.x1)} × {fmt(usable.y2 - usable.y1)} cm accanto a nome, numero o loghi scelti)</>}
-          {' · '}fino a {zone.max_items} {zone.max_items === 1 ? 'area' : 'aree'}
+          {' · '}fino a {zone.max_items} {zone.max_items === 1 ? 'grafica o testo' : 'grafiche o testi'}
           {' · '}{[zone.allow_graphic && 'grafiche', zone.allow_text && 'testi'].filter(Boolean).join(' e ')}
           {techs.length > 0 && <> · {techs.map((t) => `${TECHNIQUE_LABEL[t.code]}${Number(t.max_price) > 0 ? ` ${formatPrice(t.min_price)}–${formatPrice(t.max_price)}` : ''}`).join(', ')}</>}
         </p>
@@ -232,7 +251,7 @@ export function PrintAreasSection({ api, library }: { api: ConfiguratorApi; libr
           <p className="text-xs font-medium text-ink-600">Disposizione</p>
           <div className="mt-1.5 inline-flex flex-wrap rounded-xl bg-white p-0.5 ring-1 ring-ink-200" role="group" aria-label="Disposizione delle aree">
             {LAYOUTS.map((l) => (
-              <button key={l.value} type="button" className={seg(layout === l.value)} aria-pressed={layout === l.value} title={l.hint} onClick={() => api.setLayout(zone.zone, l.value)}>
+              <button key={l.value} type="button" className={seg(layout === l.value)} aria-pressed={layout === l.value} title={l.hint} onClick={() => api.setLayout(zone.zone, l.value, zone.slot)}>
                 <l.icon className="h-4 w-4" aria-hidden /> {l.label}
               </button>
             ))}
@@ -251,10 +270,17 @@ export function PrintAreasSection({ api, library }: { api: ConfiguratorApi; libr
           )}
           {zone.allow_text && <Button size="sm" variant="secondary" disabled={full} icon={<Type className="h-4 w-4" />} onClick={() => void add('text')}>Aggiungi testo</Button>}
         </div>
-        {full && <p className="mt-2 text-xs text-ink-500">Hai raggiunto il numero massimo di aree per questa zona.</p>}
+        {full && <p className="mt-2 text-xs text-ink-500">Hai raggiunto il numero massimo per quest’area.</p>}
       </div>
       {error && <p role="alert" className="text-sm font-medium text-danger-600">{error}</p>}
       {list.length > 0 && <ul className="space-y-3">{list.map((el, i) => <AreaCard key={el.id} api={api} el={el} index={i} />)}</ul>}
+      <p className="flex gap-2 text-sm text-ink-600">
+        <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-ink-400" aria-hidden />
+        <span>
+          Ti serve una posizione o una lavorazione non prevista qui?{' '}
+          <Link to={consult} className="font-semibold text-ink-900 underline underline-offset-4">Richiedi una consulenza</Link>
+        </span>
+      </p>
 
       <Modal open={libOpen} onClose={() => setLibOpen(false)} title="Libreria grafiche" size="lg">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">

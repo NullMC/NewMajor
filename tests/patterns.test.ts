@@ -5,8 +5,10 @@ import { elementCenterMm, elementCornersMm, placementIssue } from '../src/lib/pa
 import { offsetOutline } from '../src/lib/production/offset'
 import { layoutPieces } from '../src/lib/production/layout'
 import { buildPlan, type ProductionPiece } from '../src/lib/production/plan'
-import { boxesOverlap, distribute, elementBox, elementIssues, insideBox, nextSlot, quickSpot, usableBox, type Box } from '../src/lib/printing'
-import { largestTorsoBox } from '../src/lib/patterns/placement'
+import { boxesOverlap, distribute, elementBox, elementIssues, findZone, insideBox, nextSlot, quickSpot, usableBox, type Box } from '../src/lib/printing'
+import { areaLabel, largestTorsoBox, zoneAnchorText, zoneLabel, zoneReference } from '../src/lib/patterns/placement'
+import { sidePanelMm } from '../src/features/configurator/garment/sidePanels'
+import { virtualPiece } from '../src/features/configurator/garment/elements'
 import { bandPolygons, legSideLine, longIntervals, longWidthMm } from '../src/lib/patterns/bands'
 import { FIT_ROWS, fitTable, fitUv } from '../src/features/configurator/garment/pieces'
 import { PATTERNS, patternLayers, patternSvg, piecePattern } from '../src/lib/patterns/templates'
@@ -435,6 +437,41 @@ console.log('\nAnteprima d’ordine in piano')
       ? ok(`pantaloncino in piano (${side}): gambe unite sopra il cavallo, aperte di ${hemGap.toFixed(0)} mm in fondo`)
       : fail(JSON.stringify({ side, overlaps, hemGap }))
   }
+}
+
+console.log('\nPiù aree per lato (zaini, capi con zip)')
+{
+  const base = { product_id: 'p', kit_item_id: null, allow_graphic: true, allow_text: true, techniques: ['dtf'], sort_order: 0 }
+  const zones = [
+    { ...base, id: 't', zone: 'front', slot: 'top', label: 'Frontale superiore', x_cm: -14, y_cm: 4, width_cm: 28, height_cm: 25, max_items: 1 },
+    { ...base, id: 'b', zone: 'front', slot: 'bottom', label: 'Frontale inferiore', x_cm: -14, y_cm: 33, width_cm: 28, height_cm: 11, max_items: 2 },
+    { ...base, id: 's', zone: 'sleeve_left', slot: '', label: null, x_cm: -8, y_cm: 6, width_cm: 16, height_cm: 23, max_items: 1 },
+  ] as never[]
+  const tech = [{ code: 'dtf', name: 'DTF', min_price: 1.5, max_price: 5, all_over_only: false, is_active: true, sort_order: 0 }] as never
+  findZone(zones, 'front', null, 'bottom')?.id === 'b' && findZone(zones, 'front', null)?.id === undefined && findZone(zones, 'sleeve_left', null, undefined)?.id === 's'
+    ? ok('l’area si trova per lato e chiave (assente = area unica del lato)') : fail('findZone')
+  const el = (id: string, slot: string | undefined, yCm: number) => ({ id, kind: 'text', zone: 'front', slot, text: 'X', xCm: 0, yCm, widthCm: 10, heightCm: 4, rotation: 0, technique: 'dtf' }) as never
+  const top1 = el('1', 'top', 10), bottom1 = el('2', 'bottom', 38), bottom2 = el('3', 'bottom', 38)
+  const all = [top1, el('2', 'bottom', 36), el('3', 'bottom', 41)]
+  elementIssues(top1, all, zones, tech, false).length === 0 && elementIssues(all[1], all, zones, tech, false).length === 0
+    ? ok('una grafica sopra e due sotto la zip: ognuna nel limite della sua area') : fail(JSON.stringify(elementIssues(all[1], all, zones, tech, false)))
+  elementIssues(top1, [top1, el('4', 'top', 20)], zones, tech, false).includes('too_many') ? ok('troppe grafiche nella stessa area: segnalato') : fail('too_many per area')
+  elementIssues(el('5', 'top', 38), [], zones, tech, false).includes('outside') ? ok('grafica dell’area superiore spostata sotto la zip: fuori area') : fail('outside')
+  elementIssues(el('6', undefined, 10), [], zones, tech, false).includes('no_zone') ? ok('grafica senza area su un lato con sole aree con nome: area non disponibile') : fail('no_zone')
+  elementIssues(bottom1, [bottom1, bottom2], zones, tech, false).includes('overlap') ? ok('sovrapposizioni controllate su tutto il lato') : fail('overlap')
+  zoneLabel('sleeve_left', 'backpack') === 'Laterale destro' && zoneLabel('sleeve_right', 'backpack') === 'Laterale sinistro' && zoneLabel('front', 'tshirt') === 'Davanti'
+    && areaLabel({ zone: 'front', label: 'Frontale inferiore' }, 'backpack') === 'Frontale inferiore' && areaLabel({ zone: 'back', label: null }, 'tshirt') === 'Dietro'
+    ? ok('nomi dei lati per sagoma (zaino: frontale e laterali) e nomi delle aree') : fail(`${zoneLabel('sleeve_left', 'backpack')} ${zoneLabel('front', 'tshirt')} ${areaLabel({ zone: 'back', label: null }, 'tshirt')}`)
+  zoneReference('front', 'backpack') === 'Dal bordo superiore' && zoneReference('front', 'shorts') === 'Dalla vita' && zoneReference('sleeve_left', 'tshirt') === 'Dalla spalla'
+    && zoneReference('front', 'hoodie') === 'Sotto il collo' && zoneAnchorText('sleeve_right', 'backpack') === 'centro del bordo superiore'
+    ? ok('riferimento delle misure per sagoma: bordo superiore, vita, spalla, collo') : fail('zoneReference')
+  const side = sidePanelMm('backpack')
+  const sp = virtualPiece('backpack', 'sleeve_left', null)
+  const sb = bounds(sp.outline)
+  side && near(side.width, 159, 3) && near(side.height, 461, 3) && near(sb.width, side.width, 1) && sp.anchor.y === 0 && sidePanelMm('tshirt') === null
+    ? ok(`fianco dello zaino: ${side.width}×${side.height} mm, riferimento al centro del bordo superiore`) : fail(JSON.stringify({ side, sb }))
+  errorMessage('customization_not_allowed:CANARY').includes('consulenza') && errorMessage('too_many_in_zone:front:3').includes('3') && errorMessage('element_outside_zone:front').includes('esce')
+    ? ok('errori del server sulle aree di stampa in italiano') : fail(errorMessage('too_many_in_zone:front:3'))
 }
 
 console.log('\nPagine che non si scaricano')

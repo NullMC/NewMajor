@@ -9,7 +9,9 @@ import { drawPanelEdges } from './garment/panel'
 import type { ModelShape } from '@/types/db'
 import { SHAPE_LABEL } from './garment/shapes'
 import { PlacementEditor } from './PlacementEditor'
-import { ZONE_LABEL } from '@/lib/patterns/placement'
+import { areaLabel, zoneLabel } from '@/lib/patterns/placement'
+import { findZone } from '@/lib/printing'
+import { hasSidePanels } from './garment/sidePanels'
 
 // Un componente lazy che non si è scaricato resta in errore: per riprovare serve un lazy nuovo.
 const loadViewer = () => lazy(() => import('./garment/GarmentViewer'))
@@ -35,11 +37,15 @@ export function ConfiguratorViewer({ api }: { api: ConfiguratorApi }) {
   const [mode, setMode] = useState<'3d' | '2d'>(webgl ? '3d' : '2d')
   const [resetToken, setResetToken] = useState(0)
   const [GarmentViewer, setGarmentViewer] = useState(loadViewer)
-  const { product, view, setView, frontCanvas, backCanvas, version, shape, guides, setGuides } = api
+  const { product, view, setView, sideView, setSideView, frontCanvas, backCanvas, version, shape, guides, setGuides } = api
+  // laterali stampabili (zaino): viste dei fianchi, solo nel 3D
+  const sides = hasSidePanels(shape) && mode === '3d'
 
   // con un logo/sponsor selezionato la vista diventa l'editor di posizionamento sul pezzo reale
   const selected = api.elements.find((e) => e.id === api.selectedElement) ?? null
   const placePiece = selected ? api.pieceFor(selected.zone, selected.kitItemId ?? null) : null
+  const selectedZone = selected ? findZone(product.print_zones ?? [], selected.zone, selected.kitItemId, selected.slot) : null
+  const selectedShape = selected ? api.shapeOf(selected.kitItemId ?? null) : shape
 
   const seg = (active: boolean) =>
     cn('h-9 rounded-lg px-3 text-xs font-semibold transition-colors', active ? 'bg-ink-900 text-white' : 'text-ink-600 hover:text-ink-900')
@@ -60,7 +66,7 @@ export function ConfiguratorViewer({ api }: { api: ConfiguratorApi }) {
         {selected && placePiece ? (
           <div className="absolute inset-0 flex flex-col p-3 sm:p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-ink-900">{ZONE_LABEL[selected.zone]} <span className="font-normal text-ink-500">· {placePiece.virtual ? 'misure reali in cm' : `pezzo reale, taglia ${placePiece.size}`}</span></p>
+              <p className="text-sm font-semibold text-ink-900">{selectedZone ? areaLabel(selectedZone, selectedShape) : zoneLabel(selected.zone, selectedShape)} <span className="font-normal text-ink-500">· {placePiece.virtual ? 'misure reali in cm' : `pezzo reale, taglia ${placePiece.size}`}</span></p>
               <button type="button" onClick={() => api.setSelectedElement(null)} className="h-8 rounded-lg bg-ink-900 px-3 text-xs font-semibold text-white">Fatto</button>
             </div>
             <div className="min-h-0 flex-1"><PlacementEditor api={api} zone={selected.zone} piece={placePiece} baseColor={api.baseColor} /></div>
@@ -80,7 +86,7 @@ export function ConfiguratorViewer({ api }: { api: ConfiguratorApi }) {
             )}
           >
             <Suspense fallback={<div className="flex h-full items-center justify-center text-ink-400"><Spinner label="Caricamento anteprima 3D" /></div>}>
-              <GarmentViewer shape={shape} front={frontCanvas} back={backCanvas} version={version} view={view} baseColor={api.baseColor} sleeves={api.sleeveCanvases} pieces={api.pieceSet} trimColor={api.trimColor} resetToken={resetToken} className="!absolute inset-0 touch-none" />
+              <GarmentViewer shape={shape} front={frontCanvas} back={backCanvas} version={version} view={view} turn={sides ? sideView : null} baseColor={api.baseColor} sleeves={api.sleeveCanvases} pieces={api.pieceSet} trimColor={api.trimColor} resetToken={resetToken} className="!absolute inset-0 touch-none" />
             </Suspense>
           </ErrorBoundary>
         ) : (
@@ -103,8 +109,14 @@ export function ConfiguratorViewer({ api }: { api: ConfiguratorApi }) {
 
       <div className="glass glass-light flex flex-wrap items-center justify-between gap-2 !rounded-none p-2">
         <div className="flex rounded-xl bg-ink-100 p-0.5" role="group" aria-label="Lato visualizzato">
-          <button type="button" className={seg(view === 'front')} aria-pressed={view === 'front'} onClick={() => setView('front')}>Fronte</button>
-          <button type="button" className={seg(view === 'back')} aria-pressed={view === 'back'} onClick={() => setView('back')}>Retro</button>
+          <button type="button" className={seg(view === 'front' && !(sides && sideView))} aria-pressed={view === 'front' && !(sides && sideView)} onClick={() => setView('front')}>Fronte</button>
+          <button type="button" className={seg(view === 'back' && !(sides && sideView))} aria-pressed={view === 'back' && !(sides && sideView)} onClick={() => setView('back')}>Retro</button>
+          {sides && (['sleeve_right', 'sleeve_left'] as const).map((z) => (
+            <button key={z} type="button" className={seg(sideView === z)} aria-pressed={sideView === z} onClick={() => setSideView(z)}
+              aria-label={zoneLabel(z, shape)} title={zoneLabel(z, shape)}>
+              {z === 'sleeve_right' ? 'Lato sx' : 'Lato dx'}
+            </button>
+          ))}
         </div>
         <div className="flex items-center gap-1">
           <button

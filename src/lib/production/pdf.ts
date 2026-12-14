@@ -383,7 +383,6 @@ function specPage(doc: PDFDocument, font: PDFFont, bold: PDFFont, meta: PdfMeta,
   const head = ['#', 'Area', 'Tecnica', 'Misure (cm)', 'Posizione (cm)', 'Rotazione']
   head.forEach((h, i) => text(h, cols[i], y, 8, bold))
   y -= 6
-  const isSleeve = sheet.zone === 'sleeve_left' || sheet.zone === 'sleeve_right'
   for (const [i, it] of sheet.items.entries()) {
     if (y < 18) break
     const xs = it.xCm === 0 ? 'centrata' : `${cm(Math.abs(it.xCm))} a ${it.xCm > 0 ? 'destra' : 'sinistra'}`
@@ -394,5 +393,5 @@ function specPage(doc: PDFDocument, font: PDFFont, bold: PDFFont, meta: PdfMeta,
     row.forEach((v, j) => text(v, cols[j], y, 8))
     y -= 5.5
   }
-  text(`Posizione: centro dell'area rispetto al riferimento (punto oro: ${isSleeve ? 'sommità della manica' : 'centro collo / centro vita'}), guardando il capo dall'esterno.`, 15, 12, 7, font, rgb(0.35, 0.35, 0.4))
+  text(`Posizione: centro dell'area rispetto al riferimento (punto oro: ${sheet.anchorText}), guardando il capo dall'esterno.`, 15, 12, 7, font, rgb(0.35, 0.35, 0.4))
 }

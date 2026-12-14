@@ -28,7 +28,7 @@
 
 import type { AssetRef, BandConfig, Configuration, PlacedElement, PrintZone, SectionKey, TechniqueCode, TextStyle } from '@/types/config'
 import type { CustomizationArea, ModelShape, PrintTechnique, PrintZoneRow, ProductDetail } from '@/types/db'
-import { anchorOf, elementCenterMm, elementCornersMm, elementHeightCm, SECTION_LABEL } from '@/lib/patterns/placement'
+import { anchorOf, areaLabel, elementCenterMm, elementCornersMm, elementHeightCm, zoneAnchorText, zoneLabel } from '@/lib/patterns/placement'
 import { bounds, cleanOutline, pointInPolygon, type PieceAnchor, type PieceKind, type Vec } from '@/lib/patterns/geometry'
 import { elementPrice, findZone } from '@/lib/printing'
 import { bandPolygons, hasStripes, stripeShapes, type StripeShape } from '@/lib/patterns/bands'
@@ -134,6 +134,8 @@ export interface SpecSheet {
   componentLabel: string
   zone: PrintZone
   zoneLabel: string
+  /** Punto di riferimento delle misure (es. "centro collo", "centro del bordo superiore"). */
+  anchorText: string
   /** Pezzo del disegno: taglia di riferimento del cartamodello o sagoma indicativa. */
   pieceName: string
   size: string | null
@@ -214,13 +216,15 @@ export function buildPlan(input: PlanInput): PlanResult {
       const items: SpecItem[] = zEls.map((e) => {
         const n = (kindIndex.get(e.kind) ?? 0) + 1
         kindIndex.set(e.kind, n)
-        const label = `${KIND_LABEL[e.kind]} ${n}${e.kind === 'text' && e.text ? ` “${e.text}”` : ''}`
-        const z = findZone(zones, zone, comp.id)
+        const z = findZone(zones, zone, comp.id, e.slot)
+        // sui lati con più aree (es. sopra e sotto la zip) l'area è indicata accanto all'elemento
+        const area = e.slot && z ? ` · ${areaLabel(z, comp.shape)}` : ''
+        const label = `${KIND_LABEL[e.kind]} ${n}${e.kind === 'text' && e.text ? ` “${e.text}”` : ''}${area}`
         const t = input.techniques?.find((x) => x.code === e.technique)
         const heightCm = Math.round(elementHeightCm(e) * 10) / 10
         if (e.technique === 'dtf') {
           transfers.push({
-            id: `${keyOf(comp.id)}-${e.id}`, componentLabel: comp.label, zone, label: `${label} · ${SECTION_LABEL[zone]}`,
+            id: `${keyOf(comp.id)}-${e.id}`, componentLabel: comp.label, zone, label: `${label}${area ? '' : ` · ${zoneLabel(zone, comp.shape)}`}`,
             kind: e.kind === 'text' ? 'text' : 'image', asset: e.asset, text: e.text?.toUpperCase(), textStyle: e.kind === 'text' ? elementTextStyle(e) : undefined,
             w: e.widthCm * 10, h: heightCm * 10, copies: garments,
           })
@@ -233,7 +237,7 @@ export function buildPlan(input: PlanInput): PlanResult {
         }
       })
       specs.push({
-        id: `${keyOf(comp.id)}-${zone}`, componentLabel: comp.label, zone, zoneLabel: SECTION_LABEL[zone],
+        id: `${keyOf(comp.id)}-${zone}`, componentLabel: comp.label, zone, zoneLabel: zoneLabel(zone, comp.shape), anchorText: zoneAnchorText(zone, comp.shape),
         pieceName: piece.name, size: real ? real.size : null, outline: piece.outline, anchor: anchorOf(piece),
         virtual: !real, garments, items,
       })

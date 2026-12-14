@@ -48,9 +48,17 @@ export function elementBox(el: Pick<PlacedElement, 'xCm' | 'yCm' | 'widthCm' | '
 export const insideBox = (b: Box, z: Box) => b.x1 >= z.x1 - TOL && b.y1 >= z.y1 - TOL && b.x2 <= z.x2 + TOL && b.y2 <= z.y2 + TOL
 export const boxesOverlap = (a: Box, b: Box) => a.x1 < b.x2 - TOL && b.x1 < a.x2 - TOL && a.y1 < b.y2 - TOL && b.y1 < a.y2 - TOL
 
-/** Zona di stampa per zona e componente (null se il prodotto non la prevede). */
-export function findZone(zones: PrintZoneRow[], zone: PrintZone, kitItemId: string | null | undefined): PrintZoneRow | null {
-  return zones.find((z) => z.zone === zone && (z.kit_item_id ?? null) === (kitItemId ?? null)) ?? null
+/**
+ * Area di stampa per lato, area del lato (`slot`, '' = area unica) e componente; null se il
+ * prodotto non la prevede.
+ */
+export function findZone(zones: PrintZoneRow[], zone: PrintZone, kitItemId: string | null | undefined, slot?: string | null): PrintZoneRow | null {
+  return zones.find((z) => z.zone === zone && (z.slot ?? '') === (slot ?? '') && (z.kit_item_id ?? null) === (kitItemId ?? null)) ?? null
+}
+
+/** L'elemento sta nell'area indicata (stesso lato, area e componente). */
+export function inArea(el: Pick<PlacedElement, 'zone' | 'slot' | 'kitItemId'>, zone: PrintZone, slot: string | null | undefined, kitItemId: string | null | undefined): boolean {
+  return el.zone === zone && (el.slot ?? '') === (slot ?? '') && (el.kitItemId ?? null) === (kitItemId ?? null)
 }
 
 /** Prezzo di un'area: minimo + (area / area massima della zona) × (massimo − minimo). */
@@ -64,15 +72,16 @@ export function elementPrice(el: Pick<PlacedElement, 'widthCm' | 'heightCm' | 'a
 export type ElementIssue = 'no_zone' | 'outside' | 'overlap' | 'overlap_fixed' | 'technique' | 'category' | 'too_many' | 'empty_text'
 
 /**
- * Problemi di un'area rispetto alla sua zona, alle altre aree della stessa zona e alle aree fisse
- * dell'admin in uso sullo stesso lato (`blocked`, in cm come le aree).
+ * Problemi di un'area rispetto alla sua area di stampa, alle altre aree dello stesso lato (nessuna
+ * sovrapposizione, anche tra aree diverse) e alle aree fisse dell'admin in uso sullo stesso lato
+ * (`blocked`, in cm come le aree). Il numero massimo vale per area.
  */
 export function elementIssues(
   el: PlacedElement, all: PlacedElement[], zones: PrintZoneRow[], techniques: PrintTechnique[], allOverAllowed: boolean, blocked: Box[] = [],
 ): ElementIssue[] {
   if (!el.technique) return []
   const out: ElementIssue[] = []
-  const z = findZone(zones, el.zone, el.kitItemId)
+  const z = findZone(zones, el.zone, el.kitItemId, el.slot)
   if (!z) return ['no_zone']
   const t = techniques.find((x) => x.code === el.technique)
   if (!t || !t.is_active || !z.techniques.includes(el.technique) || (t.all_over_only && !allOverAllowed)) out.push('technique')
@@ -80,10 +89,10 @@ export function elementIssues(
   if (el.kind === 'text' && !el.text?.trim()) out.push('empty_text')
   const box = elementBox(el)
   if (!insideBox(box, zoneBox(z))) out.push('outside')
-  const same = all.filter((o) => o.technique && o.zone === el.zone && (o.kitItemId ?? null) === (el.kitItemId ?? null))
-  if (same.some((o) => o.id !== el.id && boxesOverlap(box, elementBox(o)))) out.push('overlap')
+  const side = all.filter((o) => o.technique && o.zone === el.zone && (o.kitItemId ?? null) === (el.kitItemId ?? null))
+  if (side.some((o) => o.id !== el.id && boxesOverlap(box, elementBox(o)))) out.push('overlap')
   if (blocked.some((b) => boxesOverlap(box, b))) out.push('overlap_fixed')
-  if (same.length > z.max_items) out.push('too_many')
+  if (side.filter((o) => (o.slot ?? '') === (el.slot ?? '')).length > z.max_items) out.push('too_many')
   return out
 }
 

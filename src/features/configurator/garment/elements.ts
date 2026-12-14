@@ -14,6 +14,7 @@ import {
   type StripeShape,
 } from '@/lib/patterns/bands'
 import { MODEL_OUTLINES } from './outlines'
+import { sidePanelMm } from './sidePanels'
 import { drawFittedText } from './panel'
 
 /** Larghezza del poligono alla quota y (distanza tra la prima e l'ultima intersezione). */
@@ -99,6 +100,12 @@ export function silhouetteUnitsPerMm(shape: ModelShape): number {
  */
 export function virtualPiece(shape: ModelShape, zone: PrintZone, kitItemId: string | null): ZonePiece {
   if (zone === 'sleeve_left' || zone === 'sleeve_right') {
+    // laterali dello zaino: il fianco del corpo, riferimento al centro del bordo superiore
+    const side = sidePanelMm(shape)
+    if (side) {
+      const hw = side.width / 2
+      return { kitItemId, zone, size: '—', name: 'Laterale', outline: [[-hw, 0], [hw, 0], [hw, -side.height], [-hw, -side.height]], anchor: { x: 0, y: 0 }, virtual: true }
+    }
     const long = !['tshirt', 'polo', 'tank', 'shorts', 'track_pants', 'skirt', 'backpack', 'socks'].includes(shape)
     const h = long ? 600 : 250
     return { kitItemId, zone, size: '—', name: 'Manica', outline: [[-190, 0], [190, 0], [190, -h], [-190, -h]], anchor: { x: 0, y: 0 }, virtual: true }
@@ -181,6 +188,8 @@ export function drawSleeve(
   fill?: CanvasImageSource | null,
   band?: { image: CanvasImageSource; widthMm: number } | null,
   stripes?: StripeShape[] | null,
+  /** Aree di stampa da tratteggiare (cm dal riferimento) e colore del tratteggio; solo in modifica. */
+  guides?: { zones: Box[]; color: string } | null,
 ) {
   const b = bounds(piece.outline)
   const w = Math.max(1, Math.round(b.width * SLEEVE_PX_PER_MM)), h = Math.max(1, Math.round(b.height * SLEEVE_PX_PER_MM))
@@ -240,6 +249,18 @@ export function drawSleeve(
     ctx.rotate(((e.rotation || 0) * Math.PI) / 180)
     const ew = e.widthCm * 10 * SLEEVE_PX_PER_MM, eh = elementHeightCm(e) * 10 * SLEEVE_PX_PER_MM
     ctx.drawImage(img, -ew / 2, -eh / 2, ew, eh)
+    ctx.restore()
+  }
+  if (guides?.zones.length) {
+    const [ax, ay] = anchorOf(piece)
+    ctx.save()
+    ctx.lineWidth = Math.max(2, 1.6 * SLEEVE_PX_PER_MM)
+    ctx.setLineDash([ctx.lineWidth * 3, ctx.lineWidth * 2.4])
+    ctx.strokeStyle = guides.color
+    for (const z of guides.zones) {
+      const x = (ax + z.x1 * 10 - b.minX) * SLEEVE_PX_PER_MM, y = (b.maxY - (ay - z.y1 * 10)) * SLEEVE_PX_PER_MM
+      ctx.strokeRect(x, y, (z.x2 - z.x1) * 10 * SLEEVE_PX_PER_MM, (z.y2 - z.y1) * 10 * SLEEVE_PX_PER_MM)
+    }
     ctx.restore()
   }
 }

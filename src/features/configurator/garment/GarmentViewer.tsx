@@ -15,6 +15,9 @@ import { buildPanelGeometry } from './geometry'
 import { hasPieceMeshes, ModelGarment, PieceGarment, useGarmentModel, type SleeveTexture } from './ModelGarment'
 import type { PieceSet } from './pieces'
 
+/** Vista di un fianco: sleeve_left = lato verso +x (laterale destro dello zaino). */
+export type SideTurn = 'sleeve_left' | 'sleeve_right'
+
 function usePanelTexture(canvas: HTMLCanvasElement | null, version: number, flipY = true) {
   const { gl, invalidate } = useThree()
   // Una texture WebGL non può cambiare dimensioni dopo il primo caricamento: quando il canvas
@@ -47,8 +50,9 @@ function useSleeve(s: SleeveCanvas | null | undefined, version: number): SleeveT
   return useMemo(() => (texture && s ? { texture, rect: s.rect, anchor: s.anchor, full: !!s.full } : null), [texture, rectKey]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-function Garment({ shape, front, back, version, view, baseColor, sleeves, pieces, trimColor }: {
-  shape: ModelShape; front: HTMLCanvasElement | null; back: HTMLCanvasElement | null; version: number; view: 'front' | 'back'; baseColor: string
+function Garment({ shape, front, back, version, view, turn, baseColor, sleeves, pieces, trimColor }: {
+  shape: ModelShape; front: HTMLCanvasElement | null; back: HTMLCanvasElement | null; version: number; view: 'front' | 'back'
+  turn?: SideTurn | null; baseColor: string
   sleeves?: { left?: SleeveCanvas | null; right?: SleeveCanvas | null }
   pieces?: PieceSet | null; trimColor?: string
 }) {
@@ -85,9 +89,10 @@ function Garment({ shape, front, back, version, view, baseColor, sleeves, pieces
   const backTex = usePanelTexture(back, version)
   const group = useRef<THREE.Group>(null)
   const { invalidate } = useThree()
-  const target = view === 'front' ? 0 : Math.PI
+  // laterali (zaino): il fianco verso +x (sleeve_left) si porta davanti alla camera ruotando di -90°
+  const target = turn === 'sleeve_left' ? -Math.PI / 2 : turn === 'sleeve_right' ? Math.PI / 2 : view === 'front' ? 0 : Math.PI
 
-  useEffect(() => invalidate(), [view, invalidate])
+  useEffect(() => invalidate(), [view, turn, invalidate])
   useFrame((_, dt) => {
     const g = group.current
     if (!g) return
@@ -163,6 +168,8 @@ export interface GarmentViewerProps {
   back: HTMLCanvasElement | null
   version: number
   view: 'front' | 'back'
+  /** Vista di un fianco (laterali dello zaino) al posto di fronte/retro. */
+  turn?: SideTurn | null
   /** Colore base del capo: usato sul modello 3D dove le grafiche non arrivano. */
   baseColor: string
   /** Elementi delle maniche (solo per i modelli 3D reali). */
@@ -174,7 +181,7 @@ export interface GarmentViewerProps {
   trimColor?: string
 }
 
-export default function GarmentViewer({ shape, front, back, version, view, baseColor, sleeves, resetToken = 0, className, pieces, trimColor }: GarmentViewerProps) {
+export default function GarmentViewer({ shape, front, back, version, view, turn, baseColor, sleeves, resetToken = 0, className, pieces, trimColor }: GarmentViewerProps) {
   return (
     <Canvas
       className={className}
@@ -189,8 +196,8 @@ export default function GarmentViewer({ shape, front, back, version, view, baseC
       <directionalLight position={[2.5, 3, 4]} intensity={1.6} />
       <directionalLight position={[-3, 1.5, -3]} intensity={0.9} />
       <directionalLight position={[0, -2, 3]} intensity={0.25} />
-      <Garment shape={shape} front={front} back={back} version={version} view={view} baseColor={baseColor} sleeves={sleeves} pieces={pieces} trimColor={trimColor} />
-      <Controls resetKey={`${view}-${shape}-${resetToken}`} />
+      <Garment shape={shape} front={front} back={back} version={version} view={view} turn={turn} baseColor={baseColor} sleeves={sleeves} pieces={pieces} trimColor={trimColor} />
+      <Controls resetKey={`${turn ?? view}-${shape}-${resetToken}`} />
     </Canvas>
   )
 }

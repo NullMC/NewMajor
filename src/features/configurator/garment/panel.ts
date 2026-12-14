@@ -74,6 +74,12 @@ function luminance(hex: string) {
 
 export const isDark = (hex: string) => luminance(hex) < 0.35
 
+/**
+ * Colore del tratteggio delle aree di stampa: oro chiaro sui capi scuri, oro scuro sui capi chiari
+ * (sul bianco l'oro chiaro quasi non si vede).
+ */
+export const guideColor = (base: string) => (isDark(base) ? 'rgba(214,184,124,.95)' : 'rgba(146,108,38,.95)')
+
 function tracePath(ctx: CanvasRenderingContext2D, pts: Pt[], shape: GarmentShape, w: number, h: number, close = true) {
   ctx.beginPath()
   pts.forEach((p, i) => {
@@ -247,8 +253,8 @@ export function drawPanel(canvas: HTMLCanvasElement, spec: PanelSpec, width = PA
     const [cx, cy] = toCanvas([r.cx, r.cy], shape.bounds, w, h)
     const sx = w / (shape.bounds.maxX - shape.bounds.minX)
     ctx.setLineDash([unit * 1, unit * 0.8])
-    ctx.lineWidth = unit * 0.4
-    ctx.strokeStyle = 'rgba(194,160,99,.85)'
+    ctx.lineWidth = unit * 0.45
+    ctx.strokeStyle = guideColor(spec.baseColor)
     ctx.strokeRect(cx - (r.w * sx) / 2, cy - (r.h * sx) / 2, r.w * sx, r.h * sx)
     ctx.setLineDash([])
   }
