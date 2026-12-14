@@ -5,6 +5,7 @@ export type ProductType = 'simple' | 'kit'
 export type Availability = 'in_stock' | 'on_request' | 'out_of_stock'
 /** Fornitura: a magazzino (disponibilità immediata) o ordinato al fornitore al momento dell'ordine. */
 export type SupplyMode = 'immediate' | 'on_demand'
+export type CustomizationMode = 'online' | 'consultation'
 export type ModelShape = 'tshirt' | 'longsleeve' | 'tank' | 'shorts' | 'polo' | 'hoodie' | 'track_jacket' | 'track_pants' | 'jacket' | 'puffer'
   | 'backpack' | 'socks' | 'leggings' | 'skirt'
 export type AreaSide = 'front' | 'back'
@@ -196,6 +197,11 @@ export interface Product {
   /** Sezione del catalogo: disponibilità immediata o print-on-demand. */
   supply_mode?: SupplyMode
   is_configurable: boolean
+  /**
+   * online = configuratore con anteprima 3D; consultation = configuratore 3D disattivato, la
+   * personalizzazione si concorda con una consulenza (online solo l'articolo neutro).
+   */
+  customization_mode?: CustomizationMode
   model_shape: ModelShape
   sizes: string[]
   min_quantity: number
@@ -257,7 +263,12 @@ export interface PrintZoneRow {
   id: string
   product_id: string
   kit_item_id: string | null
+  /** Lato del capo (sullo zaino le "maniche" sono i laterali). */
   zone: import('./config').PrintZone
+  /** Area del lato ('' = area unica): più aree sullo stesso lato, es. sopra e sotto la zip. */
+  slot: string
+  /** Nome dell'area mostrato al cliente (es. "Frontale superiore"); null = nome del lato. */
+  label: string | null
   x_cm: number
   y_cm: number
   width_cm: number

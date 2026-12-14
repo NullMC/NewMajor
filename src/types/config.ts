@@ -119,6 +119,8 @@ export interface PlacedElement {
   id: string
   kind: 'logo' | 'sponsor' | 'graphic' | 'text'
   zone: PrintZone
+  /** Area del lato (print_zones.slot); assente o '' = area unica del lato. */
+  slot?: string
   kitItemId?: string | null
   /** Grafica (assente per i testi). */
   asset?: AssetRef

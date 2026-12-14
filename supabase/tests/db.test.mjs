@@ -493,6 +493,63 @@ console.log('\nCategorie multiple e disponibilità per colore')
   hidden.length === 0 ? ok('categorie di un articolo non pubblicato nascoste') : fail('categorie visibili')
 }
 
+console.log('\nPiù aree per lato e personalizzazione su consulenza')
+{
+  const { p3 } = await as(admin.id, async () => {
+    const [p3] = await q(`insert into products (name, slug, base_price, is_published, model_shape) values ('Zaino aree', 'zaino-aree', 20, true, 'backpack') returning id`)
+    await q(`insert into print_zones (product_id, zone, slot, label, x_cm, y_cm, width_cm, height_cm, max_items, techniques) values
+      ($1, 'front', 'top', 'Frontale superiore', -14, 4, 28, 25, 2, '{screen,dtf}'),
+      ($1, 'front', 'bottom', 'Frontale inferiore', -14, 33, 28, 11, 1, '{dtf}'),
+      ($1, 'sleeve_left', 'top', 'Laterale destro superiore', -8, 6, 16, 23, 1, '{dtf}')`, [p3.id])
+    return { p3 }
+  })
+  ok('admin definisce più aree con nome sullo stesso lato')
+  await expectError('due aree con la stessa chiave sullo stesso lato', () => as(admin.id, () => q(`insert into print_zones (product_id, zone, slot, x_cm, y_cm, width_cm, height_cm, techniques) values ($1, 'front', 'top', 0, 0, 1, 1, '{dtf}')`, [p3.id])), 'duplicate key')
+  await expectError('chiave dell’area non valida', () => as(admin.id, () => q(`insert into print_zones (product_id, zone, slot, x_cm, y_cm, width_cm, height_cm, techniques) values ($1, 'back', 'Area Alta', 0, 0, 1, 1, '{dtf}')`, [p3.id])), 'check constraint')
+
+  const g = (over) => ({ id: 'g' + Math.random(), kind: 'graphic', zone: 'front', slot: 'top', technique: 'dtf', asset: { bucket: 'customer-uploads', path: `${c1.id}/graphics/g.png`, name: 'g.png' }, xCm: -7, yCm: 10, widthCm: 10, heightCm: 10, rotation: 0, ...over })
+  const cfg = (elements, extra = {}) => ({ version: 1, optionValueIds: [], areas: {}, roster: [], elements, ...extra })
+  const price = async (c) => Number((await as(null, () => q(`select compute_unit_price($1, $2) u`, [p3.id, JSON.stringify(c)])))[0].u)
+  const place = (c) => as(c1.id, async () => {
+    await q(`delete from cart_items`)
+    const [cart] = await q(`select id from carts where user_id=$1`, [c1.id])
+    await q(`insert into cart_items (cart_id, product_id, configuration, quantity) values ($1, $2, $3, 1)`, [cart.id, p3.id, JSON.stringify(c)])
+    return (await q(`select * from place_order('cash_on_delivery', $1)`, [JSON.stringify({ full_name: 'M', line1: 'V', city: 'B', postal_code: '70100' })]))[0]
+  })
+
+  // 10×10 su 28×25 = 700 cm²: 1,50 + 100/700 × 3,50 = 2,00; su 28×11 = 308 cm²: 1,50 + 100/308 × 3,50 = 2,64
+  ;(await price(cfg([g()]))) === 22 ? ok('prezzo sull’area superiore: 20 + 2,00') : fail(String(await price(cfg([g()]))))
+  ;(await price(cfg([g({ slot: 'bottom', yCm: 38.5 })]))) === 22.64 ? ok('prezzo sull’area inferiore (più piccola): 20 + 2,64') : fail(String(await price(cfg([g({ slot: 'bottom', yCm: 38.5 })]))))
+  await expectError('area senza chiave dove il lato ha solo aree con nome', () => place(cfg([g({ slot: undefined })])), 'zone_not_allowed')
+  await expectError('grafica dell’area inferiore posizionata in quella superiore', () => place(cfg([g({ slot: 'bottom' })])), 'element_outside_zone')
+  await expectError('tecnica ammessa solo nell’altra area', () => place(cfg([g({ slot: 'bottom', yCm: 38.5, technique: 'screen' })])), 'technique_not_allowed')
+  await expectError('numero massimo per area', () => place(cfg([g({ slot: 'bottom', xCm: -8, yCm: 38.5, widthCm: 8, heightCm: 8 }), g({ slot: 'bottom', xCm: 6, yCm: 38.5, widthCm: 8, heightCm: 8 })])), 'too_many_in_zone')
+  await expectError('chiave dell’area non testuale', () => place(cfg([g({ slot: 3 })])), 'invalid_element')
+  const o = await place(cfg([g(), g({ slot: 'bottom', yCm: 38.5 }), g({ zone: 'sleeve_left', xCm: 0, yCm: 15, widthCm: 8, heightCm: 8 })]))
+  const rows = await q(`select asset_meta from order_item_customizations c join order_items i on i.id = c.order_item_id where i.order_id = $1 order by area_name`, [o.order_id])
+  const labels = rows.map((r) => `${r.asset_meta.zone}/${r.asset_meta.slot}/${r.asset_meta.zoneLabel}/${r.asset_meta.shape}`).sort().join(', ')
+  labels === 'front/bottom/Frontale inferiore/backpack, front/top/Frontale superiore/backpack, sleeve_left/top/Laterale destro superiore/backpack'
+    ? ok(`ordine ${o.reference}: tre aree (frontale superiore e inferiore, laterale) salvate con chiave e nome dell’area`) : fail(labels)
+
+  // consulenza: niente personalizzazioni online, ordine neutro ammesso
+  await as(admin.id, () => q(`update products set customization_mode = 'consultation' where id = $1`, [p3.id]))
+  await expectError('articolo su consulenza: grafiche rifiutate', () => place(cfg([g()])), 'customization_not_allowed')
+  await expectError('articolo su consulenza: fasce rifiutate', () => place(cfg([], { bands: [{ mode: 'color', color: '#C62828' }] })), 'customization_not_allowed')
+  const neutral = await place(cfg([], { areas: { x: { enabled: false } } }))
+  neutral?.order_id ? ok('articolo su consulenza: ordine neutro (solo colore, taglie e quantità) accettato') : fail('ordine neutro')
+  await as(admin.id, () => q(`update products set customization_mode = 'online', is_configurable = false where id = $1`, [p3.id]))
+  await expectError('articolo non personalizzabile: grafiche rifiutate', () => place(cfg([g()])), 'customization_not_allowed')
+  await expectError('modalità di personalizzazione non valida', () => as(admin.id, () => q(`update products set customization_mode = 'offline' where id = $1`, [p3.id])), 'check constraint')
+  await as(admin.id, () => q(`update products set customization_mode = 'consultation', is_configurable = true where id = $1`, [p3.id]))
+
+  const [dup] = await as(admin.id, () => q(`select admin_duplicate_product($1) id`, [p3.id]))
+  const dz = await q(`select zone, slot, label from print_zones where product_id = $1 order by zone, slot`, [dup.id])
+  const [dm] = await q(`select customization_mode from products where id = $1`, [dup.id])
+  dz.length === 3 && dz[0].slot === 'bottom' && dz[1].label === 'Frontale superiore' && dm.customization_mode === 'consultation'
+    ? ok('la duplicazione copia aree con nome e modalità di personalizzazione') : fail(JSON.stringify({ dz, dm }))
+  await as(c1.id, () => q(`delete from cart_items`))
+}
+
 console.log('\nSeed dimostrativo')
 await db.exec(fs.readFileSync(path.join(dir, '..', 'seed_demo.sql'), 'utf8'))
 const [demo] = await q(`select p.is_published, (select count(*)::int from customization_areas a where a.product_id = p.id) areas from products p where slug = 'prodotto-dimostrativo'`)
