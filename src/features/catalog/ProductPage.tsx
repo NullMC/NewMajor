@@ -256,7 +256,7 @@ export default function ProductPage() {
                 {garmentTypes.map((g) => g.garment_types!.name).join(' · ')}
               </Info>
             )}
-            {product.product_type === 'simple' && (
+            {product.product_type === 'simple' && !consultation && (
               <Info icon={<Shirt className="h-4 w-4" />} label="Modello">{SHAPE_LABEL[product.model_shape]}</Info>
             )}
             {(graphicAreas.length > 0 || hasRoster) && (
