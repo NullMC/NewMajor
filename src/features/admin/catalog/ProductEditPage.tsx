@@ -35,7 +35,7 @@ const AREA_TYPES = [
 
 const emptyProduct = {
   name: '', slug: '', category_id: null, short_description: '', description: '', product_type: 'simple', base_price: 0,
-  availability: 'in_stock', supply_mode: 'immediate', is_configurable: true, model_shape: 'tshirt', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+  availability: 'in_stock', supply_mode: 'immediate', is_configurable: true, customization_mode: 'online', model_shape: 'tshirt', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
   min_quantity: 1, is_published: false, sort_order: 0, seo_title: '', seo_description: '', attributes: {},
 } as Record<string, unknown>
 
@@ -84,6 +84,11 @@ export default function ProductEditPage() {
     { key: 'sizes', label: 'Taglie', type: 'tags', hint: 'Separate da virgola. Per i kit si impostano sui componenti.' },
     { key: 'sort_order', label: 'Ordine nel catalogo', type: 'number', step: 1 },
     { key: 'is_configurable', label: 'Personalizzabile (badge e testi)', type: 'boolean' },
+    {
+      key: 'customization_mode', label: 'Personalizzazione', type: 'select', required: true,
+      options: [{ value: 'online', label: 'Online, con anteprima 3D' }, { value: 'consultation', label: 'Su consulenza (configuratore 3D disattivato)' }],
+      hint: 'Su consulenza: per gli articoli senza un modello 3D adatto. Il cliente può ordinarli neutri (colore, taglie, quantità) o richiedere una consulenza per la personalizzazione.',
+    },
     { key: 'is_published', label: 'Pubblicato', type: 'boolean' },
     { key: 'short_description', label: 'Descrizione breve', type: 'textarea' },
     { key: 'description', label: 'Descrizione completa', type: 'markdown' },

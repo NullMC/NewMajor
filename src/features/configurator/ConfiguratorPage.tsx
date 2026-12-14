@@ -27,6 +27,8 @@ import { BandSection } from './sections/BandSection'
 import { useTechniques } from '@/features/catalog/techniques'
 import { AllOverSection } from './sections/AllOverSection'
 import { RosterSection, TextAreaToggles } from './sections/RosterSection'
+import { isNeutralOrder, neutralProduct, photoFor, photoPreview } from './neutral'
+import { publicUrl } from '@/lib/storage'
 
 function Step({ n, title, children, issues }: { n: number; title: string; children: ReactNode; issues?: string[] }) {
   return (
@@ -99,7 +101,24 @@ function KitPhaseHeader({ api, visited, onPick }: { api: ConfiguratorApi; visite
   )
 }
 
-function Configurator({ product, editLine, initialVariantId }: { product: ProductDetail; editLine: { id: string; configuration: Configuration; quantity: number } | null; initialVariantId?: string | null }) {
+/** Foto del colore scelto, al posto del 3D, per gli articoli senza personalizzazione online. */
+function NeutralPhoto({ product, variantId }: { product: ProductDetail; variantId: string | null }) {
+  const img = photoFor(product, variantId)
+  const url = publicUrl(img?.storage_path)
+  return (
+    <div className="flex h-full items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-b from-white to-ink-100 p-4">
+      {url
+        ? <img src={url} alt={img?.alt ?? product.name} className="h-full w-full object-contain" />
+        : <p className="text-sm text-ink-500">Foto non disponibile</p>}
+    </div>
+  )
+}
+
+function Configurator({ product: source, editLine, initialVariantId }: { product: ProductDetail; editLine: { id: string; configuration: Configuration; quantity: number } | null; initialVariantId?: string | null }) {
+  // ordine senza personalizzazione online (articolo non personalizzabile o su consulenza)
+  const neutral = isNeutralOrder(source)
+  const product = useMemo(() => (neutral ? neutralProduct(source) : source), [neutral, source])
+  const consultation = source.is_configurable && neutral
   const { user } = useAuth()
   const { settings } = useSettings()
   const cart = useCart()
@@ -126,7 +145,7 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
 
   // Kit con più capi: una fase per capo. Si tiene traccia dei capi visti, così nessun componente
   // (es. il pantaloncino) resta fuori dall'ordine per distrazione.
-  const kitPhase = product.product_type === 'kit' && product.kit_items.length > 1
+  const kitPhase = !neutral && product.product_type === 'kit' && product.kit_items.length > 1
   const [visited, setVisited] = useState<Set<string>>(() =>
     new Set(editLine ? product.kit_items.map((k) => k.id) : api.activeKitItem ? [api.activeKitItem] : []))
   useEffect(() => {
@@ -170,7 +189,8 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
     setSubmitting(true)
     try {
       const finalConfig = await api.finalizeConfig() // modelli pronti salvati come SVG d'archivio
-      const blobs = await api.renderPreviews()
+      // senza personalizzazione l'anteprima è la foto del colore (il modello 3D può non corrispondere)
+      const blobs = neutral ? await photoPreview(photoFor(source, api.config.variantId)) : await api.renderPreviews()
       const { preview, pending } = await storePreviews(blobs, user?.id ?? null)
       const configuration: Configuration = { ...finalConfig, preview: preview ?? finalConfig.preview, customDescription: note.trim() || undefined }
       if (editLine) {
@@ -238,15 +258,17 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
       </Link>
       <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
         <div ref={viewerRef} className="sticky top-16 z-10 -mx-4 h-[46vh] min-h-[300px] bg-ink-50 px-4 pb-2 sm:mx-0 sm:px-0 lg:top-20 lg:h-[calc(100dvh-7rem)]">
-          <ConfiguratorViewer api={api} />
+          {neutral ? <NeutralPhoto product={source} variantId={api.config.variantId ?? null} /> : <ConfiguratorViewer api={api} />}
         </div>
 
         <div>
-          <h1 className="display-lg text-2xl sm:text-3xl">{editLine ? 'Modifica configurazione' : product.is_configurable ? 'Personalizza' : 'Configura il tuo ordine'}</h1>
+          <h1 className="display-lg text-2xl sm:text-3xl">{editLine ? 'Modifica configurazione' : neutral ? 'Configura il tuo ordine' : 'Personalizza'}</h1>
           <p className="mt-1 text-ink-500">{product.name}</p>
-          {!product.is_configurable && !editLine && (
+          {neutral && !editLine && (
             <p className="mt-3 rounded-xl bg-ink-100 px-4 py-3 text-sm text-ink-700">
-              Ti serve una lavorazione particolare?{' '}
+              {consultation
+                ? 'La personalizzazione di questo articolo si concorda direttamente con noi; qui puoi ordinarlo senza personalizzazione. '
+                : 'Ti serve una lavorazione particolare? '}
               <Link to={`/contatti?prodotto=${encodeURIComponent(product.slug)}${api.config.variantId ? `&colore=${encodeURIComponent(api.config.variantId)}` : ''}`} className="font-semibold text-ink-900 underline underline-offset-4">
                 Richiedi una consulenza
               </Link>
@@ -279,7 +301,7 @@ function Configurator({ product, editLine, initialVariantId }: { product: Produc
               )}
             </div>
           ) : kitSpecific()}
-          <Step n={++n} title={api.roster ? 'Nomi, numeri, taglie e quantità' : 'Quantità'} issues={issuesBy('roster')}>
+          <Step n={++n} title={!api.roster ? 'Quantità' : api.areas.some((a) => a.area_type === 'text' || a.area_type === 'number') ? 'Nomi, numeri, taglie e quantità' : 'Taglie e quantità'} issues={issuesBy('roster')}>
             <RosterSection api={api} showAreaToggles={!kitPhase} />
             <div className="mt-4"><TextStyleSection api={api} /></div>
           </Step>

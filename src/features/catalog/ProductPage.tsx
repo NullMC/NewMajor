@@ -29,7 +29,7 @@ export default function ProductPage() {
   // Pre-caricamento del visualizzatore 3D e dei modelli del prodotto, a pagina ferma:
   // aprendo il configuratore il 3D è già pronto.
   useEffect(() => {
-    if (!product?.is_configurable) return
+    if (!product?.is_configurable || product.customization_mode === 'consultation') return
     const shapes = [product.model_shape, ...product.kit_items.map((k) => k.model_shape)].filter(Boolean) as ModelShape[]
     const run = () => {
       void import('@/features/configurator/garment/GarmentViewer').catch(() => undefined)
@@ -104,6 +104,11 @@ export default function ProductPage() {
   const hasRoster = product.customization_areas.some((a) => a.is_active && ['text', 'number'].includes(a.area_type))
   const unavailable = product.availability === 'out_of_stock'
   const current = variants.find((v) => v.id === selectedVariant) ?? null
+  // personalizzazione su consulenza: il configuratore 3D è disattivato, si ordina neutro o si contatta l'admin
+  const consultation = product.is_configurable && product.customization_mode === 'consultation'
+  const online = product.is_configurable && !consultation
+  const consultUrl = `/contatti?prodotto=${encodeURIComponent(product.slug)}${selectedVariant ? `&colore=${encodeURIComponent(selectedVariant)}` : ''}`
+  const configureUrl = `/prodotti/${product.slug}/personalizza${color ? `?colore=${encodeURIComponent(color)}` : ''}`
   // disponibilità del colore scelto, se diversa da quella dell'articolo
   const colorAvailability = current?.availability && current.availability !== product.availability ? current.availability : null
   // taglie bimbo ("4 anni", "3/4 anni") separate da quelle adulto
@@ -203,34 +208,42 @@ export default function ProductPage() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {unavailable ? (
               <p className="rounded-xl bg-ink-100 p-4 text-sm text-ink-600">Prodotto al momento non disponibile. <Link to="/contatti" className="font-semibold text-ink-900 underline">Contattaci</Link> per informazioni.</p>
+            ) : consultation ? (
+              <>
+                {/* personalizzazione su consulenza: prima il contatto con l'admin, poi l'ordine neutro */}
+                <ButtonLink to={consultUrl} size="lg" className="h-14 w-full rounded-full text-base sm:w-auto sm:px-8" icon={<MessageSquareText className="h-5 w-5" />}>
+                  Richiedi una consulenza
+                </ButtonLink>
+                <ButtonLink to={configureUrl} variant="secondary" size="lg" className="h-14 w-full rounded-full text-base sm:w-auto sm:px-8">
+                  Ordina senza personalizzazione
+                </ButtonLink>
+              </>
             ) : (
-              <ButtonLink
-                to={`/prodotti/${product.slug}/personalizza${color ? `?colore=${encodeURIComponent(color)}` : ''}`}
-                size="lg"
-                className="h-14 w-full rounded-full text-base sm:w-auto sm:px-8"
-                icon={<Brush className="h-5 w-5" />}
-              >
-                {product.is_configurable ? 'Personalizza con anteprima 3D' : 'Scegli taglie e quantità'}
+              <ButtonLink to={configureUrl} size="lg" className="h-14 w-full rounded-full text-base sm:w-auto sm:px-8" icon={<Brush className="h-5 w-5" />}>
+                {online ? 'Personalizza con anteprima 3D' : 'Scegli taglie e quantità'}
               </ButtonLink>
             )}
             {/* Articoli non configurabili dalla piattaforma: consulenza dedicata tramite il modulo contatti */}
-            {!product.is_configurable && (
-              <ButtonLink
-                to={`/contatti?prodotto=${encodeURIComponent(product.slug)}${selectedVariant ? `&colore=${encodeURIComponent(selectedVariant)}` : ''}`}
-                variant="secondary"
-                size="lg"
-                className="h-14 w-full rounded-full text-base sm:w-auto sm:px-8"
-                icon={<MessageSquareText className="h-5 w-5" />}
-              >
+            {!product.is_configurable && !unavailable && (
+              <ButtonLink to={consultUrl} variant="secondary" size="lg" className="h-14 w-full rounded-full text-base sm:w-auto sm:px-8" icon={<MessageSquareText className="h-5 w-5" />}>
                 Richiedi una consulenza
               </ButtonLink>
             )}
           </div>
-          {!product.is_configurable && (
+          {!unavailable && (consultation ? (
+            <p className="mt-3 max-w-lg text-sm text-ink-500">
+              La personalizzazione di questo articolo si concorda direttamente con noi: richiedi una consulenza indicando cosa ti serve e ti guidiamo nella scelta di posizioni e lavorazioni. Puoi anche ordinarlo senza personalizzazione, scegliendo colore, taglie e quantità.
+            </p>
+          ) : !product.is_configurable ? (
             <p className="mt-3 max-w-lg text-sm text-ink-500">
               Questo articolo non si personalizza online: puoi ordinarlo neutro scegliendo taglie e quantità, oppure chiederci una consulenza per lavorazioni e personalizzazioni dedicate.
             </p>
-          )}
+          ) : (
+            <p className="mt-3 max-w-lg text-sm text-ink-500">
+              Cerchi una lavorazione o una posizione non prevista dal configuratore?{' '}
+              <Link to={consultUrl} className="font-semibold text-ink-900 underline underline-offset-4">Richiedi una consulenza</Link>
+            </p>
+          ))}
 
           <div className="mt-10 space-y-5 border-t border-ink-200 pt-6">
             {product.product_type === 'kit' && product.kit_items.length > 0 && (
