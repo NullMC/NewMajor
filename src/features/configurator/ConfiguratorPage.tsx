@@ -256,7 +256,7 @@ function Configurator({ product: source, editLine, initialVariantId }: { product
       <Link to={`/prodotti/${product.slug}`} className="inline-flex items-center gap-1.5 rounded-lg py-2 text-sm font-medium text-ink-500 hover:text-ink-900">
         <ArrowLeft className="h-4 w-4" /> {product.name}
       </Link>
-      <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
+      <div className="mt-2 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
         <div ref={viewerRef} className="sticky top-16 z-10 -mx-4 h-[46vh] min-h-[300px] bg-ink-50 px-4 pb-2 sm:mx-0 sm:px-0 lg:top-20 lg:h-[calc(100dvh-7rem)]">
           {neutral ? <NeutralPhoto product={source} variantId={api.config.variantId ?? null} /> : <ConfiguratorViewer api={api} />}
         </div>

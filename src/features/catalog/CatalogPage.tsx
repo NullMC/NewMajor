@@ -227,7 +227,7 @@ export default function CatalogPage() {
         </Button>
       </div>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[15rem_1fr]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[15rem_1fr]">
         <aside className="hidden lg:block" aria-label="Filtri">
           <div className="sticky top-24">{filterControls}</div>
         </aside>

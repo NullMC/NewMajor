@@ -101,7 +101,7 @@ export default function ContactPage() {
         }
       />
 
-      <div className="container grid gap-6 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] lg:gap-10">
+      <div className="container grid grid-cols-1 gap-6 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] lg:gap-10">
         {/* Recapiti */}
         <aside className="space-y-3 lg:order-1">
           <ContactCard icon={<Phone className="h-5 w-5" />} copy={c.phone_alt ? undefined : c.phone}>

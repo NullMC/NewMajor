@@ -94,7 +94,7 @@ export default function CartPage() {
   return (
     <div className="container py-10 sm:py-14">
       <h1 className="display-lg text-4xl">Carrello</h1>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <ul className="space-y-3">
           {rows.map(({ line, product, price, unavailable }) => (
             <li key={line.id} className="surface p-4 sm:p-5">

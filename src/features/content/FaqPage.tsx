@@ -74,7 +74,7 @@ export default function FaqPage() {
         </div>
       </PageHero>
 
-      <div className="container grid gap-8 pt-10 sm:pt-14 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
+      <div className="container grid grid-cols-1 gap-8 pt-10 sm:pt-14 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
         {/* Colonna sinistra: categorie e contatti */}
         <aside className="lg:sticky lg:top-24 lg:self-start">
           {categories.length > 1 && (

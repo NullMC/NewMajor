@@ -173,7 +173,7 @@ function ZoneEditor({ product, kitItemId, shape, zone, row, siblings, piece, fix
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div>
         <ZoneCanvas piece={piece} draft={d} fixed={fixed} others={others} onChange={set} />
         <p className="mt-2 text-xs text-ink-500">

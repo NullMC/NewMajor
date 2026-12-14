@@ -21,7 +21,7 @@ export default function AccountLayout() {
         <p className="text-sm text-ink-500">Area personale</p>
         <h1 className="text-2xl font-bold sm:text-3xl">Ciao{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}</h1>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
         <nav aria-label="Area personale" className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:px-0">
           {LINKS.map(({ to, label, icon: Icon, end }) => (
             <NavLink

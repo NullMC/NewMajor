@@ -131,7 +131,7 @@ export default function CheckoutPage() {
   return (
     <form onSubmit={submit} className="container py-10 sm:py-14" noValidate>
       <h1 className="display-lg text-4xl">Completa l’ordine</h1>
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           <Section title="I tuoi dati">
             <div className="grid gap-4 sm:grid-cols-2">

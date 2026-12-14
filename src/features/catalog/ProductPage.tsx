@@ -122,7 +122,7 @@ export default function ProductPage() {
         {product.categories && <><span className="mx-2">/</span><Link to={`/catalogo/${product.categories.slug}`} className="hover:text-ink-900">{product.categories.name}</Link></>}
       </nav>
 
-      <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
+      <div className="mt-4 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
         <ProductStage key={cover ? 'portfolio' : colorImages.length ? selectedVariant : 'all'} images={cover ? [...portfolioImages(cover), ...gallery] : gallery} reviews={cover} name={product.name} />
 
         {/* Info */}

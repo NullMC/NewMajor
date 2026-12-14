@@ -140,7 +140,7 @@ export function PrintDisclaimer({ content }: { content: DisclaimerContent }) {
   const points = (content.points ?? []).filter(Boolean)
   return (
     <section className="container pt-20 sm:pt-28 lg:pt-32" aria-labelledby="print-disclaimer">
-      <Reveal className="grid items-center gap-8 rounded-[2rem] bg-white p-4 ring-1 ring-ink-200 sm:p-6 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:gap-14 lg:p-8">
+      <Reveal className="grid grid-cols-1 items-center gap-8 rounded-[2rem] bg-white p-4 ring-1 ring-ink-200 sm:p-6 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:gap-14 lg:p-8">
         <PrintCompare />
         <div className="px-2 pb-4 sm:px-4 lg:px-0 lg:py-6 lg:pr-6">
           <h2 id="print-disclaimer" className="display-lg text-[clamp(1.5rem,6.6vw,2.75rem)]">

@@ -20,7 +20,7 @@ export function KineticWall({ title, text, points }: { title: string; text: stri
 
   return (
     <section ref={ref} className="pt-20 sm:pt-28 lg:pt-32">
-      <Reveal className="container grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)] lg:items-end">
+      <Reveal className="container grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,.8fr)] lg:items-end">
         <h2 className="display-lg text-[clamp(1.5rem,6.6vw,3rem)]"><AccentTitle text={title} accentClassName="text-gold-600" /></h2>
         <div>
           <p className="max-w-md text-lg leading-8 text-ink-600">{text}</p>
