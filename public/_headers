@@ -1,0 +1,13 @@
+# Netlify: header di sicurezza su tutte le pagine; cache lunga per i file con hash (assets) e
+# cache di un giorno per i modelli 3D (nomi fissi). Su Vercel gli stessi header sono in vercel.json.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/models/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
