@@ -7,7 +7,7 @@ import { uid } from '@/lib/slug'
 import { Button } from '@/components/ui/Button'
 import { Input, Select, Switch, Textarea } from '@/components/ui/Form'
 import { Modal } from '@/components/ui/Overlay'
-import type { ConfiguratorApi } from '../useConfigurator'
+import { singleSizes, type ConfiguratorApi } from '../useConfigurator'
 
 function QtyStepper({ value, onChange, min = 1, label }: { value: number; onChange: (v: number) => void; min?: number; label: string }) {
   return (
@@ -97,12 +97,14 @@ export function RosterSection({ api, showAreaToggles = true }: { api: Configurat
   }
   const add = () => {
     const last = rows[rows.length - 1]
-    api.setRoster([...rows, { id: uid(), quantity: 1, size: last?.size, sizes: last?.sizes ? { ...last.sizes } : undefined }])
+    const one = singleSizes(product)
+    api.setRoster([...rows, { id: uid(), quantity: 1, size: last?.size ?? one.size, sizes: last?.sizes ? { ...last.sizes } : one.sizes }])
   }
 
   const applyPaste = () => {
     // Formato per riga: Nome; Numero; Taglia; Quantità  (separatori ; , tab)
     const sizes = product.sizes.map((s) => s.toUpperCase())
+    const one = singleSizes(product)
     const parsed: RosterEntry[] = pasteText
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -114,7 +116,8 @@ export function RosterSection({ api, showAreaToggles = true }: { api: Configurat
           id: uid(),
           name: name.slice(0, nameMax),
           number: number.replace(/\D/g, '').slice(0, numberMax),
-          size: !isKit && sizes.includes(sz) ? product.sizes[sizes.indexOf(sz)] : undefined,
+          size: !isKit && sizes.includes(sz) ? product.sizes[sizes.indexOf(sz)] : one.size,
+          sizes: one.sizes ? { ...one.sizes } : undefined,
           quantity: Math.max(1, Number(qty) || 1),
         }
       })
