@@ -61,6 +61,43 @@ const ZONES = {
   socks: [['front', -2.75, 7, 5.5, 10, 1], ['back', -2.75, 7, 5.5, 10, 1]], // sullo stinco e sul polpaccio, sotto il bordo
 }
 
+// Aree con nome sullo stesso lato: [zona, slot, nome, x, y, larghezza, altezza, massimo]. Valori
+// iniziali da verificare in "Aree di stampa".
+// Zaini: frontale e laterali divisi dalla zip orizzontale (superiore e inferiore), niente retro.
+// Misure dalle dimensioni dichiarate (FALCO 32×46×20, GRAJO 34×47×22) e dalla posizione delle zip
+// nelle foto (FALCO ≈ 31 cm dal bordo superiore, GRAJO ≈ 34), con 2 cm di margine da bordi e zip;
+// GRAJO: frontale sotto il profilo curvo, laterali sopra e sotto la tasca a rete porta borraccia.
+// Le aree stanno anche sulle superfici piane del modello 3D (corpo largo ≈ 30 cm, fianco piatto
+// profondo ≈ 16 cm da ≈ 7 cm sotto il bordo superiore, tasca frontale da ≈ 25 cm): frontali larghe
+// 24 cm, laterali 14 cm, frontale superiore fino a 23 cm, così l'anteprima non mostra grafiche a
+// cavallo della tasca o sui bordi arrotondati.
+const backpack = (front, side) => [
+  ['front', 'top', 'Frontale superiore', ...front[0], 3], ['front', 'bottom', 'Frontale inferiore', ...front[1], 2],
+  ['sleeve_right', 'top', 'Laterale sinistro superiore', ...side[0], 2], ['sleeve_right', 'bottom', 'Laterale sinistro inferiore', ...side[1], 1],
+  ['sleeve_left', 'top', 'Laterale destro superiore', ...side[0], 2], ['sleeve_left', 'bottom', 'Laterale destro inferiore', ...side[1], 1],
+]
+const AREAS_BY_CODE = {
+  FALCO: backpack([[-12, 4, 24, 19], [-12, 33, 24, 11]], [[-7, 8, 14, 21], [-7, 33, 14, 11]]),
+  GRAJO: backpack([[-12, 12, 24, 11], [-12, 37, 24, 8]], [[-7, 7, 14, 7], [-7, 37, 14, 8]]),
+}
+// Capi con zip centrale: il davanti diventa sinistro (lato cuore, a destra di chi guarda) e destro,
+// con 3 cm liberi sulla zip; il massimo di aree è diviso tra le due metà.
+const ZIP_FRONT = new Set(['GLADIUS', 'VALIER', 'ANGELO', 'ISLAND', 'MAKALU', 'NEPAL', 'NORWAY', 'SURGUT', 'AMERICA', 'SWUAHOOD'])
+const ZIP_GAP = 1.5
+function zoneRows(code, shape) {
+  if (AREAS_BY_CODE[code]) return AREAS_BY_CODE[code]
+  return ZONES[shape].flatMap(([zone, x, y, w, h, max]) => zone === 'front' && ZIP_FRONT.has(code)
+    ? [['front', 'sinistro', 'Davanti sinistro (lato cuore)', ZIP_GAP, y, x + w - ZIP_GAP, h, Math.ceil(max / 2)],
+       ['front', 'destro', 'Davanti destro', x, y, -ZIP_GAP - x, h, Math.floor(max / 2)]]
+    : [[zone, '', null, x, y, w, h, max]])
+}
+const ZONE_ORDER = ['front', 'back', 'sleeve_left', 'sleeve_right']
+/** Ordine delle aree: per lato (0, 10, 20, 30) e, nel lato, nell'ordine dato. */
+const sortOrders = (rows) => rows.map(([zone], i) => ZONE_ORDER.indexOf(zone) * 10 + rows.slice(0, i).filter((r) => r[0] === zone).length)
+// Articoli personalizzati su consulenza: il modello 3D non corrisponde all'articolo (CANARY è un
+// borsone con tracolla, il modello è uno zaino), il configuratore propone il contatto con l'admin.
+const CONSULTATION = new Set(['CANARY'])
+
 // Colori del pallino: tinta letta dalla foto; per i bicolori ogni parte prende la tinta mediana
 // della stessa parola negli articoli a un colore (la foto di un bicolore è quasi tutta di un colore).
 const singles = {}
@@ -114,15 +151,15 @@ products.forEach((p, i) => {
 
   sql(`
   insert into products (category_id, name, slug, short_description, description, product_type, base_price, availability,
-    is_configurable, model_shape, sizes, min_quantity, attributes, is_published, sort_order, supply_mode, all_over_enabled, deleted_at)
+    is_configurable, model_shape, sizes, min_quantity, attributes, is_published, sort_order, supply_mode, all_over_enabled, customization_mode, deleted_at)
   values ((select id from categories where slug = ${lit(sportSlug(sports[0]))}), ${lit(p.name)}, ${lit(p.slug)}, ${lit(firstSentence || null)},
     ${lit(p.description || null)}, ${lit(kit ? 'kit' : 'simple')}, ${p.price ?? 0}, ${lit(productAvail)}, true, ${lit(shape)},
-    ${arr(kit ? [] : sizes)}, 1, ${json(attrs)}, true, ${100 + i * 10}, 'immediate', ${sublimation}, null)
+    ${arr(kit ? [] : sizes)}, 1, ${json(attrs)}, true, ${100 + i * 10}, 'immediate', ${sublimation}, ${lit(CONSULTATION.has(p.code) ? 'consultation' : 'online')}, null)
   on conflict (slug) do update set category_id = excluded.category_id, name = excluded.name, short_description = excluded.short_description,
     description = excluded.description, product_type = excluded.product_type, base_price = excluded.base_price,
     availability = excluded.availability, is_configurable = true, model_shape = excluded.model_shape, sizes = excluded.sizes,
     attributes = products.attributes || excluded.attributes, sort_order = excluded.sort_order, all_over_enabled = excluded.all_over_enabled,
-    deleted_at = null`)
+    customization_mode = excluded.customization_mode, deleted_at = null`)
 
   // categorie (sport)
   sql(`delete from product_categories where product_id = ${pid}`)
@@ -163,12 +200,14 @@ products.forEach((p, i) => {
     for (const [label, s, qty, so] of comps) {
       sql(`insert into kit_items (kit_id, label, model_shape, quantity, sizes, sort_order, all_over_enabled)
         values (${pid}, ${lit(label)}, ${lit(s)}, ${qty}, ${arr(sizes)}, ${so}, false)`)
-      for (const [zone, x, y, w, h, max] of ZONES[s]) sql(`insert into print_zones (product_id, kit_item_id, zone, x_cm, y_cm, width_cm, height_cm, max_items, techniques)
-        values (${pid}, (select id from kit_items where kit_id = ${pid} and label = ${lit(label)}), ${lit(zone)}, ${x}, ${y}, ${w}, ${h}, ${max}, ${arr(zoneTech)})`)
+      const rows = zoneRows(null, s), order = sortOrders(rows)
+      rows.forEach(([zone, slot, name, x, y, w, h, max], j) => sql(`insert into print_zones (product_id, kit_item_id, zone, slot, label, x_cm, y_cm, width_cm, height_cm, max_items, techniques, sort_order)
+        values (${pid}, (select id from kit_items where kit_id = ${pid} and label = ${lit(label)}), ${lit(zone)}, ${lit(slot)}, ${lit(name)}, ${x}, ${y}, ${w}, ${h}, ${max}, ${arr(zoneTech)}, ${order[j]})`))
     }
   } else {
-    for (const [zone, x, y, w, h, max] of ZONES[shape]) sql(`insert into print_zones (product_id, zone, x_cm, y_cm, width_cm, height_cm, max_items, techniques)
-      values (${pid}, ${lit(zone)}, ${x}, ${y}, ${w}, ${h}, ${max}, ${arr(zoneTech)})`)
+    const rows = zoneRows(p.code, shape), order = sortOrders(rows)
+    rows.forEach(([zone, slot, name, x, y, w, h, max], j) => sql(`insert into print_zones (product_id, zone, slot, label, x_cm, y_cm, width_cm, height_cm, max_items, techniques, sort_order)
+      values (${pid}, ${lit(zone)}, ${lit(slot)}, ${lit(name)}, ${x}, ${y}, ${w}, ${h}, ${max}, ${arr(zoneTech)}, ${order[j]})`))
   }
 })
 
