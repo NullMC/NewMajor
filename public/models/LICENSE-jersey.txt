@@ -3,6 +3,8 @@ jersey.glb è derivato da "shirt.glb" del repository https://github.com/prashant
 scalato ad altezza 1, semplificato e compresso (meshopt) per il web.
 tank.glb è derivato da jersey.glb: tolte maniche e colletto, ritagliati scollo e giromanica sulla
 dima della canotta (scripts/models/tank_cut.mjs).
+cap_sleeve.glb è derivato da jersey.glb: tolto il colletto, ritagliati lo scollo e le maniche sulla
+dima della maglia con manichine e stretto in larghezza (scripts/models/cap_sleeve_cut.mjs).
 
 MIT License
 

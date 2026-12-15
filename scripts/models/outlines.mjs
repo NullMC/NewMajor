@@ -29,6 +29,7 @@ const MODELS = {
   jacket: { file: 'jacket.glb', mm: 780, neckY: 84, backNeckY: 90 },
   puffer: { file: 'puffer.glb', mm: 950, neckY: 67, backNeckY: 73 },
   shorts: { file: 'shorts.glb', mm: 500, bottom: true },
+  short_shorts: { file: 'short_shorts.glb', mm: 365, bottom: true }, // pantaloncino accorciato sulla dima (shorts_cut.mjs)
   leggings: { file: 'leggings.glb', mm: 445, bottom: true }, // tagliati a metà coscia (cut.mjs)
   skirt: { file: 'skirt.glb', mm: 400, bottom: true },
   // senza maniche: zaino (riferimento in cima al corpo, sotto la maniglia) e calza (bordo superiore)
