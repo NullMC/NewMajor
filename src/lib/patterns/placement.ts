@@ -19,6 +19,8 @@ export interface ZonePiece {
   anchor: PieceAnchor
   /** Pezzo indicativo (capo senza cartamodello): solo anteprima, non per la produzione. */
   virtual?: boolean
+  /** Davanti o dietro di pantaloncini e pantaloni ricomposto dalle gambe del cartamodello (legPanel.ts). */
+  fromLegs?: boolean
 }
 
 export const ZONE_LABEL: Record<PrintZone, string> = {

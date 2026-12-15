@@ -11,7 +11,7 @@
 //   come steso in piano. Il davanti della gamba destra di chi lo indossa sta a sinistra di chi guarda.
 // I pezzi sono guardati dall'esterno, come nel cartamodello: nessuno va specchiato.
 
-import { bounds, type Bounds, type PieceAnchor, type Vec } from '@/lib/patterns/geometry'
+import { bounds, clipHalf, type Bounds, type PieceAnchor, type Vec } from '@/lib/patterns/geometry'
 import { anchorOf } from '@/lib/patterns/placement'
 import { legSideLine } from '@/lib/patterns/bands'
 import { underarmPoints } from '@/lib/patterns/seams'
@@ -34,19 +34,6 @@ const mul = (A: Affine, B: Affine): Affine => [
 const apply = (m: Affine, [x, y]: Vec): Vec => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
 const translate = (x: number, y: number): Affine => [1, 0, 0, 1, x, y]
 const rotate = (t: number): Affine => [Math.cos(t), Math.sin(t), -Math.sin(t), Math.cos(t), 0, 0]
-
-/** Parte del poligono con nx·x + ny·y + c ≥ 0 (Sutherland–Hodgman su un semipiano). */
-function clipHalf(poly: Vec[], nx: number, ny: number, c: number): Vec[] {
-  const out: Vec[] = []
-  const f = ([x, y]: Vec) => nx * x + ny * y + c
-  for (let i = 0; i < poly.length; i++) {
-    const p = poly[i], q = poly[(i + 1) % poly.length]
-    const fp = f(p), fq = f(q)
-    if (fp >= 0) out.push(p)
-    if ((fp >= 0) !== (fq >= 0)) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]) }
-  }
-  return out
-}
 
 /** Contenuto di un pezzo: la parte `poly` (mm del pezzo) portata sulla vista con `m`. */
 interface FlatItem { piece: FlatPiece; poly: Vec[]; m: Affine }

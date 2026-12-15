@@ -14,6 +14,7 @@ import {
   type StripeShape,
 } from '@/lib/patterns/bands'
 import { MODEL_OUTLINES } from './outlines'
+import { bottomMapping } from '@/lib/patterns/legPanel'
 import { sidePanelMm } from './sidePanels'
 import { drawFittedText } from './panel'
 
@@ -70,17 +71,77 @@ export function silhouetteFrame(shape: ModelShape, side: 'front' | 'back', piece
 }
 
 /**
+ * Corrispondenza tra pezzo (mm dal suo riferimento, y in alto) e sagoma (unità del pannello): sulle
+ * maglie e sui pezzi indicativi una scala unica (silhouetteFrame); su pantaloncini e pantaloni con le
+ * gambe del cartamodello quella tra le gambe ricomposte e la sagoma (vita, cavallo e orlo coincidono,
+ * legPanel.ts). `unitsPerMm`: scala locale, per le misure degli elementi.
+ */
+export interface SilhouetteMap { toSil: (p: Vec) => Vec; toPiece: (p: Vec) => Vec; unitsPerMm: (p: Vec) => number }
+
+const mapCache = new WeakMap<object, Map<string, SilhouetteMap | null>>()
+
+export function silhouetteMap(shape: ModelShape, side: 'front' | 'back', piece: ZonePiece | Pick<ZonePiece, 'outline' | 'anchor' | 'virtual' | 'fromLegs'>): SilhouetteMap | null {
+  let byKey = mapCache.get(piece.outline)
+  if (!byKey) { byKey = new Map(); mapCache.set(piece.outline, byKey) }
+  const key = `${shape}:${side}:${piece.virtual ? 'v' : piece.fromLegs ? 'l' : 'r'}`
+  if (byKey.has(key)) return byKey.get(key)!
+  const s = getShape(shape)
+  const outline = (side === 'front' ? s.front : s.back) as [number, number][]
+  const silNeck = (side === 'back' ? s.backNeckY : s.neckY) ?? neckY(outline)
+  let map: SilhouetteMap | null = null
+  if (piece.fromLegs && s.bottom) {
+    const k = silhouetteUnitsPerMm(shape)
+    const sil = virtualPiece(shape, side, null).outline
+    const fwd = bottomMapping(piece.outline, sil), inv = bottomMapping(sil, piece.outline)
+    const d = 5
+    map = {
+      toSil: (p) => { const [x, y] = fwd(p); return [x * k, silNeck + y * k] },
+      toPiece: ([x, y]) => inv([x / k, (y - silNeck) / k]),
+      unitsPerMm: ([x, y]) => {
+        const a = fwd([x - d, y]), b = fwd([x + d, y]), c = fwd([x, y - d]), e = fwd([x, y + d])
+        return (Math.sqrt(Math.abs(b[0] - a[0]) * Math.abs(e[1] - c[1])) / (2 * d)) * k || k
+      },
+    }
+  } else {
+    const frame = piece.virtual ? null : silhouetteFrame(shape, side, piece)
+    const k = frame ? frame.k : silhouetteUnitsPerMm(shape)
+    const n = frame ? frame.neck : silNeck
+    if (k) map = { toSil: ([x, y]) => [x * k, n + y * k], toPiece: ([x, y]) => [x / k, (y - n) / k], unitsPerMm: () => k }
+  }
+  byKey.set(key, map)
+  return map
+}
+
+/** Centro e misure (unità della sagoma) di un'area fissa dell'admin, definita in percentuale del pannello. */
+function areaUnits(area: Pick<CustomizationArea, 'x' | 'y' | 'width' | 'height'>, shape: ModelShape) {
+  const b = getShape(shape).bounds
+  const W = b.maxX - b.minX, H = b.maxY - b.minY
+  const w = (Number(area.width) / 100) * W, h = (Number(area.height) / 100) * H
+  return { cx: b.minX + (Number(area.x) / 100) * W + w / 2, cy: b.maxY - (Number(area.y) / 100) * H - h / 2, w, h }
+}
+
+/**
  * Riquadro in cm (dal riferimento del pezzo, x a destra, y in basso) di un'area fissa dell'admin,
  * definita in percentuale del pannello della sagoma. Stessa corrispondenza usata per la produzione.
  */
-export function areaBoxCm(area: Pick<CustomizationArea, 'x' | 'y' | 'width' | 'height' | 'side'>, shape: ModelShape, piece: ZonePiece | Pick<ZonePiece, 'outline' | 'anchor'>): Box | null {
-  const { k, neck, bounds: b } = silhouetteFrame(shape, area.side, piece)
-  if (!k) return null
-  const W = b.maxX - b.minX, H = b.maxY - b.minY
-  const x1 = b.minX + (Number(area.x) / 100) * W, x2 = x1 + (Number(area.width) / 100) * W
-  const top = b.maxY - (Number(area.y) / 100) * H, bottom = top - (Number(area.height) / 100) * H
-  const cm = (v: number) => Math.round((v / k / 10) * 10) / 10
-  return { x1: cm(x1), x2: cm(x2), y1: cm(neck - top), y2: cm(neck - bottom) }
+export function areaBoxCm(area: Pick<CustomizationArea, 'x' | 'y' | 'width' | 'height' | 'side'>, shape: ModelShape, piece: ZonePiece | Pick<ZonePiece, 'outline' | 'anchor' | 'virtual' | 'fromLegs'>): Box | null {
+  const map = silhouetteMap(shape, area.side, piece)
+  if (!map) return null
+  const u = areaUnits(area, shape)
+  const [px, py] = map.toPiece([u.cx, u.cy])
+  const k = map.unitsPerMm([px, py])
+  const hw = u.w / k / 2, hh = u.h / k / 2
+  const cm = (v: number) => Math.round((v / 10) * 10) / 10
+  return { x1: cm(px - hw), x2: cm(px + hw), y1: cm(-(py + hh)), y2: cm(-(py - hh)) }
+}
+
+/** Centro di un'area fissa dell'admin in cm dal riferimento del pezzo (per la produzione). */
+export function areaCenterCm(area: Pick<CustomizationArea, 'x' | 'y' | 'width' | 'height' | 'side'>, shape: ModelShape, piece: ZonePiece | Pick<ZonePiece, 'outline' | 'anchor' | 'virtual' | 'fromLegs'>) {
+  const map = silhouetteMap(shape, area.side, piece)
+  if (!map) return null
+  const u = areaUnits(area, shape)
+  const [px, py] = map.toPiece([u.cx, u.cy])
+  return { xCm: px / 10, yCm: -py / 10 }
 }
 
 /**
@@ -155,17 +216,17 @@ export function toSilhouette(
   images: Record<string, CanvasImageSource>,
 ): SilhouetteElement[] {
   if (!piece) return []
-  const frame = piece.virtual ? null : silhouetteFrame(shape, side, piece)
-  const k = frame ? frame.k : silhouetteUnitsPerMm(shape)
-  const s = getShape(shape)
-  const n = frame ? frame.neck : ((side === 'back' ? s.backNeckY : s.neckY) ?? neckY((side === 'front' ? s.front : s.back) as [number, number][]))
-  if (!k) return []
+  const map = silhouetteMap(shape, side, piece)
+  if (!map) return []
   const [ax, ay] = anchorOf(piece)
   return elements
     .filter((e) => e.zone === side && images[e.id])
     .map((e) => {
       const [px, py] = elementCenterMm(e, piece)
-      return { image: images[e.id], cx: (px - ax) * k, cy: n + (py - ay) * k, w: e.widthCm * 10 * k, h: elementHeightCm(e) * 10 * k, rotation: e.rotation || 0 }
+      const rel: Vec = [px - ax, py - ay]
+      const [cx, cy] = map.toSil(rel)
+      const k = map.unitsPerMm(rel)
+      return { image: images[e.id], cx, cy, w: e.widthCm * 10 * k, h: elementHeightCm(e) * 10 * k, rotation: e.rotation || 0 }
     })
 }
 

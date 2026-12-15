@@ -12,12 +12,14 @@ import { virtualPiece } from '../src/features/configurator/garment/elements'
 import { bandPolygons, legSideLine, longIntervals, longWidthMm } from '../src/lib/patterns/bands'
 import { FIT_ROWS, fitTable, fitUv } from '../src/features/configurator/garment/pieces'
 import { PATTERNS, patternLayers, patternSvg, piecePattern } from '../src/lib/patterns/templates'
-import { pointInPolygon, signedArea } from '../src/lib/patterns/geometry'
+import { pointInPolygon, signedArea, type Vec } from '../src/lib/patterns/geometry'
 import type { PlacedElement } from '../src/types/config'
 import { hemCornerY, seamOrigin, seamRemap, underarmY } from '../src/lib/patterns/seams'
 import { isChunkLoadError, retryImport } from '../src/lib/chunks'
 import { errorMessage } from '../src/lib/errors'
 import { bottomView, type FlatPieces } from '../src/features/configurator/garment/flat'
+import { bottomMapping, legPanelOutline, referencePiece } from '../src/lib/patterns/legPanel'
+import { areaBoxCm, silhouetteMap } from '../src/features/configurator/garment/elements'
 
 let failures = 0
 const ok = (m: string) => console.log('  ✓', m)
@@ -437,6 +439,46 @@ console.log('\nAnteprima d’ordine in piano')
       ? ok(`pantaloncino in piano (${side}): gambe unite sopra il cavallo, aperte di ${hemGap.toFixed(0)} mm in fondo`)
       : fail(JSON.stringify({ side, overlaps, hemGap }))
   }
+
+  // davanti e dietro ricomposti dalle gambe: il pezzo su cui si misura in cm (riferimento al centro in vita)
+  const L = { outline: legL as Vec[], anchor: fp.leg_left!.anchor }, R = { outline: legR as Vec[], anchor: fp.leg_right!.anchor }
+  const pf = legPanelOutline(L, R, 'front')!, pk = legPanelOutline(L, R, 'back')!
+  const bf = bounds(pf), bk = bounds(pk)
+  // davanti: dal centro in vita all'orlo (51,8 cm), fino al fianco a metà dell'orlo (29,5 cm dal centro);
+  // sopra il cavallo le gambe sono unite, sotto si aprono
+  near(bf.minY, -518.2, 1) && near(bf.maxX, 294.5, 3) && near(bk.minY, -559.2, 1) && near(bk.maxY, 0, 1)
+    && pointInPolygon([0, -10], pf) && pointInPolygon([0, -300], pf) && !pointInPolygon([0, -450], pf) && pointInPolygon([150, -450], pf)
+    ? ok(`gambe ricomposte: davanti ${(bf.width / 10).toFixed(1)}×${(bf.height / 10).toFixed(1)} cm, dietro ${(bk.width / 10).toFixed(1)}×${(bk.height / 10).toFixed(1)} cm`)
+    : fail(JSON.stringify({ bf, bk }))
+  const zp = (zone: 'leg_left' | 'leg_right', leg: typeof L) => ({ kitItemId: 'k', zone, size: 'M', name: zone, ...leg })
+  const ref = referencePiece([zp('leg_left', L), zp('leg_right', R)], 'front', 'k')
+  ref?.fromLegs && ref.size === 'M' && ref.anchor.x === 0 && ref.anchor.y === 0 && referencePiece([zp('leg_left', L)], 'front', 'k') === null
+    ? ok('pantaloncino: il davanti di riferimento sono le gambe ricomposte (servono entrambe)') : fail(JSON.stringify(ref?.anchor))
+  // corrispondenza con la sagoma del modello 3D: vita, cavallo e orlo coincidono, andata e ritorno
+  const sil = virtualPiece('shorts', 'front', null).outline
+  const toPanel = bottomMapping(sil, pf), toSil = bottomMapping(pf, sil)
+  const silCrotch = (() => { const ys = sil.filter((q) => Math.abs(q[0]) < 1).map((q) => q[1]).sort((a, b) => b - a); return ys })()
+  const pts: Vec[] = [[0, -5], [90, -120], [-90, -120], [120, -330], [-110, -330], [60, -200]]
+  const back = pts.map((q) => toSil(toPanel(q)))
+  const same = bottomMapping(pf, pf)([120, -400])
+  back.every((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]) < 0.5) && near(toPanel([0, 0])[1], 0, 0.5) && near(same[0], 120, 0.5) && near(same[1], -400, 0.5)
+    && pts.slice(1).every((q) => pointInPolygon(toPanel(q), pf))
+    ? ok('sagoma ↔ gambe: i punti del capo cadono sul capo e tornano al punto di partenza') : fail(JSON.stringify({ back, same, silCrotch: silCrotch.slice(0, 3) }))
+  // area dell'admin in basso sulla gamba della sagoma: in basso sulla gamba del cartamodello, non verso il cavallo
+  const panelPiece = { outline: pf, anchor: { x: 0, y: 0 }, fromLegs: true }
+  const nb = areaBoxCm({ side: 'front', x: 67.32, y: 61.77, width: 20.36, height: 20.12 }, 'shorts', panelPiece)
+  const m = silhouetteMap('shorts', 'front', panelPiece)
+  nb && nb.x1 > 8 && nb.x2 < 26 && nb.y1 > 33 && nb.y2 < 50 && m && near(m.toPiece(m.toSil([100, -250]))[0], 100, 0.5)
+    ? ok(`numero del pantaloncino sulle gambe: ${nb.x1}…${nb.x2} cm dal centro, ${nb.y1}…${nb.y2} cm sotto la vita`) : fail(JSON.stringify(nb))
+  // schede di posizionamento: sul davanti ricomposto della taglia di riferimento, non sulla sagoma
+  const pcs = (['leg_left', 'leg_right'] as const).map((k) => ({ kitItemId: null, size: 'M', piece: k, name: k, quantity: 1, outline: (k === 'leg_left' ? legL : legR) as Vec[], anchor: fp[k]!.anchor, mirror: false, grain_angle: 0 }))
+  const sh = { id: 'p', name: 'S', product_type: 'simple', model_shape: 'shorts', sizes: ['M'], kit_items: [], customization_areas: [], print_zones: [] } as never
+  const spec = buildPlan({
+    product: sh, pieces: pcs, referenceSize: { main: 'M' }, baseColor: '#FFFFFF', secondaryColor: null, textStyle: { color: '#000000', outline: null, font: 'block' }, bleedMm: 0,
+    config: { version: 1, optionValueIds: [], areas: {}, roster: [{ id: 'a', size: 'M', quantity: 1 }], elements: [{ id: 'g', kind: 'graphic', zone: 'front', asset: { bucket: 'b', path: 'x.png', width: 100, height: 100 }, xCm: 10, yCm: 40, widthCm: 8, rotation: 0, technique: 'sublimation' }] } as never,
+  }).specs[0]
+  spec && !spec.virtual && spec.size === 'M' && near(bounds(spec.outline).minY, -518.2, 1)
+    ? ok('scheda del pantaloncino sulle gambe ricomposte della taglia di riferimento') : fail(JSON.stringify(spec && { v: spec.virtual, s: spec.size }))
 }
 
 console.log('\nPiù aree per lato (zaini, capi con zip)')

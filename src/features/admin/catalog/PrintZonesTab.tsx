@@ -15,7 +15,8 @@ import { cn } from '@/lib/cn'
 import { errorMessage } from '@/lib/errors'
 import { slugify } from '@/lib/slug'
 import { bounds, outlinePath, round } from '@/lib/patterns/geometry'
-import { anchorOf, areaLabel, largestTorsoBox, zoneAnchorText, zoneLabel, zonePiece, type ZonePiece } from '@/lib/patterns/placement'
+import { anchorOf, areaLabel, largestTorsoBox, zoneAnchorText, zoneLabel, type ZonePiece } from '@/lib/patterns/placement'
+import { referencePiece } from '@/lib/patterns/legPanel'
 import { boxesOverlap, TECHNIQUE_LABEL, zoneBox, type Box } from '@/lib/printing'
 import { useQuery } from '@/hooks/useQuery'
 import { Button } from '@/components/ui/Button'
@@ -305,7 +306,7 @@ export function PrintZonesTab({ product, onChanged }: { product: ProductDetail; 
   const sideRows = rowsOf(zone)
   const row = areaId === 'new' ? null : sideRows.find((r) => r.id === areaId) ?? sideRows[0] ?? null
   const siblings = sideRows.filter((r) => r.id !== row?.id)
-  const piece = zonePiece(pieces ?? [], zone, target.kitItemId) ?? virtualPiece(target.shape, zone, target.kitItemId)
+  const piece = referencePiece(pieces ?? [], zone, target.kitItemId) ?? virtualPiece(target.shape, zone, target.kitItemId)
   // aree fisse dello stesso lato e componente (solo davanti e dietro)
   const firstKit = product.kit_items[0]?.id ?? null
   const fixed: FixedBox[] = zone !== 'front' && zone !== 'back' ? [] : product.customization_areas

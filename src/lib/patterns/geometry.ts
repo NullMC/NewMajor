@@ -93,6 +93,19 @@ export function simplify(pts: Vec[], tol: number): Vec[] {
   return pts.filter((_, i) => keep[i])
 }
 
+/** Parte del poligono con nx·x + ny·y + c ≥ 0 (Sutherland–Hodgman su un semipiano). */
+export function clipHalf(poly: Vec[], nx: number, ny: number, c: number): Vec[] {
+  const out: Vec[] = []
+  const f = ([x, y]: Vec) => nx * x + ny * y + c
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length]
+    const fp = f(p), fq = f(q)
+    if (fp >= 0) out.push(p)
+    if ((fp >= 0) !== (fq >= 0)) { const t = fp / (fp - fq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]) }
+  }
+  return out
+}
+
 /** Area (positiva) del poligono in mm². */
 export const polygonArea = (pts: Vec[]) => Math.abs(signedArea(pts))
 

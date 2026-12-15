@@ -13,6 +13,7 @@ import { assetDisplayUrl, storeGraphic } from '@/features/cart/assets'
 import { canvasToBlob, drawPanel, ensureFonts, guideColor, isDark, LIVE_PANEL_WIDTH, type PanelLayer } from './garment/panel'
 import { areaBoxCm, drawSleeve, drawSleevePreview, silhouetteBands, silhouetteStripes, silhouetteUnitsPerMm, sleeveInfo, toSilhouette, virtualPiece, withTextImages } from './garment/elements'
 import { anchorOf, areaLabel, elementDpi, elementHeightCm, SECTION_LABEL, zoneLabel, zonePiece, type ZonePiece } from '@/lib/patterns/placement'
+import { referencePiece } from '@/lib/patterns/legPanel'
 import { bounds, type PieceKind, type Vec } from '@/lib/patterns/geometry'
 import { hasStripes, stripeShapes } from '@/lib/patterns/bands'
 import { defaultPalette, drawPatternCanvas, patternInfo, patternSvg, piecePattern, REFERENCE_REGION } from '@/lib/patterns/templates'
@@ -245,9 +246,12 @@ export function useConfigurator(
   const elementKit = product.product_type === 'kit' ? activeKitItem : null
   const shapeOf = useCallback((kit: string | null) =>
     ((kit ? product.kit_items.find((k) => k.id === kit)?.model_shape : null) ?? product.model_shape) as ModelShape, [product])
-  /** Pezzo della zona: quello del cartamodello o, in mancanza, un pezzo indicativo dalla sagoma. */
+  /**
+   * Pezzo della zona: quello del cartamodello (per pantaloncini e pantaloni davanti e dietro ricomposti
+   * dalle gambe) o, in mancanza, un pezzo indicativo dalla sagoma.
+   */
   const pieceFor = useCallback((zone: PrintZone, kit: string | null): ZonePiece =>
-    zonePiece(zones, zone, kit) ?? virtualPiece(shapeOf(kit), zone, kit), [zones, shapeOf])
+    referencePiece(zones, zone, kit) ?? virtualPiece(shapeOf(kit), zone, kit), [zones, shapeOf])
   /** Zone di stampa (area massima) del componente visualizzato. */
   const printZones = useMemo(() => (product.print_zones ?? []).filter((z) => (z.kit_item_id ?? null) === elementKit), [product.print_zones, elementKit])
   const printEnabled = printZones.length > 0

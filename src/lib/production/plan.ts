@@ -28,11 +28,12 @@
 
 import type { AssetRef, BandConfig, Configuration, PlacedElement, PrintZone, SectionKey, TechniqueCode, TextStyle } from '@/types/config'
 import type { CustomizationArea, ModelShape, PrintTechnique, PrintZoneRow, ProductDetail } from '@/types/db'
-import { anchorOf, areaLabel, elementCenterMm, elementCornersMm, elementHeightCm, zoneAnchorText, zoneLabel } from '@/lib/patterns/placement'
+import { anchorOf, areaLabel, elementCenterMm, elementCornersMm, elementHeightCm, zoneAnchorText, zoneLabel, type ZonePiece } from '@/lib/patterns/placement'
 import { bounds, cleanOutline, pointInPolygon, type PieceAnchor, type PieceKind, type Vec } from '@/lib/patterns/geometry'
 import { elementPrice, findZone } from '@/lib/printing'
 import { bandPolygons, hasStripes, stripeShapes, type StripeShape } from '@/lib/patterns/bands'
-import { silhouetteFrame, virtualPiece } from '@/features/configurator/garment/elements'
+import { areaCenterCm, virtualPiece } from '@/features/configurator/garment/elements'
+import { legPanelOutline } from '@/lib/patterns/legPanel'
 import { isBottomShape } from '@/features/configurator/garment/shapes'
 import { offsetOutline } from './offset'
 import { seamOrigin } from '@/lib/patterns/seams'
@@ -174,14 +175,12 @@ export const printedOnPiece = (e: Pick<PlacedElement, 'technique'>) => !e.techni
 const elementTextStyle = (e: PlacedElement): TextStyle => ({ color: e.color || '#FFFFFF', outline: null, font: e.font ?? 'block' })
 const KIND_LABEL: Record<PlacedElement['kind'], string> = { logo: 'Logo', sponsor: 'Sponsor', graphic: 'Grafica', text: 'Testo' }
 
-/** Area dell'admin convertita in cm dal riferimento, sul pezzo della taglia di riferimento. */
-export function areaToCm(area: CustomizationArea, shape: ModelShape, refPiece: Pick<ProductionPiece, 'outline' | 'anchor'>) {
-  const { k, neck, bounds: b } = silhouetteFrame(shape, area.side, refPiece)
-  if (!k) return null
-  const W = b.maxX - b.minX, H = b.maxY - b.minY
-  const cx = b.minX + ((Number(area.x) + Number(area.width) / 2) / 100) * W
-  const cy = b.maxY - ((Number(area.y) + Number(area.height) / 2) / 100) * H
-  return { xCm: cx / k / 10, yCm: (neck - cy) / k / 10 }
+/**
+ * Area dell'admin convertita in cm dal riferimento, sul pezzo della taglia di riferimento (per
+ * pantaloncini e pantaloni sulle gambe ricomposte, legPanel.ts).
+ */
+export function areaToCm(area: CustomizationArea, shape: ModelShape, refPiece: Pick<ZonePiece, 'outline' | 'anchor' | 'virtual' | 'fromLegs'>) {
+  return areaCenterCm(area, shape, refPiece)
 }
 
 export function buildPlan(input: PlanInput): PlanResult {
@@ -204,6 +203,20 @@ export function buildPlan(input: PlanInput): PlanResult {
     const garments = roster.reduce((s, r) => s + Math.max(1, Number(r.quantity) || 1), 0)
     const refSize = input.referenceSize[keyOf(comp.id)] ?? compPieces[0]?.size ?? null
     const refOf = (kind: PieceKind) => compPieces.find((p) => p.size === refSize && p.piece === kind) ?? null
+    // pantaloncini e pantaloni: davanti e dietro ricomposti dalle gambe della taglia di riferimento, il
+    // pezzo su cui si misurano le aree in cm (come il davanti e il dietro delle maglie)
+    const panels = new Map<PrintZone, ZonePiece | null>()
+    const legPanel = (zone: PrintZone): ZonePiece | null => {
+      if (zone !== 'front' && zone !== 'back') return null
+      if (!panels.has(zone)) {
+        const l = refOf('leg_left'), r = refOf('leg_right')
+        const outline = l && r ? legPanelOutline(l, r, zone) : null
+        panels.set(zone, outline && l ? {
+          kitItemId: comp.id, zone, size: l.size, name: zone === 'front' ? 'Davanti (gambe)' : 'Dietro (gambe)', outline, anchor: { x: 0, y: 0 }, fromLegs: true,
+        } : null)
+      }
+      return panels.get(zone)!
+    }
 
     // schede di posizionamento e transfer DTF: non richiedono il cartamodello
     const kindIndex = new Map<string, number>()
@@ -211,7 +224,7 @@ export function buildPlan(input: PlanInput): PlanResult {
     for (const zone of zoneOrder) {
       const zEls = elements.filter((e) => e.zone === zone)
       if (!zEls.length) continue
-      const real = isBottom(comp.shape) ? null : refOf(zone)
+      const real = isBottom(comp.shape) ? legPanel(zone) : refOf(zone)
       const piece = real ?? virtualPiece(comp.shape, zone, comp.id)
       const items: SpecItem[] = zEls.map((e) => {
         const n = (kindIndex.get(e.kind) ?? 0) + 1
@@ -260,13 +273,13 @@ export function buildPlan(input: PlanInput): PlanResult {
         : null
 
     // posizione delle aree dell'admin in cm, calcolata una volta sulla taglia di riferimento; per
-    // pantaloncini e pantaloni (gambe intere) sulla sagoma, in cm dal centro davanti o dietro in vita,
-    // come le aree del cliente
+    // pantaloncini e pantaloni (gambe intere) sulle gambe ricomposte, in cm dal centro davanti o dietro
+    // in vita, come le aree del cliente (senza gambe nel cartamodello, sulla sagoma)
     const bottom = isBottom(comp.shape)
     const areaCm = new Map<string, { xCm: number; yCm: number }>()
     for (const a of areas) {
       if (a.area_type === 'all_over') continue
-      const ref = bottom ? virtualPiece(comp.shape, a.side, comp.id) : refOf(a.side)
+      const ref = bottom ? legPanel(a.side) ?? virtualPiece(comp.shape, a.side, comp.id) : refOf(a.side)
       const cm = ref ? areaToCm(a, comp.shape, ref) : null
       if (cm) areaCm.set(a.id, cm)
       else if (config.areas[a.id]?.enabled) warnings.push(`${comp.label}: manca il pezzo ${a.side === 'front' ? 'davanti' : 'dietro'} della taglia di riferimento per l’area “${a.name}”.`)
