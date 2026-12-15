@@ -54,6 +54,8 @@ const fromOutline = (url: string, o: { unitPerMm: number; sleeve?: GarmentModel[
 export const GARMENT_MODELS: Partial<Record<ModelShape, GarmentModel>> = {
   // maglia CLO alta 706 mm; spalla misurata sul modello originale
   tshirt: { url: '/models/jersey.glb', sleeve: { topY: 0.376, z: -0.047, minAbsX: 0.25, dir: [0, -1] }, unitPerMm: 1 / 706 },
+  // canotta: la maglia ritagliata sulla dima della canotta (scripts/models/tank_cut.mjs), stessa scala
+  tank: { url: '/models/tank.glb', unitPerMm: 1 / 706 },
   longsleeve: fromOutline('/models/longsleeve.glb', MODEL_OUTLINES.longsleeve),
   polo: fromOutline('/models/polo.glb', MODEL_OUTLINES.polo),
   hoodie: fromOutline('/models/hoodie.glb', MODEL_OUTLINES.hoodie),

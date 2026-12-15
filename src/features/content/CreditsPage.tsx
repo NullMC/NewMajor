@@ -6,7 +6,7 @@ import { useMeta } from '@/hooks/useMeta'
 const CC_BY = { label: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' }
 
 const MODELS = [
-  { use: 'Maglia manica corta', title: 'shirt.glb (CLO)', author: 'Prashant Verma', url: 'https://github.com/prashant3285/garment', license: { label: 'MIT', url: 'https://opensource.org/license/mit' } },
+  { use: 'Maglia manica corta e canotta', title: 'shirt.glb (CLO)', author: 'Prashant Verma', url: 'https://github.com/prashant3285/garment', license: { label: 'MIT', url: 'https://opensource.org/license/mit' } },
   { use: 'Pantaloncino', title: 'man shorts', author: 'MalahovaVladislava', url: 'https://sketchfab.com/3d-models/man-shorts-9f872504291644d8b05c0b85702d019e', license: CC_BY },
   { use: 'Giacca tuta', title: 'Adidas Jacket', author: 'Won Woo Lee', url: 'https://sketchfab.com/3d-models/adidas-jacket-237d3ea13cba4b059e513557aae3cf74', license: CC_BY },
   { use: 'Pantalone tuta', title: 'Dillard, Darren Joggers', author: 'darrendillard1', url: 'https://sketchfab.com/3d-models/dillard-darren-joggers-1f6f7318f9364456b8d58c1eaf71762b', license: CC_BY },

@@ -26,6 +26,7 @@ export const PIECE_CANVAS_KINDS: PieceCanvasKind[] = ['front', 'back', 'sleeve_l
  */
 export const PIECE_MODELS: Partial<Record<string, PieceCanvasKind[]>> = {
   tshirt: ['front', 'back'], // pezzi indispensabili; le maniche se presenti
+  tank: ['front', 'back'],
   shorts: ['leg_left', 'leg_right'],
 }
 export type PieceCanvases = Partial<Record<PieceCanvasKind, HTMLCanvasElement>>

@@ -9,6 +9,7 @@ pagina del sito `/crediti`.
 | File | Modello originale | Autore | Licenza |
 | --- | --- | --- | --- |
 | `jersey.glb` | shirt.glb (CLO) | Prashant Verma | MIT, vedi `LICENSE-jersey.txt` |
+| `tank.glb` | shirt.glb (CLO), derivato da `jersey.glb` | Prashant Verma | MIT, vedi `LICENSE-jersey.txt` |
 | `shorts.glb` | [man shorts](https://sketchfab.com/3d-models/man-shorts-9f872504291644d8b05c0b85702d019e) | MalahovaVladislava | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `track_jacket.glb` | [Adidas Jacket](https://sketchfab.com/3d-models/adidas-jacket-237d3ea13cba4b059e513557aae3cf74) | Won Woo Lee | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `track_pants.glb` | [Dillard, Darren Joggers](https://sketchfab.com/3d-models/dillard-darren-joggers-1f6f7318f9364456b8d58c1eaf71762b) | darrendillard1 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -23,6 +24,6 @@ pagina del sito `/crediti`.
 | `skirt.glb` | [18PG204 Golf Skort-Tech Pack and Sew-By](https://sketchfab.com/3d-models/18pg204-golf-skort-tech-pack-and-sew-by-1456a223834941d9ac833c3f49b7dbb9) | sinkevichmary | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Modifiche rispetto agli originali: rimozione di texture e materiali, applicazione delle
-trasformazioni, normalizzazione (altezza 1, fronte verso +z; il piumino è stato anche raddrizzato perché inclinato nell’originale, lo zaino ruotato di 60° attorno alla verticale, i leggings tagliati a metà coscia con `scripts/models/cut.mjs`; la calza, alta in origine fino a metà polpaccio, è stata allungata fino al ginocchio nel solo tubo della gamba, privata di scritte, etichette e strati interni e affiancata alla sua copia specchiata per formare la coppia, con `scripts/models/sock_pair.mjs`), semplificazione della mesh,
+trasformazioni, normalizzazione (altezza 1, fronte verso +z; il piumino è stato anche raddrizzato perché inclinato nell’originale, lo zaino ruotato di 60° attorno alla verticale, i leggings tagliati a metà coscia con `scripts/models/cut.mjs`; la calza, alta in origine fino a metà polpaccio, è stata allungata fino al ginocchio nel solo tubo della gamba, privata di scritte, etichette e strati interni e affiancata alla sua copia specchiata per formare la coppia, con `scripts/models/sock_pair.mjs`; la canotta è la maglia senza maniche e colletto, ritagliata su scollo e giromanica della dima della canotta con `scripts/models/tank_cut.mjs`), semplificazione della mesh,
 quantizzazione e compressione meshopt. I nomi di marchi nei titoli originali sono riportati solo
 per attribuzione; i modelli non contengono loghi.
