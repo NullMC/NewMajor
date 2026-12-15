@@ -79,6 +79,8 @@ Esegui le migration **in ordine** (cartella `supabase/migrations`):
 14. `20261127000014_print_areas_techniques_bands.sql` – tecniche di stampa con prezzo minimo/massimo (`print_techniques`), aree massime di stampa per prodotto o componente (`print_zones`), aree del cliente con tecnica, misure, testo e rotazione (prezzo in proporzione all’area, controlli dentro l’area e senza sovrapposizioni), fasce su maniche e pantaloncino, colori per sezione nell’all-over, gambe del pantaloncino nei cartamodelli, sagoma `puffer`
 15. `20261207000015_catalog_sports_variant_availability.sql` – un articolo in più categorie (sport, `product_categories`), disponibilità per colore, sagome per zaini, calze, leggings e gonne
 16. `20261214000016_print_zone_areas_consultation.sql` – più aree di stampa con nome sullo stesso lato (`print_zones.slot`, `label`: es. sopra e sotto la zip di uno zaino, davanti sinistro e destro di una giacca con zip), personalizzazione su consulenza (`products.customization_mode`), rifiuto lato server di grafiche, aree, all-over e fasce per gli articoli non personalizzabili o su consulenza
+17. `20261215000017_volley_women_shapes.sql` – sagome `cap_sleeve` (maglia con manichine) e `short_shorts` (pantaloncino corto) della divisa volley femminile
+18. `20261215000018_kit_shorts_all_over.sql` – grafica all-over consentita sui pantaloncini dei kit che hanno le due gambe nel cartamodello (solo dati)
 
 Due modi:
 
