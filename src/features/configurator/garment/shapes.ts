@@ -57,6 +57,11 @@ export function isBottomShape(kind: ModelShape): boolean {
   return BOTTOMS.includes(kind)
 }
 
+/** Capo superiore senza maniche (canotta): fasce solo sulle spalle, niente righe sul fondo della manica. */
+export function isSleevelessShape(kind: ModelShape): boolean {
+  return kind === 'tank'
+}
+
 function tshirt(longSleeve: boolean, neckDepth: number): { outline: Pt[]; trims: Pt[][] } {
   const b = new PathBuilder().move(27.5, -10).quad(30.5, 22, 29, 50)
   let cuff: Pt[]

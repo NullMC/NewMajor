@@ -1,7 +1,8 @@
 // Fasce e righe su maniche e pantaloncini.
 // - Righe (consigliato): longitudinali dal colletto lungo spalla e manica (capi superiori) o lungo
 //   il fianco della gamba (pantaloni), e/o parallele all'orlo sul fondo della manica o della gamba
-//   (polsini, tricolore, filetti). Numero, larghezza, distanza e colori a scelta.
+//   (polsini, tricolore, filetti). Numero, larghezza, distanza e colori a scelta. Sui capi senza
+//   maniche (canotta) solo le righe lungo la spalla.
 // - Fascia classica: una banda longitudinale larga quanto stabilito dall'admin, in colore o grafica.
 
 import { useId, useMemo, useState } from 'react'
@@ -77,6 +78,7 @@ function Swatch({ value, onChange, label }: { value: string; onChange: (v: strin
 
 function StripesEditor({ api, st, accent }: { api: ConfiguratorApi; st: StripesConfig; accent: string }) {
   const bottom = api.isBottomShape
+  const sleeveless = api.isSleevelessShape
   const set = (next: StripesConfig) => api.setBandStripes(next)
   const long: LongStripes | null = st.long ?? null
   const hem: HemStripes | null = st.hem ?? null
@@ -88,8 +90,8 @@ function StripesEditor({ api, st, accent }: { api: ConfiguratorApi; st: StripesC
       <div className="rounded-2xl border border-ink-200 bg-white p-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-ink-900">{bottom ? 'Lungo il fianco' : 'Lungo spalla e manica'}</p>
-            <p className="text-xs text-ink-500">{bottom ? 'Dalla vita all’orlo, sul lato esterno della gamba.' : 'Dal colletto, sulla cucitura della spalla e lungo la manica.'}</p>
+            <p className="text-sm font-semibold text-ink-900">{bottom ? 'Lungo il fianco' : sleeveless ? 'Lungo la spalla' : 'Lungo spalla e manica'}</p>
+            <p className="text-xs text-ink-500">{bottom ? 'Dalla vita all’orlo, sul lato esterno della gamba.' : sleeveless ? 'Dal colletto al giromanica, sulla cucitura della spalla.' : 'Dal colletto, sulla cucitura della spalla e lungo la manica.'}</p>
           </div>
           <Switch checked={!!long} onChange={(on: boolean) => set({ ...st, long: on ? { color: accent, count: 3, lineMm: 7, gapMm: 7 } : null })} label="Righe longitudinali" />
         </div>
@@ -110,42 +112,44 @@ function StripesEditor({ api, st, accent }: { api: ConfiguratorApi; st: StripesC
         )}
       </div>
 
-      <div className="rounded-2xl border border-ink-200 bg-white p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-ink-900">{bottom ? 'Sul fondo della gamba' : 'Sul fondo della manica'}</p>
-            <p className="text-xs text-ink-500">Parallele all’orlo: fascia, filetti o tricolore.</p>
+      {!sleeveless && (
+        <div className="rounded-2xl border border-ink-200 bg-white p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-ink-900">{bottom ? 'Sul fondo della gamba' : 'Sul fondo della manica'}</p>
+              <p className="text-xs text-ink-500">Parallele all’orlo: fascia, filetti o tricolore.</p>
+            </div>
+            <Switch checked={!!hem} onChange={(on: boolean) => set({ ...st, hem: on ? { colors: [accent], lineMm: 25, gapMm: 0, offsetMm: 0 } : null })} label="Righe sul fondo" />
           </div>
-          <Switch checked={!!hem} onChange={(on: boolean) => set({ ...st, hem: on ? { colors: [accent], lineMm: 25, gapMm: 0, offsetMm: 0 } : null })} label="Righe sul fondo" />
-        </div>
-        {hem && (
-          <div className="mt-4 space-y-4">
-            <div className="flex flex-col gap-1 text-xs font-medium text-ink-600">
-              Colori, dall’orlo verso l’alto
-              <div className="flex flex-wrap items-center gap-2">
-                {hem.colors.map((c, i) => (
-                  <span key={i} className="inline-flex items-center gap-1">
-                    <Swatch label={`Colore riga ${i + 1}`} value={c} onChange={(v) => setHem({ colors: hem.colors.map((x, j) => (j === i ? v : x)) })} />
-                    {hem.colors.length > 1 && (
-                      <button type="button" aria-label={`Togli la riga ${i + 1}`} onClick={() => setHem({ colors: hem.colors.filter((_, j) => j !== i) })} className="grid h-7 w-7 place-items-center rounded-full text-ink-500 hover:bg-ink-100 hover:text-ink-900"><Minus className="h-3.5 w-3.5" /></button>
-                    )}
-                  </span>
-                ))}
-                {hem.colors.length < 4 && (
-                  <button type="button" onClick={() => setHem({ colors: [...hem.colors, hem.colors[hem.colors.length - 1] ?? accent] })} className="inline-flex h-9 items-center gap-1 rounded-lg border border-dashed border-ink-300 px-3 text-sm font-semibold text-ink-700 hover:border-ink-500">
-                    <Plus className="h-3.5 w-3.5" /> Riga
-                  </button>
-                )}
+          {hem && (
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-col gap-1 text-xs font-medium text-ink-600">
+                Colori, dall’orlo verso l’alto
+                <div className="flex flex-wrap items-center gap-2">
+                  {hem.colors.map((c, i) => (
+                    <span key={i} className="inline-flex items-center gap-1">
+                      <Swatch label={`Colore riga ${i + 1}`} value={c} onChange={(v) => setHem({ colors: hem.colors.map((x, j) => (j === i ? v : x)) })} />
+                      {hem.colors.length > 1 && (
+                        <button type="button" aria-label={`Togli la riga ${i + 1}`} onClick={() => setHem({ colors: hem.colors.filter((_, j) => j !== i) })} className="grid h-7 w-7 place-items-center rounded-full text-ink-500 hover:bg-ink-100 hover:text-ink-900"><Minus className="h-3.5 w-3.5" /></button>
+                      )}
+                    </span>
+                  ))}
+                  {hem.colors.length < 4 && (
+                    <button type="button" onClick={() => setHem({ colors: [...hem.colors, hem.colors[hem.colors.length - 1] ?? accent] })} className="inline-flex h-9 items-center gap-1 rounded-lg border border-dashed border-ink-300 px-3 text-sm font-semibold text-ink-700 hover:border-ink-500">
+                      <Plus className="h-3.5 w-3.5" /> Riga
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-end gap-4">
+                <NumberCm label="Larghezza riga" mm={hem.lineMm} min={3} max={80} onChange={(lineMm) => setHem({ lineMm })} />
+                {hem.colors.length > 1 && <NumberCm label="Distanza" mm={hem.gapMm} min={0} max={50} onChange={(gapMm) => setHem({ gapMm })} />}
+                <NumberCm label="Dall’orlo" mm={hem.offsetMm} min={0} max={150} onChange={(offsetMm) => setHem({ offsetMm })} />
               </div>
             </div>
-            <div className="flex flex-wrap items-end gap-4">
-              <NumberCm label="Larghezza riga" mm={hem.lineMm} min={3} max={80} onChange={(lineMm) => setHem({ lineMm })} />
-              {hem.colors.length > 1 && <NumberCm label="Distanza" mm={hem.gapMm} min={0} max={50} onChange={(gapMm) => setHem({ gapMm })} />}
-              <NumberCm label="Dall’orlo" mm={hem.offsetMm} min={0} max={150} onChange={(offsetMm) => setHem({ offsetMm })} />
-            </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -158,6 +162,9 @@ export function BandSection({ api }: { api: ConfiguratorApi }) {
   const source = api.product.product_type === 'kit' ? api.kitItem : api.product
   const price = Number(source?.band_price ?? 0)
   const bottom = api.isBottomShape
+  const sleeveless = api.isSleevelessShape
+  // senza maniche le righe sul fondo della manica non hanno dove stare
+  const presets = sleeveless ? PRESETS.filter((p) => !p.build('#000000').hem) : PRESETS
   const accent = useMemo(() => (api.secondaryColor && api.secondaryColor.toUpperCase() !== api.baseColor.toUpperCase()
     ? api.secondaryColor : isDark(api.baseColor) ? '#FFFFFF' : '#141416').toUpperCase(), [api.secondaryColor, api.baseColor])
 
@@ -179,12 +186,14 @@ export function BandSection({ api }: { api: ConfiguratorApi }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-600">
-        {bottom ? 'Righe lungo il fianco o sul fondo della gamba, oppure una fascia unica.' : 'Righe sulle spalle e sulle maniche o sul fondo della manica, oppure una fascia unica.'}
+        {bottom ? 'Righe lungo il fianco o sul fondo della gamba, oppure una fascia unica.'
+          : sleeveless ? 'Righe lungo le spalle, oppure una fascia unica.'
+          : 'Righe sulle spalle e sulle maniche o sul fondo della manica, oppure una fascia unica.'}
         {price > 0 && <> Costo: <strong>+{formatPrice(price)}</strong> a capo.</>}
       </p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Fascia">
         <button type="button" className={opt(mode === 'none')} aria-pressed={mode === 'none'} onClick={() => api.setBand(null)}>Nessuna</button>
-        <button type="button" className={opt(mode === 'stripes')} aria-pressed={mode === 'stripes'} onClick={() => { if (mode !== 'stripes') api.setBandStripes(PRESETS[bottom ? 0 : 6].build(accent)) }}>Righe</button>
+        <button type="button" className={opt(mode === 'stripes')} aria-pressed={mode === 'stripes'} onClick={() => { if (mode !== 'stripes') api.setBandStripes(PRESETS[bottom || sleeveless ? 0 : 6].build(accent)) }}>Righe</button>
         <button type="button" className={opt(mode === 'color')} aria-pressed={mode === 'color'} onClick={() => api.setBand({ mode: 'color', color: b?.color ?? accent })}>Fascia in colore</button>
         <button type="button" className={opt(mode === 'graphic')} aria-pressed={mode === 'graphic'} onClick={() => { if (mode !== 'graphic') api.setBand({ mode: 'graphic', asset: null }) }}>Fascia con grafica</button>
       </div>
@@ -192,7 +201,7 @@ export function BandSection({ api }: { api: ConfiguratorApi }) {
       {mode === 'stripes' && b?.stripes && (
         <>
           <ul className="grid grid-cols-4 gap-2 sm:grid-cols-7" aria-label="Combinazioni pronte">
-            {PRESETS.map((p) => {
+            {presets.map((p) => {
               const st = p.build(accent)
               return (
                 <li key={p.name}>
@@ -213,7 +222,9 @@ export function BandSection({ api }: { api: ConfiguratorApi }) {
           <p className="text-xs text-ink-500">
             {bottom
               ? <>Fascia larga {cmText(api.bandHeightCm * 10)} cm lungo il lato esterno di ogni gamba, dalla vita all’orlo.</>
-              : <>Fascia larga {cmText(api.bandHeightCm * 10)} cm dal colletto lungo la spalla e la manica fino al polsino.</>}
+              : sleeveless
+                ? <>Fascia larga {cmText(api.bandHeightCm * 10)} cm dal colletto lungo la spalla fino al giromanica.</>
+                : <>Fascia larga {cmText(api.bandHeightCm * 10)} cm dal colletto lungo la spalla e la manica fino al polsino.</>}
           </p>
           <label className="flex items-center gap-3 text-sm font-medium text-ink-700">
             Colore della fascia

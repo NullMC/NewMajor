@@ -11,7 +11,7 @@ Codice: `src/features/configurator`.
 4. **Loghi, sponsor e grafiche** – per ogni area: upload del file o scelta dalla libreria, scala nell’area, controllo qualità.
 5. **Grafica all-over** (articoli abilitati) – grafica su tutto il capo: un **modello pronto** (vedi sotto) oppure la grafica del cliente; per ogni sezione (davanti, dietro, maniche, gambe) un altro modello, un’altra grafica o un colore pieno.
 6. **Aree di stampa** – nelle zone definite dall’admin: grafiche o testi aggiunti accanto o sotto, misure in cm, posizione, centratura, rotazione, tecnica e prezzo per area.
-7. **Fasce e righe** (se attive) – nessuna, **righe** (vedi sotto), fascia in colore o fascia con grafica. La fascia classica è longitudinale, larga quanto impostato dall’admin, dal colletto lungo spalla e manica o lungo il lato esterno della gamba.
+7. **Fasce e righe** (se attive) – nessuna, **righe** (vedi sotto), fascia in colore o fascia con grafica. La fascia classica è longitudinale, larga quanto impostato dall’admin, dal colletto lungo spalla e manica o lungo il lato esterno della gamba. Sulla canotta, senza maniche, fasce e righe corrono solo lungo la spalla, dal colletto al giromanica (passo «Fasce sulle spalle»).
 8. **Nomi, numeri, taglie e quantità** – attivazione delle aree testo/numero, una riga per capo (nome, numero, taglia o taglie per componente kit, quantità), importazione da elenco incollato, anteprima del giocatore selezionato sul mockup; stile (colore, contorno, carattere).
 9. **Riepilogo** – dettaglio del prezzo, sconti quantità, indicazioni per la produzione → aggiunta al carrello.
 
@@ -33,13 +33,14 @@ Codice: `src/lib/patterns/templates.ts`, interfaccia in `sections/PatternPicker.
 Codice: `src/lib/patterns/bands.ts` (`stripeShapes`), interfaccia in `sections/BandSection.tsx`.
 
 - **Righe longitudinali**: da 1 a 5 righe dello stesso colore, larghezza e distanza a scelta, centrate sulla cucitura della spalla e sulla sommità della manica (capi superiori) o sul lato esterno della gamba (pantaloni): sul pezzo della gamba la retta dalla metà della vita alla metà dell’orlo, dritta anche dove il cavallo allarga il pezzo, e nell’anteprima 3D cade sul fianco del modello. Sul davanti e sul dietro c’è la metà del gruppo verso il pezzo; la riga a cavallo della cucitura prosegue nell’abbondanza.
-- **Righe sul fondo**: da 1 a 4 righe (un colore ciascuna, dall’orlo verso l’alto) parallele all’orlo della manica o della gamba, con distanza dall’orlo: fascia sul polsino, doppio filetto, tricolore.
+- **Righe sul fondo**: da 1 a 4 righe (un colore ciascuna, dall’orlo verso l’alto) parallele all’orlo della manica o della gamba, con distanza dall’orlo: fascia sul polsino, doppio filetto, tricolore. Non ci sono sulla canotta (nessuna manica): lì restano le sole righe lungo la spalla e le combinazioni senza fondo.
 - Combinazioni pronte: tre righe sottili, due righe, riga larga, fascia sul fondo, doppio filetto, tricolore, righe e fondo.
 - Nella configurazione la fascia resta `mode: 'color'` (colore = prima riga) con il campo `stripes: { long?, hem? }`: prezzo (`band_price`) e controlli SQL sono quelli della fascia.
 
 ## Mockup 3D
 
 - Le sagome sono definite in `garment/shapes.ts` (maglia manica corta, manica lunga, canotta, pantaloncino) con scollo diverso tra fronte e retro.
+- Canotta in 3D: `public/models/tank.glb` è la maglia (`jersey.glb`) senza maniche e colletto, ritagliata su scollo e giromanica della dima della canotta con `scripts/models/tank_cut.mjs` (comando nel README); fianchi, spalle e fondo restano quelli del modello.
 - `garment/panel.ts` disegna i pannelli fronte e retro su canvas (colore, all-over, profili, loghi, sponsor, nomi, numeri, guide delle aree).
 - `garment/GarmentViewer.tsx` genera due superfici con profondità calcolata dalla distanza dal bordo e le texturizza con i pannelli. Nessun modello da scaricare: il chunk 3D (~250 KB gzip) è caricato solo nel configuratore.
 - Vista 2D alternativa (e automatica se il dispositivo non supporta WebGL).

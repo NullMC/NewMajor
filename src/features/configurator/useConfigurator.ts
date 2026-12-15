@@ -19,7 +19,7 @@ import { defaultPalette, drawPatternCanvas, patternInfo, patternSvg, piecePatter
 import { buildPlan, type ProductionPiece } from '@/lib/production/plan'
 import { drawModelOverlay, drawPieceCanvas, modelOverlayItems, PIECE_CANVAS_KINDS, PIECE_MODELS, pieceCanvasBox, type PieceCanvases, type PieceCanvasKind, type PieceGuides, type PieceSet } from './garment/pieces'
 import { MODEL_PIECES } from './garment/pieceModels'
-import { getShape, isBottomShape } from './garment/shapes'
+import { getShape, isBottomShape, isSleevelessShape } from './garment/shapes'
 import { hasSidePanels } from './garment/sidePanels'
 import type { SideTurn } from './garment/GarmentViewer'
 import { bottomView, composePanels, PIECE_MARGIN_MM, pieceImage, topView, type FlatPieces, type KitPanel } from './garment/flat'
@@ -1088,7 +1088,7 @@ export function useConfigurator(
       right: sleeveInfo(pieceFor('sleeve_right', elementKit), sleeveRightCanvas, !!allOverImage(elementKit, 'sleeve_right')),
     },
     addElement, updateElement, removeElement, centerElement, replaceElementAsset, elementQuality, elementUploading, elementHeightCm,
-    bandEnabled, bandHeightCm, band, setBand, setBandStripes, uploadBand, isBottomShape: isBottom(shape),
+    bandEnabled, bandHeightCm, band, setBand, setBandStripes, uploadBand, isBottomShape: isBottom(shape), isSleevelessShape: isSleevelessShape(shape),
     allOverEnabled, allOverKitCount, allOver, allOverZones, allOverPieces, allOverUploading, allOverQuality,
     setAllOverAsset, setAllOverColor, uploadAllOver, pickAllOverLibrary, setAllOverTemplate, templatePalette,
     finalizeConfig,

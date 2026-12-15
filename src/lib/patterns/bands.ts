@@ -35,16 +35,19 @@ export function sleeveStripeAt(piece: PieceShape, a: number, b: number): Vec[] {
  * Davanti e dietro: due strisce (una per spalla) larghe metà fascia lungo la cucitura della spalla,
  * dal colletto al giromanica. La spalla va dall'angolo del collo (il punto più alto del lato) alla
  * punta della spalla (il punto più esterno nella parte alta del pezzo, dove inizia il giromanica).
+ * `topFraction`: parte alta del pezzo (frazione dell'altezza sotto il collo) in cui si cerca la punta
+ * della spalla; sulle sagome piane delle canotte il giromanica si allarga subito sotto la spalla e
+ * va cercata solo in cima.
  */
-export function shoulderStripes(piece: PieceShape, widthMm: number): Vec[][] {
-  return shoulderStripesAt(piece, -OUT, widthMm / 2)
+export function shoulderStripes(piece: PieceShape, widthMm: number, topFraction?: number): Vec[][] {
+  return shoulderStripesAt(piece, -OUT, widthMm / 2, topFraction)
 }
 
 /**
  * Strisce lungo le cuciture delle spalle tra le distanze `from` e `to` (mm) dalla cucitura, verso
  * l'interno del pezzo (valori negativi: oltre la cucitura, nell'abbondanza).
  */
-export function shoulderStripesAt(piece: PieceShape, from: number, to: number): Vec[][] {
+export function shoulderStripesAt(piece: PieceShape, from: number, to: number, topFraction = 0.15): Vec[][] {
   const b = bounds(piece.outline)
   const [ax] = anchorOf(piece)
   const pts = piece.outline
@@ -53,10 +56,12 @@ export function shoulderStripesAt(piece: PieceShape, from: number, to: number): 
   for (const side of [-1, 1]) {
     const idx = pts.map((_, i) => i).filter((i) => (pts[i][0] - ax) * side > 0)
     if (idx.length < 2) continue
-    const neckI = idx.reduce((a, i) => (pts[i][1] > pts[a][1] ? i : a))
-    const top = idx.filter((i) => pts[i][1] >= pts[neckI][1] - b.height * 0.15)
+    // a pari altezza (spalla orizzontale) l'angolo del collo è il punto più vicino al centro
+    const neckI = idx.reduce((a, i) => (pts[i][1] > pts[a][1] || (pts[i][1] === pts[a][1] && Math.abs(pts[i][0] - ax) < Math.abs(pts[a][0] - ax)) ? i : a))
+    const top = idx.filter((i) => pts[i][1] >= pts[neckI][1] - b.height * topFraction)
     const tipI = top.reduce((a, i) => ((pts[i][0] - ax) * side > (pts[a][0] - ax) * side ? i : a))
-    if (Math.hypot(pts[tipI][0] - pts[neckI][0], pts[tipI][1] - pts[neckI][1]) < 10) continue
+    // spalla troppo corta: 10 mm sui pezzi; le sagome piane, in unità più piccole, in proporzione
+    if (Math.hypot(pts[tipI][0] - pts[neckI][0], pts[tipI][1] - pts[neckI][1]) < Math.min(10, b.height * 0.05)) continue
     // la cucitura vera: il tratto di contorno tra l'angolo del collo e la punta della spalla (dei due
     // versi di percorrenza, quello che resta in alto), non la corda tra i due punti
     const walk = (dir: 1 | -1) => {

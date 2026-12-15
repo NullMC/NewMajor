@@ -8,7 +8,7 @@ import type { Box } from '@/lib/printing'
 import type { HemStripes, PlacedElement, PrintZone, StripesConfig } from '@/types/config'
 import { anchorOf, elementCenterMm, elementHeightCm, type ZonePiece } from '@/lib/patterns/placement'
 import { bounds, pointInPolygon, type Vec } from '@/lib/patterns/geometry'
-import { getShape } from './shapes'
+import { getShape, isSleevelessShape } from './shapes'
 import {
   hemStripesIn, longIntervals, outerEdgeStripes, outerEdgeStripesAt, scaleStripes, shoulderStripes, shoulderStripesAt, sleeveStripe,
   type StripeShape,
@@ -311,6 +311,9 @@ export function drawSleevePreview(
   return c
 }
 
+/** Sagome piane senza maniche: la punta della spalla è in cima alla spalla (vedi shoulderStripes). */
+const shoulderTop = (shape: ModelShape) => (isSleevelessShape(shape) ? 0.03 : undefined)
+
 /**
  * Fasce sulla sagoma piana (anteprima proiettata e anteprime salvate), in unità della sagoma:
  * capi superiori lungo spalla e sommità della manica dal colletto, pantaloni lungo i fianchi.
@@ -319,7 +322,7 @@ export function silhouetteBands(shape: ModelShape, side: 'front' | 'back', width
   const s = getShape(shape)
   const outline = (side === 'front' ? s.front : s.back) as [number, number][]
   const w = widthMm * silhouetteUnitsPerMm(shape)
-  return bottom ? outerEdgeStripes(outline, w / 2) : shoulderStripes({ outline, anchor: { x: 0, y: s.bounds.maxY } }, w)
+  return bottom ? outerEdgeStripes(outline, w / 2) : shoulderStripes({ outline, anchor: { x: 0, y: s.bounds.maxY } }, w, shoulderTop(shape))
 }
 
 /**
@@ -335,7 +338,7 @@ export function silhouetteStripes(shape: ModelShape, side: 'front' | 'back', str
     const iv = longIntervals(st.long)
     const polys = bottom
       ? outerEdgeStripesAt(outline, iv)
-      : iv.filter(([, b]) => b > 0).flatMap(([a, b]) => shoulderStripesAt({ outline, anchor: { x: 0, y: s.bounds.maxY } }, a <= 0 ? -st.long!.lineMm * 3 : a, b))
+      : iv.filter(([, b]) => b > 0).flatMap(([a, b]) => shoulderStripesAt({ outline, anchor: { x: 0, y: s.bounds.maxY } }, a <= 0 ? -st.long!.lineMm * 3 : a, b, shoulderTop(shape)))
     for (const poly of polys) out.push({ color: st.long.color, poly })
   }
   if (st.hem) {

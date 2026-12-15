@@ -244,7 +244,7 @@ function Configurator({ product: source, editLine, initialVariantId }: { product
         </Step>
       )}
       {api.bandEnabled && (
-        <Step n={++n} title={`${api.isBottomShape ? 'Fasce laterali' : 'Fasce su spalle e maniche'}${of}`} issues={issuesBy('bands')}>
+        <Step n={++n} title={`${api.isBottomShape ? 'Fasce laterali' : api.isSleevelessShape ? 'Fasce sulle spalle' : 'Fasce su spalle e maniche'}${of}`} issues={issuesBy('bands')}>
           <BandSection api={api} />
         </Step>
       )}
