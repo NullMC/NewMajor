@@ -106,7 +106,7 @@ export function virtualPiece(shape: ModelShape, zone: PrintZone, kitItemId: stri
       const hw = side.width / 2
       return { kitItemId, zone, size: '—', name: 'Laterale', outline: [[-hw, 0], [hw, 0], [hw, -side.height], [-hw, -side.height]], anchor: { x: 0, y: 0 }, virtual: true }
     }
-    const long = !['tshirt', 'polo', 'tank', 'shorts', 'track_pants', 'skirt', 'backpack', 'socks'].includes(shape)
+    const long = !['tshirt', 'polo', 'tank', 'cap_sleeve', 'shorts', 'short_shorts', 'track_pants', 'skirt', 'backpack', 'socks'].includes(shape)
     const h = long ? 600 : 250
     return { kitItemId, zone, size: '—', name: 'Manica', outline: [[-190, 0], [190, 0], [190, -h], [-190, -h]], anchor: { x: 0, y: 0 }, virtual: true }
   }

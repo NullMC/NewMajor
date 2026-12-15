@@ -39,8 +39,9 @@ Codice: `src/lib/patterns/bands.ts` (`stripeShapes`), interfaccia in `sections/B
 
 ## Mockup 3D
 
-- Le sagome sono definite in `garment/shapes.ts` (maglia manica corta, manica lunga, canotta, pantaloncino) con scollo diverso tra fronte e retro.
+- Le sagome sono definite in `garment/shapes.ts` (maglia manica corta, manica lunga, canotta, maglia con manichine, pantaloncino) con scollo diverso tra fronte e retro. La sagoma della maglia con manichine (volley femminile) è il contorno delle sue dime in scala, così la corrispondenza tra pezzi e sagoma resta esatta anche sull’orlo curvo.
 - Canotta in 3D: `public/models/tank.glb` è la maglia (`jersey.glb`) senza maniche e colletto, ritagliata su scollo e giromanica della dima della canotta con `scripts/models/tank_cut.mjs` (comando nel README); fianchi, spalle e fondo restano quelli del modello.
+- Volley femminile in 3D: `public/models/cap_sleeve.glb` è la maglia senza colletto, con lo scollo a V (davanti) e rotondo (dietro) e le manichine ritagliati sulla dima e stretta in larghezza (`scripts/models/cap_sleeve_cut.mjs`); `public/models/short_shorts.glb` è il pantaloncino accorciato e stretto verso l’orlo sulla dima (`scripts/models/shorts_cut.mjs`). Sagome `cap_sleeve` e `short_shorts` (migration 17).
 - `garment/panel.ts` disegna i pannelli fronte e retro su canvas (colore, all-over, profili, loghi, sponsor, nomi, numeri, guide delle aree).
 - `garment/GarmentViewer.tsx` genera due superfici con profondità calcolata dalla distanza dal bordo e le texturizza con i pannelli. Nessun modello da scaricare: il chunk 3D (~250 KB gzip) è caricato solo nel configuratore.
 - Vista 2D alternativa (e automatica se il dispositivo non supporta WebGL).

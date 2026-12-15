@@ -56,6 +56,9 @@ export const GARMENT_MODELS: Partial<Record<ModelShape, GarmentModel>> = {
   tshirt: { url: '/models/jersey.glb', sleeve: { topY: 0.376, z: -0.047, minAbsX: 0.25, dir: [0, -1] }, unitPerMm: 1 / 706 },
   // canotta: la maglia ritagliata sulla dima della canotta (scripts/models/tank_cut.mjs), stessa scala
   tank: { url: '/models/tank.glb', unitPerMm: 1 / 706 },
+  // maglia con manichine (volley femminile): la maglia ritagliata sulla sua dima e stretta di 0,858 in
+  // larghezza e profondità (scripts/models/cap_sleeve_cut.mjs), stessa scala; spalla come la maglia
+  cap_sleeve: { url: '/models/cap_sleeve.glb', sleeve: { topY: 0.376, z: -0.0403, minAbsX: 0.2145, dir: [0, -1] }, unitPerMm: 1 / 706 },
   longsleeve: fromOutline('/models/longsleeve.glb', MODEL_OUTLINES.longsleeve),
   polo: fromOutline('/models/polo.glb', MODEL_OUTLINES.polo),
   hoodie: fromOutline('/models/hoodie.glb', MODEL_OUTLINES.hoodie),
@@ -64,6 +67,8 @@ export const GARMENT_MODELS: Partial<Record<ModelShape, GarmentModel>> = {
   jacket: fromOutline('/models/jacket.glb', MODEL_OUTLINES.jacket),
   puffer: fromOutline('/models/puffer.glb', MODEL_OUTLINES.puffer),
   shorts: fromOutline('/models/shorts.glb', MODEL_OUTLINES.shorts),
+  // pantaloncino corto: il pantaloncino accorciato e stretto sulla sua dima (scripts/models/shorts_cut.mjs)
+  short_shorts: fromOutline('/models/short_shorts.glb', MODEL_OUTLINES.short_shorts),
   leggings: fromOutline('/models/leggings.glb', MODEL_OUTLINES.leggings),
   skirt: fromOutline('/models/skirt.glb', MODEL_OUTLINES.skirt),
   // zaino: i laterali usano la proiezione delle maniche, con l'asse verticale (garment/sidePanels.ts)

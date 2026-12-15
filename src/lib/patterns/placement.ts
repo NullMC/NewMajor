@@ -47,11 +47,14 @@ export function areaLabel(z: { zone: PrintZone; label?: string | null }, shape?:
   return z.label?.trim() || zoneLabel(z.zone, shape)
 }
 
+/** Capi inferiori: le misure partono dalla vita. */
+const WAIST_SHAPES: ModelShape[] = ['shorts', 'short_shorts', 'track_pants', 'leggings', 'skirt']
+
 /** Riferimento delle misure verticali di un'area, per i campi in cm. */
 export function zoneReference(zone: PrintZone, shape?: ModelShape | null): string {
   if (shape === 'backpack' || shape === 'socks') return 'Dal bordo superiore'
   if (zone === 'sleeve_left' || zone === 'sleeve_right') return 'Dalla spalla'
-  if (shape && ['shorts', 'track_pants', 'leggings', 'skirt'].includes(shape)) return 'Dalla vita'
+  if (shape && WAIST_SHAPES.includes(shape)) return 'Dalla vita'
   return 'Sotto il collo'
 }
 
@@ -59,7 +62,7 @@ export function zoneReference(zone: PrintZone, shape?: ModelShape | null): strin
 export function zoneAnchorText(zone: PrintZone | SectionKey, shape?: ModelShape | null): string {
   if (shape === 'backpack' || shape === 'socks') return 'centro del bordo superiore'
   if (zone === 'sleeve_left' || zone === 'sleeve_right') return 'sommità della manica'
-  if (zone === 'leg_left' || zone === 'leg_right' || (shape && ['shorts', 'track_pants', 'leggings', 'skirt'].includes(shape))) return 'centro vita'
+  if (zone === 'leg_left' || zone === 'leg_right' || (shape && WAIST_SHAPES.includes(shape))) return 'centro vita'
   return 'centro collo'
 }
 
