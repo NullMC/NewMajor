@@ -18,7 +18,7 @@ import type { ModelShape } from '@/types/db'
 import { getShape } from './shapes'
 import { MODEL_OUTLINES } from './outlines'
 import { SIDE_PANELS } from './sidePanels'
-import { FIT_ROWS, fitTable, fitUv, type PieceShapes } from './pieces'
+import { FIT_ROWS, fitTable, fitUv, LEG_MODEL_CROTCH, type PieceShapes } from './pieces'
 import { MODEL_PIECES } from './pieceModels'
 
 export interface GarmentModel {
@@ -445,7 +445,7 @@ export function PieceGarment({ shape, geos, textures, overlays = {}, shapes, bas
       const piece = g.userData.piece as string
       const sh = shapes[piece as keyof PieceShapes]
       if (!sh || !g.attributes.uv) return g
-      const table = fitTable(sh, piece, MODEL_PIECES[shape]?.[piece])
+      const table = fitTable(sh, piece, MODEL_PIECES[shape]?.[piece], LEG_MODEL_CROTCH[shape])
       if (!fits.has(piece)) fits.set(piece, fitTexture(table))
       const out = g.clone()
       // UV quantizzate (interi normalizzati): lette con getX/getY, che le riportano a 0..1

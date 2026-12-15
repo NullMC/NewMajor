@@ -31,6 +31,26 @@ export const PIECE_MODELS: Partial<Record<string, PieceCanvasKind[]>> = {
   shorts: ['leg_left', 'leg_right'],
   short_shorts: ['leg_left', 'leg_right'],
 }
+
+/**
+ * Cavallo dei modelli 3D con le gambe: altezza s delle UV (0 in vita, 1 all'orlo) dove il bordo davanti
+ * e il bordo dietro del pezzo si incontrano, misurata con scripts/models/leg_crotch.mjs (media delle due
+ * gambe: sono simmetriche e un valore diverso per gamba sfalserebbe i motivi tra l'una e l'altra). Il
+ * pezzo del cartamodello si adatta alla gamba con vita, cavallo e orlo allineati (fitTable).
+ */
+export const LEG_MODEL_CROTCH: Partial<Record<string, number>> = {
+  shorts: 0.542,
+  short_shorts: 0.746,
+}
+
+/** Cavallo della gamba del cartamodello (v dall'alto del pezzo): media delle punte davanti e dietro. */
+export function legCrotchV(outline: Vec[]): number | null {
+  if (outline.length < 3) return null
+  const b = bounds(outline)
+  const l = outline.reduce((a, q) => (q[0] < a[0] ? q : a)), r = outline.reduce((a, q) => (q[0] > a[0] ? q : a))
+  const v = (b.maxY - (l[1] + r[1]) / 2) / (b.height || 1)
+  return v > 0.05 && v < 0.98 ? v : null
+}
 export type PieceCanvases = Partial<Record<PieceCanvasKind, HTMLCanvasElement>>
 /** Contorno e riferimenti dei pezzi disegnati (per adattare le UV delle gambe). */
 export type PieceShapes = Partial<Record<PieceCanvasKind, { outline: Vec[]; anchor: PieceAnchor }>>
@@ -81,10 +101,12 @@ export const FIT_ROWS = 256
  * - Gambe: le UV del modello sono (t, s) di leg_uv.mjs, giro attorno alla gamba dal bordo "davanti"
  *   del pezzo a quello "dietro" e altezza dalla vita all'orlo. Ogni riga copre l'intera larghezza
  *   del pezzo a quell'altezza, con il lato esterno della gamba (u = 0,5) sulla retta del fianco del
- *   cartamodello (legSideLine): le fasce laterali, dritte sul pezzo, restano dritte sul fianco.
+ *   cartamodello (legSideLine): le fasce laterali, dritte sul pezzo, restano dritte sul fianco. In
+ *   altezza il cavallo del modello (`crotch`, LEG_MODEL_CROTCH) va sul cavallo del cartamodello, come
+ *   l'ascella delle maglie: tra cavallo e orlo in proporzione, sopra con la stessa curva dei busti.
  *   Sopra l'angolo più basso della vita le righe tengono la larghezza della vita.
  */
-export function fitTable(shape: { outline: Vec[]; anchor: PieceAnchor }, kind: string, model?: ModelPiece | null): Float32Array {
+export function fitTable(shape: { outline: Vec[]; anchor: PieceAnchor }, kind: string, model?: ModelPiece | null, crotch?: number | null): Float32Array {
   const out = new Float32Array(FIT_ROWS * 4)
   const leg = kind === 'leg_left' || kind === 'leg_right'
   if (!leg) {
@@ -105,8 +127,10 @@ export function fitTable(shape: { outline: Vec[]; anchor: PieceAnchor }, kind: s
   // la larghezza della vita, invece di stringere tutto il giro della gamba sul triangolo
   // (un soffio sotto l'angolo: le righe campionate a cavallo prenderebbero metà del bordo della vita)
   const vW = Math.max(0, Math.min(1, (b.maxY - legWaistY(shape)) / b.height + 0.01))
+  const dimaCrotch = legCrotchV(shape.outline)
+  const remap = crotch && dimaCrotch ? seamRemap([crotch, 1], [dimaCrotch, 1]) : (v: number) => v
   for (let j = 0; j < FIT_ROWS; j++) {
-    const v = j / (FIT_ROWS - 1)
+    const v = remap(j / (FIT_ROWS - 1))
     const vr = Math.max(v, vW)
     const [xl, xr] = rowAt(dst, vr)
     const xm = Math.min(xr - 1, Math.max(xl + 1, side(b.maxY - vr * b.height)))

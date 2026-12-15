@@ -10,7 +10,7 @@ import { areaLabel, largestTorsoBox, zoneAnchorText, zoneLabel, zoneReference } 
 import { sidePanelMm } from '../src/features/configurator/garment/sidePanels'
 import { virtualPiece } from '../src/features/configurator/garment/elements'
 import { bandPolygons, legSideLine, longIntervals, longWidthMm } from '../src/lib/patterns/bands'
-import { FIT_ROWS, fitTable, fitUv } from '../src/features/configurator/garment/pieces'
+import { FIT_ROWS, fitTable, fitUv, legCrotchV } from '../src/features/configurator/garment/pieces'
 import { PATTERNS, patternLayers, patternSvg, piecePattern } from '../src/lib/patterns/templates'
 import { pointInPolygon, signedArea, type Vec } from '../src/lib/patterns/geometry'
 import type { PlacedElement } from '../src/types/config'
@@ -293,6 +293,13 @@ near(bounds(inch.pieces[0].outline).width, 500 * 25.4, 0.5) ? ok('conversione da
   near(xOn(r1[3]), line(bC.maxY - 0.5 * bC.height), 2) && near(xOn(u1), xOn(r1[3]), 1) && near(r0[0], rW[0], 0.02) && near(r0[1], rW[1], 0.02) && near(r0[2], 0, 1e-6)
     && [...fitTable(legC, 'front').filter((_, i) => i % 4 === 3)].every((d) => d === 0.5)
     ? ok('anteprima gamba: lato esterno sulla retta del fianco, vita senza restringimenti, busto invariato') : fail(JSON.stringify({ r0, rW, r1, side: line(bC.maxY - 0.5 * bC.height) }))
+  // cavallo del modello 3D (s = 0,55) sul cavallo del cartamodello; vita e orlo restano dove sono
+  const dimaCrotch = legCrotchV(crotch)!
+  const fc = fitTable(legC, 'leg_left', null, 0.55)
+  const dvAt = (v: number) => { const f = v * (FIT_ROWS - 1), j = Math.floor(f), k = f - j; return fc[j * 4 + 2] + ((fc[Math.min(FIT_ROWS - 1, j + 1) * 4 + 2] ?? 0) - fc[j * 4 + 2]) * k }
+  near(dimaCrotch, (560 - 162.5) / 560, 0.001) && near(dvAt(0.55), dimaCrotch, 0.004) && near(fc[2], 0, 1e-6) && near(fc[(FIT_ROWS - 1) * 4 + 2], 1, 1e-6)
+    && near(dvAt(0.775), (dimaCrotch + 1) / 2, 0.004)
+    ? ok(`anteprima gamba: cavallo del modello (0,55) sul cavallo della dima (${dimaCrotch.toFixed(3)}), orlo sull'orlo`) : fail(JSON.stringify({ dimaCrotch, at: dvAt(0.55) }))
   bandPolygons('sleeve_left', legL, 40, true).length === 0 ? ok('capi inferiori: nessuna fascia sulle maniche') : fail('fascia sbagliata')
 
   // Righe: tre righe longitudinali di 1 cm distanti 1 cm, centrate sulla sommità della manica
