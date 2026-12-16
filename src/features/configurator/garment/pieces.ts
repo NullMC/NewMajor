@@ -254,7 +254,7 @@ export function drawPieceCanvas(
       const t = document.createElement('canvas')
       t.width = Math.max(1, Math.round(pw))
       t.height = Math.max(1, Math.round(ph))
-      drawFittedText(t.getContext('2d')!, p.text, 0, 0, t.width, t.height, p.textStyle ?? textStyle, p.textKind ?? 'text')
+      drawFittedText(t.getContext('2d')!, p.text, 0, 0, t.width, t.height, p.textStyle ?? textStyle, p.textKind ?? 'text', p.logo ? image(p.logo) : null)
       img = t
     } else if (p.asset) img = image(p.asset)
     if (!img) continue

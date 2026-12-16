@@ -12,7 +12,8 @@ import {
   Library, Link2, Link2Off, MessageSquareText, Move, Replace, RotateCcw, RotateCw, Rows3, Trash2, Type,
 } from 'lucide-react'
 import type { CustomizationAsset } from '@/types/db'
-import type { PlacedElement, TechniqueCode, ZoneLayout } from '@/types/config'
+import type { PlacedElement, TechniqueCode, TextFont, ZoneLayout } from '@/types/config'
+import { TEXT_FONTS } from '@/lib/textFit'
 import type { PrintZoneRow } from '@/types/db'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/format'
@@ -117,9 +118,8 @@ function AreaCard({ api, el, index }: { api: ConfiguratorApi; el: PlacedElement;
             <Input value={el.text ?? ''} maxLength={40} onChange={(e) => up({ text: e.target.value })} className="mt-1 h-9 text-sm" />
           </label>
           <label className="text-xs font-medium text-ink-600">Carattere
-            <Select value={el.font ?? 'block'} onChange={(e) => up({ font: e.target.value as 'block' | 'classic' })} className="mt-1 h-9 text-sm">
-              <option value="block">Sportivo</option>
-              <option value="classic">Classico</option>
+            <Select value={el.font ?? 'block'} onChange={(e) => up({ font: e.target.value as TextFont })} className="mt-1 h-9 text-sm">
+              {TEXT_FONTS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
             </Select>
           </label>
           <label className="text-xs font-medium text-ink-600">Colore

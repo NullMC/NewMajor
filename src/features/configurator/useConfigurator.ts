@@ -23,6 +23,7 @@ import { MODEL_PIECES } from './garment/pieceModels'
 import { getShape, isBottomShape, isSleevelessShape } from './garment/shapes'
 import { hasSidePanels } from './garment/sidePanels'
 import type { SideTurn } from './garment/GarmentViewer'
+import { LOGO_MAX, textBoxCm } from '@/lib/textFit'
 import { bottomView, composePanels, PIECE_MARGIN_MM, pieceImage, topView, type FlatPieces, type KitPanel } from './garment/flat'
 
 const patternCache = new Map<string, HTMLCanvasElement>()
@@ -202,6 +203,7 @@ export function useConfigurator(
     .concat((config.elements ?? []).map((e) => `el:${e.id}:${e.asset?.path ?? e.asset?.localKey ?? ''}`))
     .concat(allOverAssets(config).map(([k, a]) => `${k}:${a.path ?? a.localKey ?? ''}`))
     .concat((config.bands ?? []).map((b) => `band:${b.kitItemId ?? '_'}:${b.asset?.path ?? b.asset?.localKey ?? ''}`))
+    .concat(config.numberLogo ? [`numberLogo:${config.numberLogo.path ?? config.numberLogo.localKey ?? ''}`] : [])
     .join('|')
   useEffect(() => {
     let cancelled = false
@@ -233,6 +235,12 @@ export function useConfigurator(
         try {
           const url = await assetDisplayUrl(e.asset)
           if (url) next[`el:${e.id}`] = await loadImage(url)
+        } catch { /* immagine non disponibile */ }
+      }
+      if (config.numberLogo) {
+        try {
+          const url = await assetDisplayUrl(config.numberLogo)
+          if (url) next.numberLogo = await loadImage(url)
         } catch { /* immagine non disponibile */ }
       }
       if (!cancelled) setImages(next)
@@ -392,6 +400,7 @@ export function useConfigurator(
     for (const e of config.elements ?? []) put(e.asset, images[`el:${e.id}`])
     for (const [key, a] of allOverAssets(config)) put(a, images[key])
     for (const b of config.bands ?? []) put(b.asset, images[`band:${b.kitItemId ?? '_'}`])
+    put(config.numberLogo, images.numberLogo)
     return (a: AssetRef) => byFile.get(keyOf(a)) ?? null
   }, [config, images])
 
@@ -403,9 +412,12 @@ export function useConfigurator(
         const a = config.areas[area.id]
         const layer: PanelLayer = { area, scale: a?.scale ?? 1 }
         if (!a?.enabled) return layer
-        if (area.area_type === 'text') layer.text = (row?.name || a.text || '').toUpperCase()
-        else if (area.area_type === 'number') layer.text = row?.number || ''
-        else layer.image = images[area.id] ?? null
+        if (area.area_type === 'text' || area.area_type === 'number') {
+          layer.text = area.area_type === 'text' ? (row?.name || a.text || '').toUpperCase() : row?.number || ''
+          // misure scelte dal cliente, in frazione di quelle di stampa dell'area
+          const b = textBoxCm(area, a)
+          layer.box = { sx: b.w / Number(area.print_width_cm), sy: b.h / Number(area.print_height_cm) }
+        } else layer.image = images[area.id] ?? null
         return layer
       }),
     [config.areas, images, row],
@@ -425,7 +437,7 @@ export function useConfigurator(
         const st = bandStripes(elementKit)
         const bandsFor = (side: 'front' | 'back') => bandImg ? { image: bandImg, polys: silhouetteBands(shape, side, bandHeightCm * 10, isBottom(shape)) } : null
         const stripesFor = (side: 'front' | 'back') => st ? silhouetteStripes(shape, side, st, isBottom(shape)) : null
-        const common = { shape, baseColor, secondaryColor, layers, textStyle: config.textStyle!, highlightId: highlightArea, edges: false }
+        const common = { shape, baseColor, secondaryColor, layers, textStyle: config.textStyle!, numberLogo: config.numberLogo ? imageOf(config.numberLogo) : null, highlightId: highlightArea, edges: false }
         const legs = (side: 'front' | 'back') => isBottom(shape) ? legHalves(elementKit, side) : null
         drawPanel(frontCanvas, { ...common, bands: bandsFor('front'), stripes: stripesFor('front'), side: 'front', guides: guides && view === 'front', allOver: allOverImage(elementKit, 'front'), allOverHalves: legs('front'), elements: silhouetteElements('front', shape, elementKit), zoneRects: guides ? zoneRectsFor('front') : [] }, LIVE_PANEL_WIDTH)
         drawPanel(backCanvas, { ...common, bands: bandsFor('back'), stripes: stripesFor('back'), side: 'back', guides: guides && view === 'back', allOver: allOverImage(elementKit, 'back'), allOverHalves: legs('back'), elements: silhouetteElements('back', shape, elementKit), zoneRects: guides ? zoneRectsFor('back') : [] }, LIVE_PANEL_WIDTH)
@@ -911,6 +923,49 @@ export function useConfigurator(
   const setRoster = useCallback((rows: RosterEntry[]) => setConfig((c) => ({ ...c, roster: rows })), [])
   const setTextStyle = useCallback((s: Partial<TextStyle>) => setConfig((c) => ({ ...c, textStyle: { ...c.textStyle!, ...s } })), [])
 
+  // Logo dentro i numeri ---------------------------------------------------------------
+  /** Numeri attivi di tutto il capo o kit (il logo va in tutti). */
+  const numberAreas = useMemo(
+    () => product.customization_areas.filter((a) => a.is_active && a.area_type === 'number' && config.areas[a.id]?.enabled),
+    [product.customization_areas, config.areas],
+  )
+  /** Lato più grande del logo nel numero più alto (cm): misura per il controllo qualità. */
+  const numberLogoCm = Math.max(1, ...numberAreas.map((a) => textBoxCm(a, config.areas[a.id]).h * LOGO_MAX))
+  const [numberLogoUploading, setNumberLogoUploading] = useState(false)
+  const setNumberLogo = useCallback((asset: AssetRef | null) => setConfig((c) => ({ ...c, numberLogo: asset })), [])
+  /** Carica il logo dei numeri con il controllo qualità alla sua misura di stampa. */
+  const uploadNumberLogo = useCallback(async (file: File) => {
+    setNumberLogoUploading(true)
+    try {
+      const info = await readImageInfo(file)
+      const report = evaluateQuality(info, { print_width_cm: numberLogoCm, print_height_cm: numberLogoCm, area_type: 'logo' }, opts.quality)
+      if (report.blocking) return report
+      const stored = await storeGraphic(file, opts.userId)
+      setNumberLogo({
+        ...stored, name: file.name.slice(0, 120), mime: info.mime, width: info.width, height: info.height, sizeBytes: info.sizeBytes,
+        isVector: info.isVector, effectiveDpi: report.effectiveDpi, metadataDpi: report.metadataDpi, quality: report.quality, acknowledgedLowQuality: true,
+      })
+      return report
+    } finally {
+      setNumberLogoUploading(false)
+    }
+  }, [numberLogoCm, opts.quality, opts.userId, setNumberLogo])
+  /** Loghi già nella configurazione (aree logo e loghi posizionati), proposti per i numeri. */
+  const logoChoices = useMemo(() => {
+    const out: AssetRef[] = []
+    const seen = new Set<string>()
+    const add = (a: AssetRef | null | undefined) => {
+      const k = a && (a.path ?? a.localKey)
+      if (a && k && !a.template && !seen.has(k)) { seen.add(k); out.push(a) }
+    }
+    for (const area of product.customization_areas) {
+      const a = config.areas[area.id]
+      if (area.area_type === 'logo' && a?.enabled) add(a.asset)
+    }
+    for (const e of config.elements ?? []) if (e.kind === 'logo' || e.kind === 'graphic') add(e.asset)
+    return out
+  }, [product.customization_areas, config.areas, config.elements])
+
   // Derivati ------------------------------------------------------------------------
   const qty = roster ? configQuantity(config, 1) : quantity
   const price = useMemo(() => computePrice(product, config, qty, opts.techniques ?? []), [product, config, qty, opts.techniques])
@@ -1036,7 +1091,7 @@ export function useConfigurator(
       const st = bandStripes(kit)
       const canvas = document.createElement('canvas')
       drawPanel(canvas, {
-        shape: shp, baseColor, secondaryColor, textStyle: config.textStyle!, guides: false, side,
+        shape: shp, baseColor, secondaryColor, textStyle: config.textStyle!, numberLogo: config.numberLogo ? imageOf(config.numberLogo) : null, guides: false, side,
         layers: buildLayers(product.customization_areas.filter((a) => a.is_active && (!isKit || (a.kit_item_id ?? firstKitItem) === kit))),
         bands: bandImg ? { image: bandImg, polys: silhouetteBands(shp, side, Number(src?.band_height_cm ?? 4) * 10, bottom) } : null,
         stripes: st ? silhouetteStripes(shp, side, st, bottom) : null,
@@ -1080,6 +1135,7 @@ export function useConfigurator(
 
   return {
     product, config, setConfig, patch, setArea, toggleOption, uploadGraphic, pickLibraryAsset, setRoster, setTextStyle,
+    numberAreas, numberLogoCm, setNumberLogo, uploadNumberLogo, numberLogoUploading, logoChoices,
     roster, quantity, setQuantity, qty, price, issues, qualityIssues,
     kitItem, activeKitItem, setActiveKitItem, shape, areas, view, setView, sideView, setSideView, previewRow, setPreviewRow,
     highlightArea, setHighlightArea, uploading, frontCanvas, backCanvas, version, guides, setGuides,

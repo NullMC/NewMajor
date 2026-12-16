@@ -21,6 +21,7 @@ import { bounds, type Vec } from '@/lib/patterns/geometry'
 import { PIECE_LABEL } from '@/lib/patterns/geometry'
 import { TECHNIQUE_LABEL } from '@/lib/printing'
 import { drawFittedText, ensureFonts } from '@/features/configurator/garment/panel'
+import type { TextKind } from '@/lib/textFit'
 import { piecePattern } from '@/lib/patterns/templates'
 import { layoutPieces } from './layout'
 import type { PieceJob, SpecSheet, TransferItem } from './plan'
@@ -145,16 +146,32 @@ export async function buildProductionPdf(
     }
     return p
   }
+  // logo dentro i numeri: immagine decodificata una volta (gli SVG rasterizzati a 1200 px)
+  const logos = new Map<string, Promise<ImageBitmap>>()
+  const logoImage = (a: AssetRef) => {
+    const key = `${a.bucket}/${a.path}`
+    let p = logos.get(key)
+    if (!p) {
+      p = (async () => {
+        const bytes = await loadAsset(a)
+        const png = a.mime === 'image/png' || a.mime === 'image/jpeg' || a.mime === 'image/jpg' ? bytes : await rasterize(bytes, a.mime, 1200)
+        const type = png === bytes ? a.mime : 'image/png'
+        return createImageBitmap(new Blob([png as BlobPart], { type }))
+      })()
+      logos.set(key, p)
+    }
+    return p
+  }
   const texts = new Map<string, Promise<PDFImage>>()
-  const embedText = (text: string, kind: 'text' | 'number', wMm: number, hMm: number, style: TextStyle) => {
-    const key = `${kind}|${text}|${wMm}|${hMm}|${style.font}|${style.color}|${style.outline ?? ''}`
+  const embedText = (text: string, kind: TextKind, wMm: number, hMm: number, style: TextStyle, logo?: AssetRef) => {
+    const key = `${kind}|${text}|${wMm}|${hMm}|${style.font}|${style.numberFont ?? ''}|${style.color}|${style.outline ?? ''}|${logo ? `${logo.bucket}/${logo.path}` : ''}`
     let p = texts.get(key)
     if (!p) {
       p = (async () => {
         const c = document.createElement('canvas')
         c.width = Math.max(1, Math.round((wMm / 25.4) * TEXT_DPI))
         c.height = Math.max(1, Math.round((hMm / 25.4) * TEXT_DPI))
-        drawFittedText(c.getContext('2d')!, text, 0, 0, c.width, c.height, style, kind)
+        drawFittedText(c.getContext('2d')!, text, 0, 0, c.width, c.height, style, kind, logo ? await logoImage(logo) : null)
         return doc.embedPng(await canvasPng(c))
       })()
       texts.set(key, p)
@@ -236,7 +253,7 @@ export async function buildProductionPdf(
         }
       }
       for (const p of job.placements) {
-        const img = p.kind === 'text' ? await embedText(p.text!, p.textKind!, p.w, p.h, p.textStyle ?? textStyle) : await embedAsset(p.asset!, Math.max(p.w, p.h))
+        const img = p.kind === 'text' ? await embedText(p.text!, p.textKind ?? 'text', p.w, p.h, p.textStyle ?? textStyle, p.logo) : await embedAsset(p.asset!, Math.max(p.w, p.h))
         drawContained(page, img, p.center[0], p.center[1], p.w, p.h, p.rotation)
       }
       page.pushOperators(popGraphicsState())

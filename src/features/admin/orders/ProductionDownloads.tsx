@@ -14,6 +14,7 @@ import { slugify } from '@/lib/slug'
 import { publicUrl, signedUrl, UPLOADS_BUCKET } from '@/lib/storage'
 import { SECTION_LABEL, zoneAnchorText, zoneLabel as sideLabel, zoneReference } from '@/lib/patterns/placement'
 import { TECHNIQUE_LABEL } from '@/lib/printing'
+import { TEXT_FONTS } from '@/lib/textFit'
 import type { PrintZone, TechniqueCode } from '@/types/config'
 import type { ModelShape } from '@/types/db'
 import { listTechniques } from '@/features/catalog/techniques'
@@ -116,7 +117,7 @@ export function ProductionDownloads({ item, orderRef, index }: { item: OrderItem
         const shape = (m.shape as ModelShape | undefined) ?? null
         const isPrintZone = ['front', 'back', 'sleeve_left', 'sleeve_right'].includes(zone)
         // nome dell'area scelto dall'admin (es. "Frontale inferiore"), altrimenti il nome del lato
-        const zoneLabel = (m.zoneLabel as string | undefined) || (isPrintZone ? sideLabel(zone as PrintZone, shape) : SECTION_LABEL[zone as keyof typeof SECTION_LABEL] ?? String(zone))
+        const zoneLabel = m.numberLogo ? 'in ogni cifra dei numeri' : (m.zoneLabel as string | undefined) || (isPrintZone ? sideLabel(zone as PrintZone, shape) : SECTION_LABEL[zone as keyof typeof SECTION_LABEL] ?? String(zone))
         const name = `${String(i + 1).padStart(2, '0')}_${slugify(c.area_name)}_${slugify(zoneLabel)}.${extOf(m.name as string, m.mime as string)}`
         zip.file(name, await fetchBytes(c.asset_bucket ?? UPLOADS_BUCKET, c.asset_path!))
         const pos = m.free
@@ -125,6 +126,15 @@ export function ProductionDownloads({ item, orderRef, index }: { item: OrderItem
         lines.push(`${name}: ${c.area_name} (${zoneLabel})${pos} · file originale "${m.name ?? ''}"${m.width ? ` ${m.width}×${m.height} px` : ''}${m.effectiveDpi ? ` · ≈${m.effectiveDpi} dpi` : ''}`)
       }
       if (!rows.length) throw new Error('Il cliente non ha caricato file per questo articolo.')
+      // nomi e numeri: misure di stampa, carattere e logo nel numero
+      const texts = (item.order_item_customizations ?? []).filter((c) => (c.area_type === 'text' || c.area_type === 'number') && !(c.asset_meta as { free?: boolean }).free)
+      if (texts.length) {
+        lines.push('', 'Nomi e numeri (altezza di lettere e cifre; i testi più larghi della larghezza massima sono stretti):')
+        for (const c of texts) {
+          const m = c.asset_meta as { widthCm?: number; heightCm?: number; font?: string; numberLogo?: boolean }
+          lines.push(`- ${c.area_name}: ${m.heightCm ? `altezza ${m.heightCm} cm, larghezza massima ${m.widthCm} cm` : 'misure dell’area'}${m.font ? `, carattere ${TEXT_FONTS.find((f) => f.id === m.font)?.label ?? m.font}` : ''}${m.numberLogo ? ', con il logo in basso in ogni cifra' : ''}`)
+        }
+      }
       lines.push('', `Posizioni misurate guardando il pezzo dall’esterno, dal punto di riferimento del cartamodello (${[...new Set(rows.map((c) => { const m = c.asset_meta as Record<string, unknown>; return zoneAnchorText(((m.zone as string) ?? c.side ?? 'front') as PrintZone, (m.shape as ModelShape) ?? null) }))].join(', ')}).`)
       zip.file('riepilogo.txt', lines.join('\r\n'))
       save(await zip.generateAsync({ type: 'blob' }), `${base}_file-cliente.zip`)

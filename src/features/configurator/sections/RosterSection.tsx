@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ClipboardPaste, Copy, Eye, Minus, Plus, Trash2 } from 'lucide-react'
 import type { RosterEntry } from '@/types/config'
 import { cn } from '@/lib/cn'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Select, Switch, Textarea } from '@/components/ui/Form'
 import { Modal } from '@/components/ui/Overlay'
 import { singleSizes, type ConfiguratorApi } from '../useConfigurator'
+import { textBoxCm, TEXT_MIN_CM } from '@/lib/textFit'
 
 function QtyStepper({ value, onChange, min = 1, label }: { value: number; onChange: (v: number) => void; min?: number; label: string }) {
   return (
@@ -37,26 +38,92 @@ export { QtyStepper }
 type CustomizationArea = ConfiguratorApi['product']['customization_areas'][number]
 
 /** Interruttori delle aree nome/numero indicate (nei kit: quelle del componente, nella sua fase). */
+const cmText = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',')
+
+/** Misura in cm modificabile: applicata appena valida, riportata nei limiti all'uscita dal campo. */
+function CmInput({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (v: number) => void }) {
+  const [txt, setTxt] = useState(cmText(value))
+  useEffect(() => setTxt(cmText(value)), [value])
+  const parse = (t: string) => Number.parseFloat(t.replace(',', '.'))
+  const commit = () => {
+    const v = parse(txt)
+    if (!Number.isFinite(v)) { setTxt(cmText(value)); return }
+    const c = Math.min(max, Math.max(TEXT_MIN_CM, Math.round(v * 10) / 10))
+    onChange(c)
+    setTxt(cmText(c))
+  }
+  return (
+    <label className="text-xs font-medium text-ink-600">
+      {label} <span className="text-ink-400">(cm, max {cmText(max)})</span>
+      <Input
+        inputMode="decimal" value={txt} className="mt-1 h-9 font-mono text-sm"
+        onChange={(e) => {
+          setTxt(e.target.value)
+          const v = parse(e.target.value)
+          if (Number.isFinite(v) && v >= TEXT_MIN_CM && v <= max) onChange(Math.round(v * 10) / 10)
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') commit() }}
+      />
+    </label>
+  )
+}
+
+/**
+ * Misure di un nome o di un numero: altezza delle lettere o delle cifre e larghezza massima, entro
+ * l'area di stampa (textFit.ts).
+ */
+function TextSize({ api, area }: { api: ConfiguratorApi; area: CustomizationArea }) {
+  const ac = api.config.areas[area.id]
+  const W = Number(area.print_width_cm), H = Number(area.print_height_cm)
+  const b = textBoxCm(area, ac)
+  const num = area.area_type === 'number'
+  const custom = ac?.widthCm != null || ac?.heightCm != null
+  const set = (p: { widthCm?: number; heightCm?: number }) => { api.setArea(area.id, { widthCm: b.w, heightCm: b.h, ...p }); api.setView(area.side) }
+  return (
+    <div className="mt-2 rounded-xl bg-ink-50 p-3">
+      <div className="grid grid-cols-2 gap-3">
+        <CmInput label="Altezza" value={b.h} max={H} onChange={(v) => set({ heightCm: v })} />
+        <CmInput label="Larghezza" value={b.w} max={W} onChange={(v) => set({ widthCm: v })} />
+      </div>
+      <p className="mt-2 text-xs text-ink-500">
+        {num ? 'Cifre alte' : 'Lettere alte'} {cmText(b.h)} cm per tutti i giocatori; {num ? 'i numeri' : 'i nomi'} più larghi di {cmText(b.w)} cm vengono stretti.
+        {custom && (
+          <button type="button" className="ml-1 font-semibold text-ink-800 underline underline-offset-2" onClick={() => api.setArea(area.id, { widthCm: undefined, heightCm: undefined })}>
+            Misure massime
+          </button>
+        )}
+      </p>
+    </div>
+  )
+}
+
 export function TextAreaToggles({ api, areas }: { api: ConfiguratorApi; areas: CustomizationArea[] }) {
   if (!areas.length) return null
   return (
-    <div className="space-y-2 rounded-2xl border border-ink-200 bg-white p-4">
-      {areas.map((a) => (
-        <div key={a.id} className="flex items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold">{a.name}</p>
-            <p className="text-xs text-ink-500">
-              {a.side === 'front' ? 'Fronte' : 'Retro'}{Number(a.price_delta) > 0 && ` · +${formatPrice(a.price_delta)} a capo`}
-            </p>
+    <div className="space-y-3 rounded-2xl border border-ink-200 bg-white p-4">
+      {areas.map((a) => {
+        const on = !!api.config.areas[a.id]?.enabled
+        return (
+          <div key={a.id}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold">{a.name}</p>
+                <p className="text-xs text-ink-500">
+                  {a.side === 'front' ? 'Fronte' : 'Retro'}{Number(a.price_delta) > 0 && ` · +${formatPrice(a.price_delta)} a capo`}
+                </p>
+              </div>
+              <Switch
+                label={`Attiva ${a.name}`}
+                checked={on}
+                disabled={a.is_required}
+                onChange={(v) => { api.setArea(a.id, { enabled: v }); api.setView(a.side) }}
+              />
+            </div>
+            {on && <TextSize api={api} area={a} />}
           </div>
-          <Switch
-            label={`Attiva ${a.name}`}
-            checked={!!api.config.areas[a.id]?.enabled}
-            disabled={a.is_required}
-            onChange={(v) => { api.setArea(a.id, { enabled: v }); api.setView(a.side) }}
-          />
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

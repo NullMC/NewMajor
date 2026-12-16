@@ -54,6 +54,13 @@ export interface AreaConfig {
   text?: string
   /** Scala dell'immagine nell'area (0.2 – 1). */
   scale?: number
+  /**
+   * Nomi e numeri: misure scelte dal cliente in cm, entro quelle di stampa dell'area (assenti =
+   * quelle dell'area). L'altezza è quella delle lettere o delle cifre; la larghezza è la massima:
+   * i testi più lunghi vengono stretti (textFit.ts).
+   */
+  widthCm?: number
+  heightCm?: number
 }
 
 export interface RosterEntry {
@@ -67,10 +74,16 @@ export interface RosterEntry {
   quantity: number
 }
 
+/** Caratteri di nomi, numeri e testi (textFit.ts): Archivo a tre larghezze e Inter. */
+export type TextFont = 'block' | 'condensed' | 'wide' | 'classic'
+
 export interface TextStyle {
   color: string
   outline: string | null
-  font: 'block' | 'classic'
+  /** Carattere dei nomi (e dei numeri, se `numberFont` manca). */
+  font: TextFont
+  /** Carattere dei numeri. */
+  numberFont?: TextFont
 }
 
 /** Tecniche di stampa (tabella print_techniques). La sublimazione è solo per i capi con all-over. */
@@ -136,7 +149,7 @@ export interface PlacedElement {
   technique?: TechniqueCode
   /** Testi. */
   text?: string
-  font?: 'block' | 'classic'
+  font?: TextFont
   color?: string
 }
 
@@ -205,6 +218,11 @@ export interface Configuration {
   allOver?: AllOverConfig[]
   roster: RosterEntry[]
   textStyle?: TextStyle
+  /**
+   * Logo ripetuto dentro i numeri, in basso in ogni cifra, su tutti i capi (maglia, pantaloncino…);
+   * assente = numero pulito. Gratuito.
+   */
+  numberLogo?: AssetRef | null
   /** Anteprime renderizzate (percorsi nel bucket customer-uploads). */
   preview?: { front?: string; back?: string; sleeveLeft?: string; sleeveRight?: string }
   /** Ordini custom dell'admin senza prodotto a catalogo. */

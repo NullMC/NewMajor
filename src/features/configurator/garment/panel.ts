@@ -4,6 +4,7 @@
 
 import type { AreaType, AreaSide } from '@/types/db'
 import type { TextStyle } from '@/types/config'
+import { applyFont, drawNameNumber, fontSpec, type TextKind } from '@/lib/textFit'
 import { getShape, toCanvas, type GarmentShape, type Pt } from './shapes'
 import type { ModelShape } from '@/types/db'
 
@@ -23,6 +24,8 @@ export interface PanelLayer {
   image?: CanvasImageSource | null
   scale?: number
   text?: string
+  /** Nomi e numeri: riquadro scelto dal cliente, in frazione dell'area (centrato). */
+  box?: { sx: number; sy: number }
 }
 
 export interface PanelSpec {
@@ -52,6 +55,8 @@ export interface PanelSpec {
   zoneRects?: { cx: number; cy: number; w: number; h: number }[]
   /** Loghi e sponsor liberi in unità della sagoma (centro, dimensioni, rotazione oraria in gradi). */
   elements?: { image: CanvasImageSource; cx: number; cy: number; w: number; h: number; rotation: number }[]
+  /** Logo dentro i numeri (in basso in ogni cifra), se scelto dal cliente. */
+  numberLogo?: CanvasImageSource | null
 }
 
 export const PANEL_WIDTH = 1536
@@ -109,20 +114,22 @@ function drawImageFit(
   ctx.drawImage(img, rx + (rw - dw) / 2, ry + (rh - dh) / 2, dw, dh)
 }
 
+/**
+ * Testo nel riquadro. Nomi e numeri dei giocatori (`name`, `number`) con le misure reali e il logo
+ * nel numero (textFit.ts); i testi delle aree di stampa (`text`) adattati al riquadro.
+ */
 export function drawFittedText(
   ctx: CanvasRenderingContext2D, text: string, rx: number, ry: number, rw: number, rh: number,
-  style: TextStyle, kind: 'text' | 'number',
+  style: TextStyle, kind: TextKind, logo?: CanvasImageSource | null,
 ) {
-  const family = style.font === 'classic' ? '"Inter Variable", Inter, sans-serif' : '"Archivo Variable", Archivo, sans-serif'
-  const weight = kind === 'number' ? 800 : 700
-  let size = rh * (kind === 'number' ? 0.92 : 0.78)
-  const c = ctx as CanvasRenderingContext2D & { fontStretch?: string; letterSpacing?: string }
-  if (style.font === 'block' && 'fontStretch' in c) c.fontStretch = kind === 'number' ? 'semi-expanded' : 'expanded'
-  ctx.font = `${weight} ${size}px ${family}`
+  if (kind !== 'text') { drawNameNumber(ctx, text, rx, ry, rw, rh, style, kind, logo); return }
+  const spec = fontSpec(style.font, kind)
+  let size = rh * 0.78
+  applyFont(ctx, spec, size)
   const measured = ctx.measureText(text).width
   if (measured > rw * 0.96) {
     size *= (rw * 0.96) / measured
-    ctx.font = `${weight} ${size}px ${family}`
+    applyFont(ctx, spec, size)
   }
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -241,7 +248,11 @@ export function drawPanel(canvas: HTMLCanvasElement, spec: PanelSpec, width = PA
   // 4. Nomi e numeri
   for (const l of sideLayers) {
     if ((l.area.area_type === 'text' || l.area.area_type === 'number') && l.text) {
-      drawFittedText(ctx, l.text, ...rect(l.area), spec.textStyle, l.area.area_type)
+      // riquadro scelto dal cliente, centrato nell'area
+      const [x, y, rw, rh] = rect(l.area)
+      const bw = rw * (l.box?.sx ?? 1), bh = rh * (l.box?.sy ?? 1)
+      const num = l.area.area_type === 'number'
+      drawFittedText(ctx, l.text, x + (rw - bw) / 2, y + (rh - bh) / 2, bw, bh, spec.textStyle, num ? 'number' : 'name', num ? spec.numberLogo : null)
     }
   }
 

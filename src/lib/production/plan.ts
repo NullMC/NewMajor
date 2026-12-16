@@ -36,6 +36,7 @@ import { areaCenterCm, virtualPiece } from '@/features/configurator/garment/elem
 import { legPanelOutline } from '@/lib/patterns/legPanel'
 import { isBottomShape } from '@/features/configurator/garment/shapes'
 import { offsetOutline } from './offset'
+import { textBoxCm, type TextKind } from '@/lib/textFit'
 import { seamOrigin } from '@/lib/patterns/seams'
 
 export interface ProductionPiece {
@@ -54,9 +55,12 @@ export interface Placement {
   kind: 'image' | 'text'
   asset?: AssetRef
   text?: string
-  textKind?: 'text' | 'number'
+  /** Testo di un'area di stampa, nome o numero del giocatore (textFit.ts). */
+  textKind?: TextKind
   /** Stile del testo delle aree del cliente (altrimenti quello di nomi e numeri). */
   textStyle?: TextStyle
+  /** Numeri: logo dentro le cifre, se scelto dal cliente. */
+  logo?: AssetRef
   /** Centro in mm nelle coordinate del pezzo (y verso l'alto). */
   center: Vec
   /** Riquadro di stampa in mm (l'immagine vi è contenuta mantenendo le proporzioni). */
@@ -327,11 +331,14 @@ export function buildPlan(input: PlanInput): PlanResult {
           }
           const [cx, cy] = elementCenterMm(cm, p, isLeg(p.piece) ? a.side : 'front')
           const box = { center: [cx, cy] as Vec, w: Number(a.print_width_cm) * 10, h: Number(a.print_height_cm) * 10, rotation: 0, label: a.name }
+          // nomi e numeri: misure scelte dal cliente (entro l'area), centrate nell'area
+          const tb = textBoxCm(a, ac)
+          const textBox = { ...box, w: tb.w * 10, h: tb.h * 10 }
           if (a.area_type === 'text') {
             const t = (name || ac.text || '').toUpperCase()
-            if (t) placements.push({ ...box, kind: 'text', text: t, textKind: 'text' })
+            if (t) placements.push({ ...textBox, kind: 'text', text: t, textKind: 'name' })
           } else if (a.area_type === 'number') {
-            if (number) placements.push({ ...box, kind: 'text', text: number, textKind: 'number' })
+            if (number) placements.push({ ...textBox, kind: 'text', text: number, textKind: 'number', ...(config.numberLogo ? { logo: config.numberLogo } : {}) })
           } else if (ac.asset) {
             const s = Math.max(0.05, Math.min(1, ac.scale ?? 1))
             placements.push({ ...box, w: box.w * s, h: box.h * s, kind: 'image', asset: ac.asset })

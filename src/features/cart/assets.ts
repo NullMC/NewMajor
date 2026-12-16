@@ -133,6 +133,8 @@ export async function uploadPendingAssets(
     }
     next.allOver = allOver
   }
+  // logo dentro i numeri: senza file si torna al numero pulito
+  if (config.numberLogo) next.numberLogo = await upload(config.numberLogo)
   if (pending) {
     const preview: NonNullable<Configuration['preview']> = { ...(config.preview ?? {}) }
     for (const side of PREVIEW_VIEWS) {
@@ -152,7 +154,7 @@ export async function uploadPendingAssets(
 export const hasPendingAssets = (config: Configuration) =>
   configAssets(config).some((a) => a.localKey && !a.path)
 
-/** Tutti i file grafici di una configurazione: aree attive, aree di stampa, all-over, fasce. */
+/** Tutti i file grafici di una configurazione: aree attive, aree di stampa, all-over, fasce, logo nei numeri. */
 export function configAssets(config: Configuration): AssetRef[] {
   const out: AssetRef[] = []
   for (const a of Object.values(config.areas)) if (a.enabled && a.asset) out.push(a.asset)
@@ -162,5 +164,6 @@ export function configAssets(config: Configuration): AssetRef[] {
     out.push(ao.asset)
     for (const a of Object.values(ao.overrides ?? {})) if (a) out.push(a)
   }
+  if (config.numberLogo) out.push(config.numberLogo)
   return out
 }

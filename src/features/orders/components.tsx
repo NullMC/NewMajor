@@ -3,6 +3,7 @@ import { Download, ImageOff, Landmark, Copy } from 'lucide-react'
 import type { AddressSnapshot, ModelShape, Order, OrderItem, OrderStatus, ProductDetail, BankTransferSettings } from '@/types/db'
 import type { Configuration, PrintZone, TechniqueCode } from '@/types/config'
 import { TECHNIQUE_LABEL } from '@/lib/printing'
+import { TEXT_FONTS } from '@/lib/textFit'
 import { zoneLabel, zoneReference } from '@/lib/patterns/placement'
 import { cn } from '@/lib/cn'
 import { formatPrice, PAYMENT_STATUS_LABEL } from '@/lib/format'
@@ -118,7 +119,9 @@ function Row({ label, value, onCopy, mono }: { label: string; value: string; onC
 }
 
 /** Area (o zona) e, per loghi/sponsor liberi, misure e posizione in cm. */
-function placementText(side: string | null, m: Record<string, unknown>) {
+const fontLabel = (id: string) => TEXT_FONTS.find((f) => f.id === id)?.label ?? id
+
+function placementText(side: string | null, m: Record<string, unknown>, areaType?: string) {
   const shape = (m.shape as ModelShape | undefined) ?? null
   const zones: Record<string, string> = {
     front: 'Fronte', back: 'Retro', leg_left: 'Gamba sinistra', leg_right: 'Gamba destra',
@@ -126,12 +129,18 @@ function placementText(side: string | null, m: Record<string, unknown>) {
     ...(shape === 'backpack' ? { front: zoneLabel('front', shape), back: zoneLabel('back', shape) } : {}),
   }
   if (m.band) return m.mode === 'color' ? 'Fascia o righe in colore (dettaglio nel file di produzione)' : 'Fascia con grafica'
+  if (m.numberLogo && areaType === 'logo') return 'In basso dentro ogni cifra, su tutti i numeri'
   const zone = (m.zone as string) ?? side ?? 'front'
   // nome dell'area scelto dall'admin (es. "Frontale inferiore", "Davanti sinistro")
   if (typeof m.zoneLabel === 'string' && m.zoneLabel) zones[zone] = m.zoneLabel
   const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',')
   const technique = m.technique ? TECHNIQUE_LABEL[m.technique as TechniqueCode] ?? String(m.technique) : null
   if (!m.free) {
+    // nomi e numeri: altezza delle lettere o cifre, larghezza massima, carattere, logo nel numero
+    if (areaType === 'text' || areaType === 'number') {
+      const size = m.heightCm ? `alt. ${fmt(Number(m.heightCm))} cm · largh. max ${fmt(Number(m.widthCm))} cm` : null
+      return [zones[zone] ?? zone, size, typeof m.font === 'string' ? `carattere ${fontLabel(m.font)}` : null, m.numberLogo ? 'con il logo nel numero' : null].filter(Boolean).join(' · ')
+    }
     // aree libere degli ordini manuali: tecnica e misure se indicate
     const size = m.widthCm && m.heightCm ? `${fmt(Number(m.widthCm))} × ${fmt(Number(m.heightCm))} cm` : null
     return [zones[zone] ?? zone, technique, size].filter(Boolean).join(' · ')
@@ -293,7 +302,7 @@ function CustomizationRow({ c, showFiles }: { c: NonNullable<OrderItem['order_it
         <span className="h-12 w-12 shrink-0 rounded-lg border border-ink-200" style={{ backgroundColor: meta.color }} aria-hidden />
       ) : null}
       <div className="min-w-0 flex-1 text-sm">
-        <p className="font-medium">{c.area_name} <span className="font-normal text-ink-500">· {placementText(c.side, c.asset_meta as Record<string, unknown>)}</span></p>
+        <p className="font-medium">{c.area_name} <span className="font-normal text-ink-500">· {placementText(c.side, c.asset_meta as Record<string, unknown>, c.area_type)}</span></p>
         {c.asset_path && (
           <p className="truncate text-xs text-ink-500">
             {meta.name}{meta.isVector ? ' · vettoriale' : meta.width ? ` · ${meta.width}×${meta.height} px` : ''}
@@ -302,7 +311,7 @@ function CustomizationRow({ c, showFiles }: { c: NonNullable<OrderItem['order_it
         )}
         {meta.text && (
           <p className="flex items-center gap-1.5 text-xs text-ink-600">
-            “{meta.text}”{meta.font ? ` · carattere ${meta.font}` : ''}
+            “{meta.text}”{meta.font ? ` · carattere ${fontLabel(meta.font)}` : ''}
             {meta.color && <><span className="h-3 w-3 rounded-full border border-ink-200" style={{ backgroundColor: meta.color }} aria-hidden /> {meta.color}</>}
           </p>
         )}

@@ -20,6 +20,7 @@ import { errorMessage } from '../src/lib/errors'
 import { bottomView, type FlatPieces } from '../src/features/configurator/garment/flat'
 import { bottomMapping, legPanelOutline, referencePiece } from '../src/lib/patterns/legPanel'
 import { areaBoxCm, silhouetteMap } from '../src/features/configurator/garment/elements'
+import { fitScale, MIN_SQUEEZE, placeLogos, textBoxCm } from '../src/lib/textFit'
 
 let failures = 0
 const ok = (m: string) => console.log('  ✓', m)
@@ -151,6 +152,19 @@ near(bounds(inch.pieces[0].outline).width, 500 * 25.4, 0.5) ? ok('conversione da
   nM && nXL && nM.text === '10' && nXL.text === '7' && near(nM.w, 250) && bM.placements.some((p) => p.text === 'ROSSI') ? ok('nome e numero di ogni giocatore sul suo dietro, 25 cm come da area') : fail(JSON.stringify({ nM, nXL, w: plan.warnings }))
   const dyNum = (j: typeof bM, pl: typeof nM) => pieces.find((p) => p.size === j.size && p.piece === 'back')!.anchor.y! - pl.center[1]
   nM && nXL && near(dyNum(bM, nM), dyNum(bXL, nXL)) ? ok(`numero alla stessa distanza dal collo su M e XL (${Math.round(dyNum(bM, nM))} mm)`) : fail('numero')
+  nM && !nM.logo && bM.placements.find((p) => p.text === 'ROSSI')?.textKind === 'name' ? ok('numero pulito senza logo; il nome è un nome del giocatore') : fail(JSON.stringify(nM))
+
+  // misure scelte dal cliente (entro l'area) e logo nei numeri
+  const sized = buildPlan({
+    product, config: { ...(config as object), areas: { Numero: { enabled: true, widthCm: 20, heightCm: 18 }, Nome: { enabled: true, heightCm: 40 } }, numberLogo: asset } as never,
+    pieces, referenceSize: { main: 'M' }, baseColor: '#1E2A4A', secondaryColor: null, textStyle: { color: '#fff', outline: null, font: 'block' }, bleedMm: 8,
+  })
+  const sB = sized.jobs.find((j) => j.size === 'M' && j.piece === 'back')!
+  const sN = sB.placements.find((p) => p.textKind === 'number')!, sName = sB.placements.find((p) => p.textKind === 'name')!
+  near(sN.w, 200) && near(sN.h, 180) && near(sName.h, 250) && near(sN.center[1], nM.center[1]) && sN.logo?.path === 'u/l.png'
+    ? ok('numero 20 × 18 cm come scelto, nome entro l’area (25 cm), stesso centro; logo nel numero') : fail(JSON.stringify({ sN, sName: sName.h }))
+  const tb = textBoxCm({ print_width_cm: 22, print_height_cm: 25 }, { widthCm: 0.2, heightCm: 30 })
+  tb.w === 1 && tb.h === 25 && textBoxCm({ print_width_cm: '28', print_height_cm: '6' }).w === 28 ? ok('misure tra 1 cm e quelle dell’area; senza scelta quelle dell’area') : fail(JSON.stringify(tb))
   const sl = plan.jobs.find((j) => j.piece === 'sleeve_left')!
   sl.placements.length === 1 && sl.placements[0].label === 'Sponsor' ? ok('sponsor sulla manica sinistra') : fail(JSON.stringify(sl.placements))
   near(bounds(fM.bleed).width - bounds(fM.cut).width, 16, 0.2) ? ok('abbondanza di 8 mm intorno a ogni pezzo') : fail(String(bounds(fM.bleed).width - bounds(fM.cut).width))
@@ -521,6 +535,32 @@ console.log('\nPiù aree per lato (zaini, capi con zip)')
     ? ok(`fianco dello zaino: ${side.width}×${side.height} mm, riferimento al centro del bordo superiore`) : fail(JSON.stringify({ side, sb }))
   errorMessage('customization_not_allowed:CANARY').includes('consulenza') && errorMessage('too_many_in_zone:front:3').includes('3') && errorMessage('element_outside_zone:front').includes('esce')
     ? ok('errori del server sulle aree di stampa in italiano') : fail(errorMessage('too_many_in_zone:front:3'))
+}
+
+console.log('\nNomi e numeri: misure e logo nel numero')
+{
+  // cifre alte 100 (metriche come quelle del canvas, in unità del carattere di riferimento)
+  const m = { left: 2, right: 98, ascent: 100, descent: 0, refAscent: 100, refDescent: 0 }
+  const a = fitScale(m, 1000, 250, false)
+  near(a.k, 2.5) && a.sx === 1 ? ok('cifre alte quanto il riquadro, larghezza naturale se c’è spazio') : fail(JSON.stringify(a))
+  const b = fitScale(m, 180, 250, false)
+  near(b.k, 2.5) && near(b.sx, 0.72, 0.01) ? ok('numero più largo del massimo: stretto, altezza invariata') : fail(JSON.stringify(b))
+  const c = fitScale(m, 100, 250, false)
+  c.sx === MIN_SQUEEZE && near(c.k * 100 * MIN_SQUEEZE, 100) ? ok(`oltre la stretta massima (${MIN_SQUEEZE}) il testo si rimpicciolisce`) : fail(JSON.stringify(c))
+
+  // maschera sintetica: uno "0" ad anello (tratto inferiore spesso 24 px) e un "1" con la base
+  const W = 260, H = 220, base = 210, dh = 200
+  const mask = new Uint8Array(W * H)
+  const set = (x0: number, y0: number, x1: number, y1: number) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) mask[y * W + x] = 1 }
+  set(10, 10, 110, 210); for (let y = 34; y < 186; y++) for (let x = 34; x < 86; x++) mask[y * W + x] = 0 // 0: anello
+  set(170, 10, 200, 210); set(140, 186, 230, 210) // 1: gambo e base
+  const spots = placeLogos(mask, W, H, [[0, 120], [130, 250]], 1, dh, base)
+  const inside = (sp: { x: number; y: number; w: number; h: number }) => { for (let y = sp.y; y < sp.y + sp.h; y++) for (let x = sp.x; x < sp.x + sp.w; x++) if (!mask[y * W + x]) return false; return true }
+  spots.length === 2 && spots.every(inside) && spots[0].h === spots[1].h ? ok(`un logo per cifra, tutto dentro il numero, stessa misura (${spots[0]?.h} px)`) : fail(JSON.stringify(spots))
+  spots.length === 2 && near(spots[0].x + spots[0].w / 2, 60, 2) && near(spots[1].x + spots[1].w / 2, 185, 2) ? ok('centrato sul tratto in fondo: pancia dello 0 e base dell’1') : fail(JSON.stringify(spots))
+  spots.length === 2 && spots.every((sp) => sp.y + sp.h >= base - 6) ? ok('in basso, alla base delle cifre') : fail(JSON.stringify(spots))
+  spots.length === 2 && spots[0].h <= 24 && spots[0].h >= 10 ? ok('alto quanto entra nel tratto inferiore (con margine)') : fail(JSON.stringify(spots[0]))
+  placeLogos(new Uint8Array(W * H), W, H, [[0, 120]], 1, dh, base).length === 0 ? ok('nessun posto dentro la cifra: nessun logo') : fail('logo fuori')
 }
 
 console.log('\nPagine che non si scaricano')

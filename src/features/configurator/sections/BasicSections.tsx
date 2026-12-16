@@ -1,4 +1,11 @@
+import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
+import type { AssetRef, TextFont } from '@/types/config'
+import { errorMessage } from '@/lib/errors'
+import { ACCEPTED_GRAPHIC_TYPES } from '@/lib/imageQuality'
+import { fontSpec, TEXT_FONTS } from '@/lib/textFit'
+import { Dropzone } from '@/components/ui/Dropzone'
+import { QualityBadge, Thumb } from './GraphicsSection'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/format'
 import type { ConfiguratorApi } from '../useConfigurator'
@@ -120,10 +127,13 @@ const TEXT_COLORS = ['#FFFFFF', '#0E0E10', '#C2A063', '#B42318', '#1D4ED8', '#15
 
 export function TextStyleSection({ api }: { api: ConfiguratorApi }) {
   const style = api.config.textStyle!
-  const hasText = api.product.customization_areas.some(
-    (a) => (a.area_type === 'text' || a.area_type === 'number') && api.config.areas[a.id]?.enabled,
+  const active = api.product.customization_areas.filter(
+    (a) => a.is_active && (a.area_type === 'text' || a.area_type === 'number') && api.config.areas[a.id]?.enabled,
   )
-  if (!hasText) return null
+  if (!active.length) return null
+  const hasName = active.some((a) => a.area_type === 'text')
+  const hasNumber = active.some((a) => a.area_type === 'number')
+  const row = api.config.roster[Math.min(api.previewRow, Math.max(0, api.config.roster.length - 1))]
   return (
     <div className="space-y-4 rounded-2xl border border-ink-200 bg-white p-4">
       <p className="text-sm font-semibold">Stile di nomi e numeri</p>
@@ -164,21 +174,130 @@ export function TextStyleSection({ api }: { api: ConfiguratorApi }) {
             <input type="color" value={style.outline} onChange={(e) => api.setTextStyle({ outline: e.target.value.toUpperCase() })} className="h-6 w-8 cursor-pointer border-0 bg-transparent p-0" />
           </label>
         )}
-        <div className="flex rounded-xl bg-ink-100 p-0.5 text-xs font-semibold" role="radiogroup" aria-label="Carattere">
-          {(['block', 'classic'] as const).map((f) => (
+      </div>
+      {hasName && (
+        <FontPicker label="Carattere dei nomi" kind="name" sample={(row?.name || 'ROSSI').toUpperCase().slice(0, 10)} value={style.font} api={api} onChange={(f) => api.setTextStyle({ font: f })} />
+      )}
+      {hasNumber && (
+        <FontPicker label="Carattere dei numeri" kind="number" sample={row?.number || '10'} value={style.numberFont ?? style.font} api={api} onChange={(f) => api.setTextStyle({ numberFont: f })} />
+      )}
+      {hasNumber && <NumberLogo api={api} />}
+      <p className="text-xs text-ink-500">Altezza e larghezza di nomi e numeri si scelgono per ogni area, dove le attivi.</p>
+    </div>
+  )
+}
+
+function FontPicker({ label, kind, sample, value, api, onChange }: {
+  label: string; kind: 'name' | 'number'; sample: string; value: TextFont; api: ConfiguratorApi; onChange: (f: TextFont) => void
+}) {
+  const style = api.config.textStyle!
+  return (
+    <div>
+      <p className="text-xs font-medium text-ink-600">{label}</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={label}>
+        {TEXT_FONTS.map((f) => {
+          const css = fontSpec(f.id, kind).css
+          const on = value === f.id
+          return (
             <button
-              key={f}
+              key={f.id}
               type="button"
               role="radio"
-              aria-checked={style.font === f}
-              onClick={() => api.setTextStyle({ font: f })}
-              className={cn('h-8 rounded-lg px-3', style.font === f ? 'bg-ink-900 text-white' : 'text-ink-600')}
+              aria-checked={on}
+              onClick={() => onChange(f.id)}
+              className={cn('rounded-xl border p-1.5 text-left transition-colors', on ? 'border-ink-900 ring-1 ring-ink-900' : 'border-ink-200 hover:border-ink-400')}
             >
-              {f === 'block' ? 'Sport' : 'Classico'}
+              <span
+                className="flex h-12 items-center justify-center overflow-hidden whitespace-nowrap rounded-lg px-1 leading-none"
+                style={{ ...css, fontSize: Math.min(24, 120 / Math.max(4, sample.length)), background: api.baseColor, color: style.color, WebkitTextStroke: style.outline ? `1px ${style.outline}` : undefined }}
+              >
+                {sample}
+              </span>
+              <span className="mt-1 block text-center text-xs font-semibold">{f.label}</span>
             </button>
-          ))}
-        </div>
+          )
+        })}
       </div>
     </div>
+  )
+}
+
+/** Logo dentro i numeri (gratuito): numero pulito oppure lo stesso logo in basso in ogni cifra, su tutti i capi. */
+function NumberLogo({ api }: { api: ConfiguratorApi }) {
+  const logo = api.config.numberLogo ?? null
+  const [on, setOn] = useState(!!logo)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  useEffect(() => { if (logo) setOn(true) }, [logo])
+  const isKit = api.product.product_type === 'kit' && api.product.kit_items.length > 0
+  const pick = (v: boolean) => {
+    setOn(v)
+    setError(null)
+    if (!v) api.setNumberLogo(null)
+    else if (!logo && api.logoChoices.length === 1) api.setNumberLogo(api.logoChoices[0])
+  }
+  const upload = async (f: File) => {
+    setError(null)
+    setNotice(null)
+    try {
+      const r = await api.uploadNumberLogo(f)
+      if (r.blocking) setError(r.messages.find((m) => m.level === 'error')?.text ?? 'File non valido.')
+      else setNotice(r.messages.find((m) => m.level === 'warn')?.text ?? null)
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
+  const keyOf = (a: AssetRef) => a.path ?? a.localKey
+  return (
+    <fieldset className="space-y-3 border-t border-ink-200 pt-4">
+      <legend className="sr-only">Logo nei numeri</legend>
+      <div>
+        <p className="text-sm font-semibold">Logo nei numeri <span className="ml-1 rounded-full bg-success-50 px-2 py-0.5 text-xs font-semibold text-success-700">Gratis</span></p>
+        <p className="mt-0.5 text-xs text-ink-500">
+          Il logo della squadra ripetuto in basso dentro ogni cifra, su tutti i numeri{isKit ? ' del kit (maglia e pantaloncino)' : ''}.
+        </p>
+      </div>
+      <div className="flex rounded-xl bg-ink-100 p-0.5 text-sm font-semibold" role="radiogroup" aria-label="Logo nei numeri">
+        {([[false, 'Numero pulito'], [true, 'Con il logo']] as const).map(([v, l]) => (
+          <button key={l} type="button" role="radio" aria-checked={on === v} onClick={() => pick(v)}
+            className={cn('h-9 flex-1 rounded-lg px-3', on === v ? 'bg-ink-900 text-white' : 'text-ink-600')}>
+            {l}
+          </button>
+        ))}
+      </div>
+      {on && (
+        <div className="space-y-3">
+          {api.logoChoices.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-ink-600">Usa un logo già caricato</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {api.logoChoices.map((a) => (
+                  <button key={keyOf(a)} type="button" onClick={() => api.setNumberLogo(a)} aria-pressed={!!logo && keyOf(logo) === keyOf(a)} aria-label={`Usa ${a.name}`}
+                    className={cn('rounded-2xl p-0.5', logo && keyOf(logo) === keyOf(a) ? 'ring-2 ring-ink-900' : 'ring-1 ring-transparent hover:ring-ink-300')}>
+                    <Thumb asset={a} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {logo && !api.logoChoices.some((a) => keyOf(a) === keyOf(logo)) && (
+            <div className="flex items-center gap-3">
+              <Thumb asset={logo} />
+              <p className="min-w-0 flex-1 truncate text-sm font-medium">{logo.name}</p>
+              <QualityBadge q={logo.quality} />
+            </div>
+          )}
+          <Dropzone
+            compact accept={ACCEPTED_GRAPHIC_TYPES.join(',')} disabled={api.numberLogoUploading}
+            onFiles={(fs) => { if (fs[0]) void upload(fs[0]) }}
+            label={api.numberLogoUploading ? 'Caricamento…' : logo ? 'Carica un altro logo' : 'Carica il logo'}
+            hint={`Nel numero più grande è largo circa ${String(Math.round(api.numberLogoCm * 10) / 10).replace('.', ',')} cm. Meglio SVG o PNG con sfondo trasparente.`}
+          />
+          {!logo && <p className="text-xs font-medium text-warning-700">Scegli o carica il logo: finché manca, i numeri restano puliti.</p>}
+          {notice && <p className="text-xs text-warning-700">{notice}</p>}
+          {error && <p role="alert" className="text-sm font-medium text-danger-600">{error}</p>}
+        </div>
+      )}
+    </fieldset>
   )
 }
