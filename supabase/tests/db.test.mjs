@@ -550,6 +550,57 @@ console.log('\nPiù aree per lato e personalizzazione su consulenza')
   await as(c1.id, () => q(`delete from cart_items`))
 }
 
+console.log('\nNomi e numeri: misure, caratteri e logo nel numero')
+{
+  const { p4, nameA, numA, logoA } = await as(admin.id, async () => {
+    const [p4] = await q(`insert into products (name, slug, base_price, is_published, sizes) values ('Maglia numeri', 'maglia-numeri', 30, true, '{M}') returning id`)
+    const [nameA] = await q(`insert into customization_areas (product_id, name, area_type, side, print_width_cm, print_height_cm) values ($1, 'Nome retro', 'text', 'back', 28, 6) returning id`, [p4.id])
+    const [numA] = await q(`insert into customization_areas (product_id, name, area_type, side, print_width_cm, print_height_cm) values ($1, 'Numero retro', 'number', 'back', 22, 25) returning id`, [p4.id])
+    const [logoA] = await q(`insert into customization_areas (product_id, name, area_type, side, print_width_cm, print_height_cm) values ($1, 'Stemma', 'logo', 'front', 8, 8) returning id`, [p4.id])
+    return { p4, nameA, numA, logoA }
+  })
+  const logo = { bucket: 'customer-uploads', path: `${c1.id}/graphics/stemma.svg`, name: 'stemma.svg', mime: 'image/svg+xml' }
+  const cfg = (areas, extra = {}) => ({ version: 1, optionValueIds: [], areas, roster: [{ id: 'r', name: 'Rossi', number: '10', size: 'M', quantity: 1 }], ...extra })
+  const on = (x = {}) => ({ enabled: true, ...x })
+  const price = async (c) => Number((await as(null, () => q(`select compute_unit_price($1, $2) u`, [p4.id, JSON.stringify(c)])))[0].u)
+  const place = (c) => as(c1.id, async () => {
+    await q(`delete from cart_items`)
+    const [cart] = await q(`select id from carts where user_id=$1`, [c1.id])
+    await q(`insert into cart_items (cart_id, product_id, configuration, quantity) values ($1, $2, $3, 1)`, [cart.id, p4.id, JSON.stringify(c)])
+    return (await q(`select * from place_order('cash_on_delivery', $1)`, [JSON.stringify({ full_name: 'M', line1: 'V', city: 'B', postal_code: '70100' })]))[0]
+  })
+
+  await expectError('numero più alto dell’area', () => place(cfg({ [numA.id]: on({ heightCm: 30 }) })), 'invalid_text_size')
+  await expectError('nome sotto 1 cm', () => place(cfg({ [nameA.id]: on({ widthCm: 0.5 }) })), 'invalid_text_size')
+  await expectError('misure su un’area logo', () => place(cfg({ [logoA.id]: on({ widthCm: 5, asset: logo }) })), 'invalid_text_size')
+  await expectError('misura non numerica', () => place(cfg({ [numA.id]: on({ heightCm: '20' }) })), 'invalid_text_size')
+  await expectError('carattere non disponibile', () => place(cfg({ [numA.id]: on() }, { textStyle: { color: '#FFFFFF', outline: null, font: 'comic' } })), 'invalid_text_style')
+  await expectError('logo nei numeri senza numeri attivi', () => place(cfg({ [nameA.id]: on() }, { numberLogo: logo })), 'invalid_number_logo')
+  await expectError('logo nei numeri senza file', () => place(cfg({ [numA.id]: on() }, { numberLogo: { name: 'x' } })), 'invalid_number_logo')
+  await expectError('logo nei numeri di un altro utente', () => place(cfg({ [numA.id]: on() }, { numberLogo: { ...logo, path: `${c2.id}/graphics/x.svg` } })), 'invalid_asset_path')
+
+  const style = { color: '#0E0E10', outline: null, font: 'condensed', numberFont: 'wide' }
+  const good = cfg({ [nameA.id]: on({ widthCm: 24, heightCm: 5 }), [numA.id]: on({ widthCm: 22, heightCm: 20 }) }, { textStyle: style, numberLogo: logo })
+  ;(await price(good)) === (await price(cfg({ [nameA.id]: on(), [numA.id]: on() })))
+    ? ok('il logo nei numeri e le misure non cambiano il prezzo') : fail(`${await price(good)}`)
+  const o = await place(good)
+  const rows = await q(`select area_name, area_type, asset_path, asset_meta from order_item_customizations c join order_items i on i.id = c.order_item_id where i.order_id = $1 order by area_name`, [o.order_id])
+  const by = (n) => rows.find((r) => r.area_name === n)
+  const num = by('Numero retro'), nm = by('Nome retro'), lg = by('Logo nei numeri')
+  num?.asset_meta.heightCm === 20 && num.asset_meta.widthCm === 22 && num.asset_meta.font === 'wide' && num.asset_meta.numberLogo === true
+    && nm?.asset_meta.heightCm === 5 && nm.asset_meta.font === 'condensed' && nm.asset_meta.numberLogo === undefined
+    && lg?.area_type === 'logo' && lg.asset_path === logo.path && lg.asset_meta.numberLogo === true
+    ? ok(`ordine ${o.reference}: misure e caratteri di nome e numero, logo nei numeri con il suo file`) : fail(JSON.stringify(rows))
+  const o2 = await place(cfg({ [numA.id]: on() }))
+  const [plain] = await q(`select asset_meta from order_item_customizations c join order_items i on i.id = c.order_item_id where i.order_id = $1`, [o2.order_id])
+  Number(plain?.asset_meta.heightCm) === 25 && Number(plain.asset_meta.widthCm) === 22 && plain.asset_meta.font === undefined
+    ? ok('senza scelta: misure dell’area nel dettaglio, numero pulito') : fail(JSON.stringify(plain))
+
+  await as(admin.id, () => q(`update products set customization_mode = 'consultation' where id = $1`, [p4.id]))
+  await expectError('articolo su consulenza: logo nei numeri rifiutato', () => place(cfg({}, { numberLogo: logo })), 'customization_not_allowed')
+  await as(c1.id, () => q(`delete from cart_items`))
+}
+
 console.log('\nSeed dimostrativo')
 await db.exec(fs.readFileSync(path.join(dir, '..', 'seed_demo.sql'), 'utf8'))
 const [demo] = await q(`select p.is_published, (select count(*)::int from customization_areas a where a.product_id = p.id) areas from products p where slug = 'prodotto-dimostrativo'`)
