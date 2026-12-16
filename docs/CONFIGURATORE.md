@@ -12,10 +12,19 @@ Codice: `src/features/configurator`.
 5. **Grafica all-over** (articoli abilitati) – grafica su tutto il capo: un **modello pronto** (vedi sotto) oppure la grafica del cliente; per ogni sezione (davanti, dietro, maniche, gambe) un altro modello, un’altra grafica o un colore pieno.
 6. **Aree di stampa** – nelle zone definite dall’admin: grafiche o testi aggiunti accanto o sotto, misure in cm, posizione, centratura, rotazione, tecnica e prezzo per area.
 7. **Fasce e righe** (se attive) – nessuna, **righe** (vedi sotto), fascia in colore o fascia con grafica. La fascia classica è longitudinale, larga quanto impostato dall’admin, dal colletto lungo spalla e manica o lungo il lato esterno della gamba. Sulla canotta, senza maniche, fasce e righe corrono solo lungo la spalla, dal colletto al giromanica (passo «Fasce sulle spalle»).
-8. **Nomi, numeri, taglie e quantità** – attivazione delle aree testo/numero, una riga per capo (nome, numero, taglia o taglie per componente kit, quantità), importazione da elenco incollato, anteprima del giocatore selezionato sul mockup; stile (colore, contorno, carattere).
+8. **Nomi, numeri, taglie e quantità** – attivazione delle aree testo/numero con altezza e larghezza scelte dal cliente (vedi sotto), una riga per capo (nome, numero, taglia o taglie per componente kit, quantità), importazione da elenco incollato, anteprima del giocatore selezionato sul mockup; stile (colore, contorno, carattere dei nomi e dei numeri, logo nei numeri).
 9. **Riepilogo** – dettaglio del prezzo, sconti quantità, indicazioni per la produzione → aggiunta al carrello.
 
 Il cliente può configurare **senza account**: le grafiche restano nel browser (IndexedDB) e vengono caricate nel suo spazio privato al login, insieme al carrello.
+
+## Nomi e numeri
+
+Codice: `src/lib/textFit.ts`, usato da anteprima 2D, anteprima 3D ricostruita dai pezzi e PDF di produzione.
+
+- **Misure**: per ogni area nome o numero attiva il cliente sceglie **altezza** e **larghezza** in cm, da 1 cm a quelle di stampa dell’area (predefinite: quelle dell’area). Le maiuscole e le cifre sono alte esattamente l’altezza scelta, uguali per tutti i giocatori; la larghezza è la massima: un nome o un numero più largo viene stretto in orizzontale (fino al 55%, poi rimpicciolito), uno più corto resta com’è, centrato nell’area. Il contorno, se c’è, sta dentro le misure.
+- **Caratteri** (`textStyle.font` per i nomi, `textStyle.numberFont` per i numeri; gli stessi per i testi delle aree di stampa): *Sport* (Archivo), *Stretto* (Archivo condensed), *Largo* (Archivo expanded), *Classico* (Inter).
+- **Logo nei numeri** (`configuration.numberLogo`, gratuito): numero pulito oppure lo stesso logo ripetuto in basso dentro ogni cifra, su tutti i numeri del capo o del kit (maglia e pantaloncino). Il cliente sceglie un logo già caricato nella configurazione o ne carica uno (controllo qualità alla misura del logo nel numero più alto). Il logo è centrato sul tratto in fondo a ogni cifra (la pancia dello 0, la base dell’1 e del 2, il gambo del 7), alla base, grande quanto entra nel tratto con un piccolo margine e uguale in tutte le cifre del numero; è ritagliato sul numero, quindi non ne esce mai.
+- Nell’ordine le righe dei nomi e dei numeri riportano misure, carattere e logo; il logo ha una riga *Logo nei numeri* con il file (ZIP dei file del cliente). Il server controlla misure, caratteri e logo (migration 20).
 
 ## Modelli all-over pronti
 
