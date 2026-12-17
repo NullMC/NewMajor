@@ -3,7 +3,7 @@
 // "name" deve coincidere con il nome del Worker nella dashboard di Cloudflare.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "new-major",
+  "name": "newmajor",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
