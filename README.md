@@ -135,7 +135,8 @@ Il progetto è una SPA statica (`dist/`). Sono inclusi i rewrite per il routing 
 
 - **Vercel**: `vercel.json` (già presente). Imposta le variabili `VITE_*` nel progetto.
 - **Netlify**: `public/_redirects` (già presente).
-- Header di sicurezza (nosniff, referrer, niente incorporamento in altri siti, permessi del browser) e cache: `vercel.json` per Vercel, `public/_headers` per Netlify. I file in `/assets` hanno l'hash nel nome e restano in cache un anno; i modelli 3D in `/models` un giorno.
+- **Cloudflare Workers**: `wrangler.jsonc` (già presente) pubblica `dist` come sito statico, con le rotte dell'app servite da `index.html`. Build command `npm run build`, deploy command `npx wrangler deploy`; il campo `name` deve coincidere con il nome del Worker nella dashboard. Le variabili `VITE_*` vanno nelle **variabili di build** (Settings → Build → Variables and secrets), perché Vite le inserisce nel codice durante la build.
+- Header di sicurezza (nosniff, referrer, niente incorporamento in altri siti, permessi del browser) e cache: `vercel.json` per Vercel, `public/_headers` per Netlify e Cloudflare. I file in `/assets` hanno l'hash nel nome e restano in cache un anno; i modelli 3D in `/models` un giorno.
 - Altri hosting: reindirizza tutte le rotte a `index.html`.
 
 Ogni pagina è un file a parte con un nome che cambia a ogni build. Chi ha il sito aperto durante un nuovo rilascio, o perde la connessione, non riesce più a scaricare le pagine che non ha ancora visitato: il sito si ricarica da solo una volta (`src/lib/chunks.ts`). Se il problema si ripete entro 30 secondi, mostra una pagina d'errore in italiano con il pulsante "Ricarica la pagina" (`src/app/RouteError.tsx`). Carrello e sessione restano. Lo stesso succede in sviluppo quando `npm run dev` viene fermato o riavviato con il sito aperto.

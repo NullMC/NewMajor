@@ -1,0 +1,13 @@
+// Cloudflare Workers (static assets): pubblica la build di Vite (cartella dist) senza codice server.
+// Build command: npm run build · Deploy command: npx wrangler deploy
+// "name" deve coincidere con il nome del Worker nella dashboard di Cloudflare.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "new-major",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // app a pagina singola: le rotte senza file (es. /prodotti/x) servono index.html con stato 200
+    "not_found_handling": "single-page-application"
+  }
+}
