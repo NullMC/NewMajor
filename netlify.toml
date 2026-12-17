@@ -1,0 +1,11 @@
+# Netlify: le rotte dell'app (es. /prodotti/x) servono index.html.
+# Non in public/_redirects: Cloudflare Workers legge quel file e rifiuta questa regola come ciclo
+# infinito (lì le rotte sono gestite da wrangler.jsonc, not_found_handling = single-page-application).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

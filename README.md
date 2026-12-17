@@ -134,7 +134,7 @@ where email = 'nomeutente@utenti.newmajor.invalid';
 Il progetto è una SPA statica (`dist/`). Sono inclusi i rewrite per il routing client-side:
 
 - **Vercel**: `vercel.json` (già presente). Imposta le variabili `VITE_*` nel progetto.
-- **Netlify**: `public/_redirects` (già presente).
+- **Netlify**: `netlify.toml` (già presente). Non usare `public/_redirects` con la regola `/* /index.html 200`: Cloudflare Workers legge quel file e blocca il deploy (errore 100324, ciclo infinito).
 - **Cloudflare Workers**: `wrangler.jsonc` (già presente) pubblica `dist` come sito statico, con le rotte dell'app servite da `index.html`. Build command `npm run build`, deploy command `npx wrangler deploy`; il campo `name` deve coincidere con il nome del Worker nella dashboard. Le variabili `VITE_*` vanno nelle **variabili di build** (Settings → Build → Variables and secrets), perché Vite le inserisce nel codice durante la build.
 - Header di sicurezza (nosniff, referrer, niente incorporamento in altri siti, permessi del browser) e cache: `vercel.json` per Vercel, `public/_headers` per Netlify e Cloudflare. I file in `/assets` hanno l'hash nel nome e restano in cache un anno; i modelli 3D in `/models` un giorno.
 - Altri hosting: reindirizza tutte le rotte a `index.html`.
