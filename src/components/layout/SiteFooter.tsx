@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Phone, MapPin } from 'lucide-react'
+import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { whatsappLink } from '@/lib/whatsapp'
 import { useSettings } from '@/features/settings/SettingsProvider'
 import { useQuery } from '@/hooks/useQuery'
 import { listLegalPages } from '@/features/content/api'
@@ -58,6 +59,18 @@ export function SiteFooter() {
                 {c.phone_alt && <a href={tel(c.phone_alt)} className="block hover:text-white">{c.phone_alt}</a>}
               </span>
             </li>
+            {whatsappLink(c.whatsapp) && (
+              <li className="flex gap-2.5">
+                <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" aria-hidden />
+                <a href={whatsappLink(c.whatsapp)!} target="_blank" rel="noopener noreferrer" className="hover:text-white">WhatsApp {c.whatsapp}</a>
+              </li>
+            )}
+            {c.email && (
+              <li className="flex gap-2.5">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" aria-hidden />
+                <a href={`mailto:${c.email}`} className="break-all hover:text-white">{c.email}</a>
+              </li>
+            )}
           </ul>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowUpRight, Building2, Check, CheckCircle2, Copy, Mail, MapPin, Minus, Phone, Plus, Send } from 'lucide-react'
+import { ArrowUpRight, Building2, Check, CheckCircle2, Copy, Mail, MapPin, MessageCircle, Minus, Phone, Plus, Send } from 'lucide-react'
+import { whatsappLink } from '@/lib/whatsapp'
 import { AccentTitle } from '@/components/fx/Reveal'
 import { PageHero } from './PageHero'
 import { useMeta } from '@/hooks/useMeta'
@@ -108,6 +109,12 @@ export default function ContactPage() {
             <a href={tel(c.phone)} className="block text-lg font-semibold hover:text-gold-700">{c.phone}</a>
             {c.phone_alt && <a href={tel(c.phone_alt)} className="mt-0.5 block font-medium text-ink-600 hover:text-gold-700">{c.phone_alt}</a>}
           </ContactCard>
+          {whatsappLink(c.whatsapp) && (
+            <ContactCard icon={<MessageCircle className="h-5 w-5" />} copy={c.whatsapp}>
+              <a href={whatsappLink(c.whatsapp)!} target="_blank" rel="noopener noreferrer" className="block text-lg font-semibold hover:text-gold-700">WhatsApp {c.whatsapp}</a>
+              <p className="text-sm text-ink-500">Preventivi, bozze grafiche e ordini</p>
+            </ContactCard>
+          )}
           {c.email && (
             <ContactCard icon={<Mail className="h-5 w-5" />} copy={c.email}>
               <a href={`mailto:${c.email}`} className="block break-all text-lg font-semibold hover:text-gold-700">{c.email}</a>
