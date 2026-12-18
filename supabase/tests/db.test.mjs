@@ -185,8 +185,12 @@ const [manual] = await as(admin.id, () => q(`select * from admin_create_order($1
   kind: 'quote', customer: { name: 'ASD Bisceglie' }, shipping_address: { full_name: 'ASD', line1: 'x', city: 'Bisceglie', postal_code: '76011' }, shipping_cost: 10,
   items: [{ product_name: 'Kit su misura', unit_price: 25, quantity: 4, configuration: { customAreas: [{ name: 'Logo', type: 'logo', side: 'front' }], roster: [] } }],
 })]))
-const [mo] = await q(`select total, kind from orders where id=$1`, [manual.order_id])
-Number(mo.total) === 110 && mo.kind === 'quote' ? ok(`preventivo manuale ${manual.reference} totale ${mo.total}`) : fail(JSON.stringify(mo))
+const [mo] = await q(`select subtotal, vat_amount, total, kind from orders where id=$1`, [manual.order_id])
+Number(mo.subtotal) === 100 && Number(mo.vat_amount) === 24.2 && Number(mo.total) === 134.2 && mo.kind === 'quote'
+  ? ok(`preventivo manuale ${manual.reference}: 100 + 10 spedizione + IVA 22% 24,20 = ${mo.total}`) : fail(JSON.stringify(mo))
+await as(admin.id, () => q(`update orders set shipping_cost = 20, total = 0 where id = $1`, [manual.order_id]))
+const [mo2] = await q(`select vat_amount, total from orders where id=$1`, [manual.order_id])
+Number(mo2.vat_amount) === 26.4 && Number(mo2.total) === 146.4 ? ok('spedizione aggiornata dall’admin: IVA e totale ricalcolati dal database (146,40)') : fail(JSON.stringify(mo2))
 const [dup] = await as(admin.id, () => q(`select admin_duplicate_product($1) id`, [prod.id]))
 const [dupCounts] = await q(`select (select count(*) from product_variants where product_id=$1)::int v, (select count(*) from customization_areas where product_id=$1)::int a, (select count(*) from product_option_values v join product_options o on o.id=v.option_id where o.product_id=$1)::int ov, (select is_published from products where id=$1) pub`, [dup.id])
 dupCounts.v === 1 && dupCounts.a === 2 && dupCounts.ov === 1 && dupCounts.pub === false ? ok('prodotto duplicato in bozza con varianti, opzioni e aree') : fail(JSON.stringify(dupCounts))
@@ -230,7 +234,7 @@ console.log('\nContenuti pubblici')
 const pages = await as(null, () => q(`select slug from pages where kind='legal' order by sort_order`))
 pages.length === 4 ? ok(`pagine legali: ${pages.map((p) => p.slug).join(', ')}`) : fail('pagine legali')
 const pub = await as(null, () => q(`select key from settings order by key`))
-pub.length === 7 ? ok('impostazioni pubbliche leggibili') : fail(`settings ${pub.length}`)
+pub.length === 8 && pub.some((r) => r.key === 'tax') ? ok('impostazioni pubbliche leggibili (anche l’aliquota IVA)') : fail(`settings ${pub.length}`)
 await expectError('anonimo non modifica impostazioni', async () => {
   const r = await as(null, () => q(`update settings set value='{}' where key='company' returning key`))
   if (!r.length) throw new Error('0 righe (RLS)')
@@ -598,6 +602,125 @@ console.log('\nNomi e numeri: misure, caratteri e logo nel numero')
 
   await as(admin.id, () => q(`update products set customization_mode = 'consultation' where id = $1`, [p4.id]))
   await expectError('articolo su consulenza: logo nei numeri rifiutato', () => place(cfg({}, { numberLogo: logo })), 'customization_not_allowed')
+  await as(c1.id, () => q(`delete from cart_items`))
+}
+
+console.log('\nListino kit gara: IVA, composizioni, supplementi, promo e bozze grafiche')
+{
+  const { kit, top, short, full, mix, soloTop, soloShort, zoneTop } = await as(admin.id, async () => {
+    const [kit] = await q(`insert into products (name, slug, product_type, base_price, is_published, all_over_enabled, all_over_price, size_surcharges, small_order_qty, small_order_surcharge, promo_free_every)
+      values ('Divisa test', 'divisa-test', 'kit', 10, true, true, 0, '{"3XL":3,"4XL":3,"5XL":3}', 5, 5, 30) returning id`)
+    const [top] = await q(`insert into kit_items (kit_id, label, model_shape, sizes, sort_order) values ($1, 'Maglia', 'tshirt', '{S,M,L,3XL,5XL}', 0) returning id`, [kit.id])
+    const [short] = await q(`insert into kit_items (kit_id, label, model_shape, sizes, sort_order) values ($1, 'Pantaloncino', 'shorts', '{S,M,L,3XL}', 1) returning id`, [kit.id])
+    const [zoneTop] = await q(`insert into print_zones (product_id, kit_item_id, zone, x_cm, y_cm, width_cm, height_cm, max_items, techniques) values ($1, $2, 'front', -15, 5, 30, 40, 20, '{sublimation}') returning id`, [kit.id, top.id])
+    await q(`insert into print_zones (product_id, kit_item_id, zone, x_cm, y_cm, width_cm, height_cm, max_items, techniques) values ($1, $2, 'front', -12, 3, 11, 11, 20, '{sublimation}')`, [kit.id, short.id])
+    const [opt] = await q(`insert into product_options (product_id, name, is_required) values ($1, 'Composizione', true) returning id`, [kit.id])
+    const val = async (label, delta, modes) => (await q(`insert into product_option_values (option_id, label, price_delta, kit_modes) values ($1, $2, $3, $4) returning id`, [opt.id, label, delta, JSON.stringify(modes)]))[0].id
+    return {
+      kit, top, short, zoneTop,
+      full: await val('Completo Full', 13, {}),
+      mix: await val('Completo Mix', 8, { [short.id]: 'plain' }),
+      soloTop: await val('Solo maglia', 5, { [short.id]: 'off' }),
+      soloShort: await val('Solo pantaloncino', 0, { [top.id]: 'off' }),
+    }
+  })
+  await expectError('composizione con un valore diverso da plain/off rifiutata', () => as(admin.id, () => q(`update product_option_values set kit_modes = $1 where id = $2`, [JSON.stringify({ [top.id]: 'boh' }), full])))
+  const roster = (n, sizes, extra = {}) => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, number: String(i + 1), sizes: sizes(i), quantity: 1, ...extra }))
+  const both = (a = 'M', b = 'M') => () => ({ [top.id]: a, [short.id]: b })
+  const kcfg = (val, rows, extra = {}) => ({ version: 1, optionValueIds: [val], areas: {}, roster: rows, ...extra })
+  const qty = (c) => c.roster.reduce((s, r) => s + r.quantity, 0)
+  const lp = async (c) => (await as(null, () => q(`select line_pricing($1, $2, $3) p`, [kit.id, JSON.stringify(c), qty(c)])))[0].p
+  const place = (c, method = 'cash_on_delivery') => as(c1.id, async () => {
+    await q(`delete from cart_items`)
+    const [cart] = await q(`select id from carts where user_id=$1`, [c1.id])
+    await q(`insert into cart_items (cart_id, product_id, configuration, quantity) values ($1, $2, $3, 1)`, [cart.id, kit.id, JSON.stringify(c)])
+    return (await q(`select * from place_order($1, $2)`, [method, JSON.stringify({ full_name: 'M', line1: 'V', city: 'B', postal_code: '70100' })]))[0]
+  })
+
+  const p10 = await lp(kcfg(full, roster(10, both())))
+  Number(p10.unit) === 23 && Number(p10.total) === 230 && Number(p10.smallOrderSurcharge) === 0 && p10.promoFree === 0
+    ? ok('Completo Full: 23 € a completo, 10 completi = 230 €') : fail(JSON.stringify(p10))
+  const mixP = await lp(kcfg(mix, roster(6, both())))
+  const topP = await lp(kcfg(soloTop, roster(6, () => ({ [top.id]: 'M' }))))
+  const shortP = await lp(kcfg(soloShort, roster(6, () => ({ [short.id]: 'M' }))))
+  Number(mixP.unit) === 18 && Number(topP.unit) === 15 && Number(shortP.unit) === 10
+    ? ok('Completo Mix 18 €, solo maglia 15 €, solo pantaloncino 10 €') : fail(`${mixP.unit} ${topP.unit} ${shortP.unit}`)
+  const big = await lp(kcfg(full, roster(6, (i) => (i === 0 ? { [top.id]: '3XL', [short.id]: '3XL' } : i === 1 ? { [top.id]: '5XL', [short.id]: 'L' } : { [top.id]: 'M', [short.id]: 'M' }))))
+  Number(big.sizeSurcharge) === 6 && big.sizeSurchargeQty === 2 && Number(big.total) === 144
+    ? ok('taglie 3XL–5XL: +3 € una volta per completo (2 completi → +6, totale 144)') : fail(JSON.stringify(big))
+  const offSize = await lp(kcfg(soloShort, roster(6, (i) => ({ [short.id]: i === 0 ? '3XL' : 'M' }))))
+  Number(offSize.sizeSurcharge) === 3 ? ok('solo pantaloncino 3XL: supplemento sul pantaloncino') : fail(JSON.stringify(offSize))
+  const small = await lp(kcfg(full, roster(4, both())))
+  Number(small.smallOrderSurcharge) === 20 && Number(small.total) === 112
+    ? ok('integrazione da 4 completi: +5 € a pezzo (4 × 28 = 112)') : fail(JSON.stringify(small))
+  const five = await lp(kcfg(full, roster(5, both())))
+  Number(five.smallOrderSurcharge) === 0 && Number(five.total) === 115 ? ok('da 5 pezzi: prezzo di listino') : fail(JSON.stringify(five))
+  const p30 = await lp(kcfg(full, roster(30, both())))
+  const p60 = await lp(kcfg(mix, roster(61, both())))
+  const t30 = await lp(kcfg(soloTop, roster(30, () => ({ [top.id]: 'M' }))))
+  p30.promoFree === 1 && Number(p30.total) === 667 && p60.promoFree === 2 && Number(p60.total) === 18 * 59 && t30.promoFree === 0 && Number(t30.total) === 450
+    ? ok('promo squadra: 30 completi → 1 omaggio (667 €), 61 Mix → 2 omaggi, solo maglie nessun omaggio') : fail(`${JSON.stringify(p30)} ${JSON.stringify(p60)} ${JSON.stringify(t30)}`)
+
+  // composizioni: capi esclusi o in tinta unita non si personalizzano; taglie solo dei capi presenti
+  const el = (kitItemId) => ({ id: 'e1', kind: 'logo', zone: 'front', kitItemId, xCm: 0, yCm: 3, widthCm: 6, heightCm: 6, rotation: 0, technique: 'sublimation', asset: { bucket: 'customer-uploads', path: `${c1.id}/graphics/l.png`, name: 'l.png', width: 2000, height: 2000 } })
+  await expectError('Completo Mix: grafica sul pantaloncino in tinta unita', () => place(kcfg(mix, roster(5, both()), { elements: [el(short.id)] })), 'kit_item_not_included')
+  await expectError('Solo maglia: all-over sul pantaloncino escluso', () => place(kcfg(soloTop, roster(5, () => ({ [top.id]: 'M' })), { allOver: [{ kitItemId: short.id, asset: { bucket: 'customer-uploads', path: `${c1.id}/graphics/a.png`, name: 'a.png' } }] })), 'kit_item_not_included')
+  await expectError('Solo maglia: taglia del pantaloncino escluso nel roster', () => place(kcfg(soloTop, roster(5, both()))), 'invalid_size')
+  await expectError('Completo: taglia del pantaloncino mancante', () => place(kcfg(full, roster(5, () => ({ [top.id]: 'M' })))), 'invalid_size')
+  await expectError('taglia non prevista dal componente', () => place(kcfg(full, roster(5, both('M', '5XL')))), 'invalid_size')
+
+  // ordine: prezzo e IVA dal database, dettaglio del prezzo e composizione nello snapshot
+  const o = await place(kcfg(mix, roster(4, (i) => (i === 0 ? { [top.id]: '3XL', [short.id]: '3XL' } : { [top.id]: 'M', [short.id]: 'M' }))), 'bank_transfer')
+  const [ko] = await q(`select subtotal, vat_rate, vat_amount, total, s.code from orders o join order_statuses s on s.id = o.status_id where o.id = $1`, [o.order_id])
+  const [ki] = await q(`select unit_price, line_total, pricing, product_snapshot from order_items where order_id = $1`, [o.order_id])
+  // 4 × 18 + 3 (3XL) + 4 × 5 (sotto 5 pezzi) = 95 ; IVA 22% = 20,90
+  Number(ko.subtotal) === 95 && Number(ko.vat_rate) === 22 && Number(ko.vat_amount) === 20.9 && Number(ko.total) === 115.9
+    ? ok(`ordine ${o.reference}: imponibile 95, IVA 22% 20,90, totale 115,90`) : fail(JSON.stringify(ko))
+  Number(ki.pricing?.sizeSurcharge) === 3 && Number(ki.pricing?.smallOrderSurcharge) === 20 && ki.product_snapshot?.kit_modes?.[short.id] === 'plain' && ki.product_snapshot?.kit_items?.length === 2
+    ? ok('dettaglio prezzo e composizione salvati nella riga ordine') : fail(JSON.stringify(ki))
+  ko.code === 'pending_confirmation' ? ok('ordine in attesa di conferma') : fail(ko.code)
+
+  // bozza grafica
+  await db.exec(`grant select, insert, update, delete on storage.objects to authenticated`)
+  await expectError('cliente non può caricare bozze', () => as(c1.id, () => q(`select admin_add_proof($1, $2, 'b.pdf', 'application/pdf')`, [o.order_id, `${c1.id}/${o.order_id}/b.pdf`])), 'forbidden')
+  await expectError('bozza in una cartella sbagliata', () => as(admin.id, () => q(`select admin_add_proof($1, $2, 'b.pdf', 'application/pdf')`, [o.order_id, `${c2.id}/${o.order_id}/b.pdf`])), 'invalid_asset_path')
+  const path1 = `${c1.id}/${o.order_id}/b1.pdf`
+  await as(admin.id, () => q(`insert into storage.objects (bucket_id, name) values ('order-proofs', $1)`, [path1]))
+  const [{ admin_add_proof: proof1 }] = await as(admin.id, () => q(`select admin_add_proof($1, $2, 'bozza.pdf', 'application/pdf', 'Controlla nomi e numeri')`, [o.order_id, path1]))
+  const [st1] = await q(`select s.code from orders o join order_statuses s on s.id = o.status_id where o.id = $1`, [o.order_id])
+  st1.code === 'artwork_approval' ? ok('bozza caricata: ordine in "Bozza grafica da approvare"') : fail(st1.code)
+  const seen = await as(c1.id, () => q(`select name from storage.objects where bucket_id = 'order-proofs'`))
+  const notSeen = await as(c2.id, () => q(`select name from storage.objects where bucket_id = 'order-proofs'`))
+  const proofsC2 = await as(c2.id, () => q(`select id from order_proofs`))
+  seen.length === 1 && notSeen.length === 0 && proofsC2.length === 0 ? ok('bozza leggibile solo dal cliente dell’ordine (file e scheda)') : fail(`${seen.length} ${notSeen.length} ${proofsC2.length}`)
+  await expectError('cliente non può caricare file nelle bozze', () => as(c1.id, () => q(`insert into storage.objects (bucket_id, name) values ('order-proofs', $1)`, [`${c1.id}/${o.order_id}/x.pdf`])))
+  await expectError('un altro cliente non risponde alla bozza', () => as(c2.id, () => q(`select respond_to_proof($1, true)`, [proof1])), 'not_found')
+  await expectError('modifiche senza nota', () => as(c1.id, () => q(`select respond_to_proof($1, false, '  ')`, [proof1])), 'proof_note_required')
+  await as(c1.id, () => q(`select respond_to_proof($1, false, 'Il 10 è BIANCHI')`, [proof1]))
+  const [pr1] = await q(`select status, customer_note, decided_via from order_proofs where id = $1`, [proof1])
+  const adminN = await q(`select title from notifications where user_id = $1 and title like 'Modifiche alla bozza%'`, [admin.id])
+  pr1.status === 'changes_requested' && pr1.decided_via === 'site' && adminN.length === 1 ? ok('cliente chiede modifiche: admin avvisato') : fail(JSON.stringify(pr1))
+  await expectError('bozza già decisa', () => as(c1.id, () => q(`select respond_to_proof($1, true)`, [proof1])), 'proof_not_pending')
+  const path2 = `${c1.id}/${o.order_id}/b2.png`
+  const [{ admin_add_proof: proof2 }] = await as(admin.id, () => q(`select admin_add_proof($1, $2, 'bozza2.png', 'image/png')`, [o.order_id, path2]))
+  await as(c1.id, () => q(`select respond_to_proof($1, true)`, [proof2]))
+  const [st2] = await q(`select s.code from orders o join order_statuses s on s.id = o.status_id where o.id = $1`, [o.order_id])
+  const custN = await as(c1.id, () => q(`select title from notifications where link like $1`, [`%${o.order_id}%`]))
+  st2.code === 'confirmed' && custN.length >= 2 ? ok('cliente approva: ordine confermato, notifiche nello storico') : fail(`${st2.code} ${custN.length}`)
+
+  // approvazione ricevuta fuori dal sito (WhatsApp, email)
+  const o2 = await place(kcfg(full, roster(5, both())))
+  await expectError('cliente non registra approvazioni fuori dal sito', () => as(c1.id, () => q(`select admin_record_proof_decision($1, true)`, [o2.order_id])), 'forbidden')
+  await as(admin.id, () => q(`select admin_record_proof_decision($1, true, 'Approvata su WhatsApp')`, [o2.order_id]))
+  const [st3] = await q(`select s.code, (select count(*)::int from order_proofs p where p.order_id = o.id and p.status = 'approved' and p.decided_via = 'admin') n from orders o join order_statuses s on s.id = o.status_id where o.id = $1`, [o2.order_id])
+  st3.code === 'confirmed' && st3.n === 1 ? ok('approvazione fuori dal sito registrata dall’admin: ordine confermato') : fail(JSON.stringify(st3))
+
+  // configurazioni senza composizione (kit esistenti) ancora valide
+  const [oldKit] = await as(admin.id, () => q(`insert into products (name, slug, product_type, base_price, is_published) values ('Kit vecchio', 'kit-vecchio', 'kit', 20, true) returning id`))
+  const [oldItem] = await as(admin.id, () => q(`insert into kit_items (kit_id, label, model_shape, sizes) values ($1, 'Maglia', 'tshirt', '{M}') returning id`, [oldKit.id]))
+  const [oldTotal] = await as(null, () => q(`select compute_line_total($1, $2, 3) t`, [oldKit.id, JSON.stringify({ version: 1, optionValueIds: [], areas: {}, roster: [{ id: 'a', sizes: { [oldItem.id]: 'M' }, quantity: 3 }] })]))
+  Number(oldTotal.t) === 60 ? ok('kit senza regole del listino: prezzo invariato (3 × 20)') : fail(JSON.stringify(oldTotal))
+  void zoneTop
   await as(c1.id, () => q(`delete from cart_items`))
 }
 
