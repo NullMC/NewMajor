@@ -52,8 +52,18 @@ export interface ProductionPiece {
   grain_angle: number
 }
 
+/**
+ * Livello di un elemento sul pezzo, per le versioni del file di produzione e i livelli di PDF e PSD:
+ * loghi (anche grafiche e testi delle aree), sponsor, nomi e numeri dei giocatori.
+ */
+export type PlacementLayer = 'logo' | 'sponsor' | 'name' | 'number'
+
+/** Livello di un elemento del cliente (aree di stampa). */
+export const elementLayer = (kind: PlacedElement['kind']): PlacementLayer => (kind === 'sponsor' ? 'sponsor' : 'logo')
+
 export interface Placement {
   kind: 'image' | 'text'
+  layer: PlacementLayer
   asset?: AssetRef
   text?: string
   /** Testo di un'area di stampa, nome o numero del giocatore (textFit.ts). */
@@ -110,6 +120,7 @@ export interface TransferItem {
   zone: PrintZone
   label: string
   kind: 'image' | 'text'
+  layer: PlacementLayer
   asset?: AssetRef
   text?: string
   textStyle?: TextStyle
@@ -249,7 +260,7 @@ export function buildPlan(input: PlanInput): PlanResult {
         if (e.technique === 'dtf') {
           transfers.push({
             id: `${keyOf(comp.id)}-${e.id}`, componentLabel: comp.label, zone, label: `${label}${area ? '' : ` · ${zoneLabel(zone, comp.shape)}`}`,
-            kind: e.kind === 'text' ? 'text' : 'image', asset: e.asset, text: e.text?.toUpperCase(), textStyle: e.kind === 'text' ? elementTextStyle(e) : undefined,
+            kind: e.kind === 'text' ? 'text' : 'image', layer: elementLayer(e.kind), asset: e.asset, text: e.text?.toUpperCase(), textStyle: e.kind === 'text' ? elementTextStyle(e) : undefined,
             w: e.widthCm * 10, h: heightCm * 10, copies: garments,
           })
         }
@@ -343,12 +354,12 @@ export function buildPlan(input: PlanInput): PlanResult {
           const textBox = { ...box, w: tb.w * 10, h: tb.h * 10 }
           if (a.area_type === 'text') {
             const t = (name || ac.text || '').toUpperCase()
-            if (t) placements.push({ ...textBox, kind: 'text', text: t, textKind: 'name' })
+            if (t) placements.push({ ...textBox, kind: 'text', layer: 'name', text: t, textKind: 'name' })
           } else if (a.area_type === 'number') {
-            if (number) placements.push({ ...textBox, kind: 'text', text: number, textKind: 'number', ...(config.numberLogo ? { logo: config.numberLogo } : {}) })
+            if (number) placements.push({ ...textBox, kind: 'text', layer: 'number', text: number, textKind: 'number', ...(config.numberLogo ? { logo: config.numberLogo } : {}) })
           } else if (ac.asset) {
             const s = Math.max(0.05, Math.min(1, ac.scale ?? 1))
-            placements.push({ ...box, w: box.w * s, h: box.h * s, kind: 'image', asset: ac.asset })
+            placements.push({ ...box, w: box.w * s, h: box.h * s, kind: 'image', layer: a.area_type === 'sponsor' ? 'sponsor' : 'logo', asset: ac.asset })
           }
         }
         // aree del cliente stampate sul pezzo: sulle gambe sia il davanti sia il dietro
@@ -400,7 +411,7 @@ export function buildPlan(input: PlanInput): PlanResult {
 }
 
 function elementPlacement(e: PlacedElement, p: ProductionPiece, side: 'front' | 'back'): Placement {
-  const base = { center: elementCenterMm(e, p, side), w: e.widthCm * 10, h: elementHeightCm(e) * 10, rotation: e.rotation || 0, label: KIND_LABEL[e.kind] }
+  const base = { center: elementCenterMm(e, p, side), w: e.widthCm * 10, h: elementHeightCm(e) * 10, rotation: e.rotation || 0, label: KIND_LABEL[e.kind], layer: elementLayer(e.kind) }
   return e.kind === 'text'
     ? { ...base, kind: 'text', text: (e.text ?? '').toUpperCase(), textKind: 'text', textStyle: elementTextStyle(e) }
     : { ...base, kind: 'image', asset: e.asset }

@@ -1,7 +1,8 @@
 // Nomi e numeri dei giocatori: caratteri, misure e logo dentro il numero.
 //
 // - Caratteri: Archivo (variabile in larghezza) normale, stretto e largo, e Inter. Gli stessi
-//   nell'anteprima 2D e 3D e nel file di produzione, che rasterizza i testi con questo codice.
+//   nell'anteprima 2D e 3D e nel file di produzione, che li disegna in vettoriale con le stesse
+//   regole (lib/production/vectorText.ts).
 // - Misure: il cliente sceglie altezza e larghezza (cm) entro quelle di stampa dell'area. Le lettere
 //   maiuscole o le cifre sono alte esattamente quanto l'altezza scelta, uguali per tutti i giocatori;
 //   la larghezza è il massimo: un nome o un numero più largo viene stretto in orizzontale (fino a
@@ -62,9 +63,9 @@ export function textBoxCm(
 /** Larghezza minima rispetto a quella del carattere prima di rimpicciolire il testo. */
 export const MIN_SQUEEZE = 0.55
 /** Spessore del contorno, in frazione della dimensione del carattere. */
-const OUTLINE_EM = 0.09
+export const OUTLINE_EM = 0.09
 /** Dimensione del carattere su cui si misura il testo (px). */
-const REF = 200
+export const REF = 200
 
 interface Metrics {
   left: number; right: number; ascent: number; descent: number
@@ -196,7 +197,7 @@ export const LOGO_MAX = 0.2
 const LOGO_MIN = 0.05
 const LOGO_PAD = 0.018
 /** Altezza delle cifre nella maschera su cui si cerca la posizione dei loghi (px). */
-const MASK_H = 160
+export const MASK_H = 160
 
 export interface Spot { x: number; y: number; w: number; h: number }
 

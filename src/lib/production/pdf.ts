@@ -8,13 +8,17 @@
 // 3. foglio DTF: i transfer in scala 1:1, una copia per capo, con etichetta;
 // 4. schede di posizionamento (A4) per zona: disegno del pezzo con le aree numerate e tabella con
 //    tecnica, misure e posizione in cm dal riferimento (per serigrafia, ricamo e transfer).
-// Le immagini restano alla risoluzione originale; SVG e WebP vengono convertiti in PNG, i testi
-// sono resi a 300 dpi con lo stesso carattere dell'anteprima. Funziona nel browser dell'admin.
+// Il file è lavorabile in Illustrator: fondo, colori delle sezioni, modelli all-over pronti, fasce e
+// righe sono tracciati vettoriali; nomi, numeri e testi sono i contorni dei caratteri dell'anteprima
+// (vectorText.ts, il logo nei numeri è un'immagine ritagliata sul tracciato); ogni grafica del cliente
+// è un'immagine a sé, alla risoluzione originale (SVG e WebP convertiti in PNG). Ogni elemento sta in
+// un livello PDF (Fondo, Grafica all-over, Fasce e righe, Loghi e grafiche, Sponsor, Nomi, Numeri,
+// Linea di taglio, Etichette), visibile e attivabile in Acrobat e nei RIP. Funziona nel browser dell'admin.
 
 import {
-  PDFDocument, PDFImage, PDFName, PDFNumber, PDFOperator, PDFOperatorNames, PDFPage, StandardFonts, rgb,
-  closePath, clip, concatTransformationMatrix, endPath, fill, lineTo, moveTo, popGraphicsState, pushGraphicsState,
-  setFillingRgbColor, setLineWidth, setStrokingRgbColor, stroke, type PDFFont,
+  LineJoinStyle, PDFDocument, PDFImage, PDFName, PDFNumber, PDFOperator, PDFOperatorNames, PDFPage, PDFString, StandardFonts, rgb,
+  appendBezierCurve, closePath, clip, concatTransformationMatrix, endPath, fill, lineTo, moveTo, popGraphicsState, pushGraphicsState,
+  setFillingRgbColor, setLineJoin, setLineWidth, setStrokingRgbColor, stroke, type PDFFont, type PDFRef,
 } from 'pdf-lib'
 import type { AssetRef, TextStyle } from '@/types/config'
 import { bounds, type Vec } from '@/lib/patterns/geometry'
@@ -24,7 +28,9 @@ import { drawFittedText, ensureFonts } from '@/features/configurator/garment/pan
 import type { TextKind } from '@/lib/textFit'
 import { piecePattern } from '@/lib/patterns/templates'
 import { layoutPieces } from './layout'
-import type { PieceJob, SpecSheet, TransferItem } from './plan'
+import type { Placement, PlacementLayer, PieceJob, SpecSheet, TransferItem } from './plan'
+import { vectorText, type PathCmd, type TextFonts, type VectorText } from './vectorText'
+import { loadTextFonts } from './textFonts'
 
 export interface ProductionSettings {
   /** Larghezza utile del rotolo (mm). */
@@ -48,6 +54,8 @@ export interface PdfMeta {
   notes: string | null
   roster: { name?: string; number?: string; size?: string; sizes?: Record<string, string>; quantity: number }[]
   warnings: string[]
+  /** Versione del file (es. "Senza nomi, numeri e sponsor"); assente = completa. */
+  version?: string
 }
 
 export interface PdfPlan { jobs: PieceJob[]; transfers: TransferItem[]; specs: SpecSheet[] }
@@ -68,6 +76,8 @@ const PT = 72 / 25.4 // punti per mm
 const safe = (t: string) => t.replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/×/g, 'x').replace(/[^ -~ -ÿ]/g, '?')
 const LABEL_BAND = 8 // mm sotto ogni pezzo per l'etichetta
 const TEXT_DPI = 300
+/** Altezza massima del logo nei numeri rispetto al numero (textFit LOGO_MAX), per rasterizzare gli SVG. */
+const LOGO_SHARE = 0.2
 const cm = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
 const eur = (n: number) => `${n.toFixed(2).replace('.', ',')} EUR`
 
@@ -79,6 +89,20 @@ const hexRgb = (hex: string) => {
 function pathOps(pts: Vec[]) {
   return [moveTo(pts[0][0], pts[0][1]), ...pts.slice(1).map(([x, y]) => lineTo(x, y)), closePath()]
 }
+
+/** Operatori di un tracciato vettoriale (contorni dei caratteri). */
+function vecOps(cmds: PathCmd[]) {
+  return cmds.map((c) => c[0] === 'M' ? moveTo(c[1], c[2]) : c[0] === 'L' ? lineTo(c[1], c[2]) : c[0] === 'C' ? appendBezierCurve(c[1], c[2], c[3], c[4], c[5], c[6]) : closePath())
+}
+
+/** Livelli del PDF (Optional Content Groups), in ordine dal basso verso l'alto. */
+export const PDF_LAYERS = {
+  fill: 'Fondo', allOver: 'Grafica all-over', bands: 'Fasce e righe',
+  logo: 'Loghi e grafiche', sponsor: 'Sponsor', name: 'Nomi', number: 'Numeri',
+  cut: 'Linea di taglio', labels: 'Etichette', dtf: 'Transfer DTF',
+} as const
+type LayerKey = keyof typeof PDF_LAYERS
+const PLACEMENT_LAYERS: PlacementLayer[] = ['logo', 'sponsor', 'name', 'number']
 
 /** Spazio colore spot "CutContour" (rimappato in magenta per la visualizzazione), registrato sulla pagina. */
 function addCutContour(doc: PDFDocument, page: PDFPage) {
@@ -122,8 +146,13 @@ export async function buildProductionPdf(
 ): Promise<PdfResult> {
   const { jobs, transfers, specs } = plan
   await ensureFonts()
+  // contorni dei caratteri: senza (file non raggiungibili) i testi restano immagini a 300 dpi
+  const fonts: TextFonts | null = await loadTextFonts().catch(() => null)
+  if (!fonts && [...jobs.flatMap((j) => j.placements), ...transfers].some((p) => p.kind === 'text')) {
+    meta = { ...meta, warnings: [...meta.warnings, 'Caratteri non caricati: nomi, numeri e testi sono immagini a 300 dpi invece che tracciati.'] }
+  }
   const doc = await PDFDocument.create()
-  doc.setTitle(`${meta.orderRef} – file di produzione`)
+  doc.setTitle(`${meta.orderRef} – file di produzione${meta.version ? ` (${meta.version})` : ''}`)
   doc.setProducer('New Major')
   doc.setCreator('New Major – generatore file di produzione')
   const font = await doc.embedFont(StandardFonts.Helvetica)
@@ -178,6 +207,50 @@ export async function buildProductionPdf(
     }
     return p
   }
+  // livelli: un gruppo di contenuto opzionale per tipo di elemento, registrato al primo uso
+  const ocgs = new Map<LayerKey, PDFRef>()
+  const inLayer = async (page: PDFPage, key: LayerKey, draw: () => unknown) => {
+    if (!ocgs.has(key)) ocgs.set(key, doc.context.register(doc.context.obj({ Type: 'OCG', Name: PDFString.of(PDF_LAYERS[key]) })))
+    page.pushOperators(PDFOperator.of(PDFOperatorNames.BeginMarkedContentSequence, [PDFName.of('OC'), PDFName.of(`OC_${key}`)]))
+    await draw()
+    page.pushOperators(PDFOperator.of(PDFOperatorNames.EndMarkedContent))
+  }
+  /** Testo vettoriale nel riquadro (w × h) centrato in (cx, cy), ruotato in senso orario. */
+  const drawVector = (page: PDFPage, vt: VectorText, cx: number, cy: number, w: number, h: number, rotation: number, logo: PDFImage | null) => {
+    const a = (-rotation * Math.PI) / 180
+    page.pushOperators(
+      pushGraphicsState(),
+      concatTransformationMatrix(Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), cx, cy),
+      concatTransformationMatrix(1, 0, 0, -1, -w / 2, h / 2), // riquadro: origine in alto a sinistra, y verso il basso
+    )
+    const ops = vecOps(vt.path)
+    if (vt.outline) {
+      const [r, g, b] = hexRgb(vt.outline.color)
+      page.pushOperators(setStrokingRgbColor(r, g, b), setLineWidth(vt.outline.width), setLineJoin(LineJoinStyle.Round), ...ops, stroke())
+    }
+    const [r, g, b] = hexRgb(vt.color)
+    page.pushOperators(setFillingRgbColor(r, g, b), ...ops, fill())
+    if (logo && vt.logos.length) {
+      // loghi dentro le cifre, ritagliati sul numero (y ribaltata: altezza negativa)
+      page.pushOperators(pushGraphicsState(), ...ops, clip(), endPath())
+      for (const s of vt.logos) page.drawImage(logo, { x: s.x, y: s.y + s.h, width: s.w, height: -s.h })
+      page.pushOperators(popGraphicsState())
+    }
+    page.pushOperators(popGraphicsState())
+  }
+  const aspectOf = (img: PDFImage) => Math.max(0.2, Math.min(5, img.width / img.height))
+  /** Nome, numero, testo o grafica di un elemento sul pezzo. */
+  const drawPlacement = async (page: PDFPage, p: Placement) => {
+    if (p.kind === 'text') {
+      const style = p.textStyle ?? textStyle
+      const logo = p.logo ? await embedAsset(p.logo, p.h * LOGO_SHARE) : null
+      const vt = fonts ? vectorText(p.text!, p.textKind ?? 'text', p.w, p.h, style, fonts, logo ? aspectOf(logo) : null) : null
+      if (vt) drawVector(page, vt, p.center[0], p.center[1], p.w, p.h, p.rotation, logo)
+      else drawContained(page, await embedText(p.text!, p.textKind ?? 'text', p.w, p.h, style, p.logo), p.center[0], p.center[1], p.w, p.h, p.rotation)
+      return
+    }
+    drawContained(page, await embedAsset(p.asset!, Math.max(p.w, p.h)), p.center[0], p.center[1], p.w, p.h, p.rotation)
+  }
   /** Immagine contenuta nel riquadro (w × h) centrato in (cx, cy), ruotata in senso orario. */
   const drawContained = (page: PDFPage, img: PDFImage, cx: number, cy: number, w: number, h: number, rotation: number) => {
     const s = Math.min(w / img.width, h / img.height)
@@ -223,48 +296,56 @@ export async function buildProductionPdf(
       const tx = pl.x - b.minX, ty = lenMm - pl.y - b.maxY
       page.pushOperators(pushGraphicsState(), concatTransformationMatrix(1, 0, 0, 1, tx, ty))
 
-      // fondo e grafiche ritagliati sul contorno con abbondanza
+      // fondo e grafiche ritagliati sul contorno con abbondanza, un livello per tipo di elemento
       page.pushOperators(pushGraphicsState(), ...pathOps(job.bleed), clip(), endPath())
-      const [r, g, bl] = hexRgb(job.fill)
-      page.pushOperators(setFillingRgbColor(r, g, bl), ...pathOps(job.bleed), fill())
-      if (job.allOver?.template) {
-        // modello pronto: livelli vettoriali in mm reali (nessuna perdita di risoluzione)
-        for (const layer of piecePattern(job.allOver.template, job.bleed, job.origin)) {
-          const [lr, lg, lb] = hexRgb(layer.color)
-          page.pushOperators(setFillingRgbColor(lr, lg, lb), ...layer.polys.flatMap(pathOps), fill())
-        }
-      } else if (job.allOver) drawCover(page, await embedAsset(job.allOver, Math.max(b.width, b.height)), b.minX, b.minY, b.width, b.height)
-      for (const s of job.band?.shapes ?? []) {
-        const [sr, sg, sb] = hexRgb(s.color)
-        page.pushOperators(setFillingRgbColor(sr, sg, sb), ...pathOps(s.poly), fill())
+      await inLayer(page, 'fill', () => {
+        const [r, g, bl] = hexRgb(job.fill)
+        page.pushOperators(setFillingRgbColor(r, g, bl), ...pathOps(job.bleed), fill())
+      })
+      if (job.allOver) {
+        await inLayer(page, 'allOver', async () => {
+          if (job.allOver!.template) {
+            // modello pronto: livelli vettoriali in mm reali (nessuna perdita di risoluzione)
+            for (const layer of piecePattern(job.allOver!.template, job.bleed, job.origin)) {
+              const [lr, lg, lb] = hexRgb(layer.color)
+              page.pushOperators(setFillingRgbColor(lr, lg, lb), ...layer.polys.flatMap(pathOps), fill())
+            }
+          } else drawCover(page, await embedAsset(job.allOver!, Math.max(b.width, b.height)), b.minX, b.minY, b.width, b.height)
+        })
       }
-      if (job.band) {
-        // fasce longitudinali (spalla e manica, lato della gamba), già ritagliate sul pezzo dal clip
-        for (const poly of job.band.polys) {
-          if (job.band.color) {
-            const [br, bg, bb] = hexRgb(job.band.color)
-            page.pushOperators(setFillingRgbColor(br, bg, bb), ...pathOps(poly), fill())
-          } else if (job.band.asset) {
-            const pb = bounds(poly)
-            page.pushOperators(pushGraphicsState(), ...pathOps(poly), clip(), endPath())
-            drawCover(page, await embedAsset(job.band.asset, Math.max(pb.width, pb.height)), pb.minX, pb.minY, pb.width, pb.height)
-            page.pushOperators(popGraphicsState())
+      if (job.band && (job.band.shapes?.length || job.band.polys.length)) {
+        await inLayer(page, 'bands', async () => {
+          for (const s of job.band!.shapes ?? []) {
+            const [sr, sg, sb] = hexRgb(s.color)
+            page.pushOperators(setFillingRgbColor(sr, sg, sb), ...pathOps(s.poly), fill())
           }
-        }
+          // fasce longitudinali (spalla e manica, lato della gamba), già ritagliate sul pezzo dal clip
+          for (const poly of job.band!.polys) {
+            if (job.band!.color) {
+              const [br, bg, bb] = hexRgb(job.band!.color)
+              page.pushOperators(setFillingRgbColor(br, bg, bb), ...pathOps(poly), fill())
+            } else if (job.band!.asset) {
+              const pb = bounds(poly)
+              page.pushOperators(pushGraphicsState(), ...pathOps(poly), clip(), endPath())
+              drawCover(page, await embedAsset(job.band!.asset, Math.max(pb.width, pb.height)), pb.minX, pb.minY, pb.width, pb.height)
+              page.pushOperators(popGraphicsState())
+            }
+          }
+        })
       }
-      for (const p of job.placements) {
-        const img = p.kind === 'text' ? await embedText(p.text!, p.textKind ?? 'text', p.w, p.h, p.textStyle ?? textStyle, p.logo) : await embedAsset(p.asset!, Math.max(p.w, p.h))
-        drawContained(page, img, p.center[0], p.center[1], p.w, p.h, p.rotation)
+      for (const layer of PLACEMENT_LAYERS) {
+        const list = job.placements.filter((p) => p.layer === layer)
+        if (list.length) await inLayer(page, layer, async () => { for (const p of list) await drawPlacement(page, p) })
       }
       page.pushOperators(popGraphicsState())
 
       // linea di taglio (spot CutContour, 0,25 pt)
-      page.pushOperators(
+      await inLayer(page, 'cut', () => page.pushOperators(
         PDFOperator.of(PDFOperatorNames.StrokingColorspace, [PDFName.of('CSCut')]),
         PDFOperator.of(PDFOperatorNames.StrokingColorN, [PDFNumber.of(1)]),
         setLineWidth(0.25 / PT),
         ...pathOps(job.cut), stroke(),
-      )
+      ))
 
       // etichetta sotto il pezzo, sul tessuto di scarto
       const label = [
@@ -275,7 +356,7 @@ export async function buildProductionPdf(
         job.playerName || job.playerNumber ? [job.playerName, job.playerNumber && `n. ${job.playerNumber}`].filter(Boolean).join(' ') : `capo ${job.rosterIndex + 1}`,
         job.copies > 1 ? `copia ${job.copy}/${job.copies}${job.mirrored ? ' specchiata' : ''}` : null,
       ].filter(Boolean).join(' · ')
-      page.drawText(safe(label), { x: b.minX, y: b.minY - 5, size: 2.6, font, color: rgb(0.25, 0.25, 0.28), maxWidth: Math.max(b.width, 60) })
+      await inLayer(page, 'labels', () => page.drawText(safe(label), { x: b.minX, y: b.minY - 5, size: 2.6, font, color: rgb(0.25, 0.25, 0.28), maxWidth: Math.max(b.width, 60) }))
       page.pushOperators(popGraphicsState())
     }
     page.pushOperators(popGraphicsState())
@@ -291,16 +372,30 @@ export async function buildProductionPdf(
     for (const pl of dtfLayout.placed.filter((p) => p.page === pi)) {
       const t = dtfById.get(pl.id)!
       const cx = pl.x + t.w / 2, cy = lenMm - pl.y - t.h / 2
-      const img = t.kind === 'text' ? await embedText(t.text ?? '', 'text', t.w, t.h, t.textStyle ?? textStyle) : await embedAsset(t.asset!, Math.max(t.w, t.h))
-      drawContained(page, img, cx, cy, t.w, t.h, 0)
-      page.drawText(safe(`${meta.orderRef} · ${t.componentLabel !== meta.productName ? `${t.componentLabel} · ` : ''}${t.label} · ${cm(t.w / 10)} x ${cm(t.h / 10)} cm`), {
-        x: pl.x, y: lenMm - pl.y - t.h - 5, size: 2.6, font, color: rgb(0.25, 0.25, 0.28), maxWidth: Math.max(t.w, 60),
+      await inLayer(page, 'dtf', async () => {
+        const vt = t.kind === 'text' && fonts ? vectorText(t.text ?? '', 'text', t.w, t.h, t.textStyle ?? textStyle, fonts) : null
+        if (vt) drawVector(page, vt, cx, cy, t.w, t.h, 0, null)
+        else drawContained(page, t.kind === 'text' ? await embedText(t.text ?? '', 'text', t.w, t.h, t.textStyle ?? textStyle) : await embedAsset(t.asset!, Math.max(t.w, t.h)), cx, cy, t.w, t.h, 0)
       })
+      await inLayer(page, 'labels', () => page.drawText(safe(`${meta.orderRef} · ${t.componentLabel !== meta.productName ? `${t.componentLabel} · ` : ''}${t.label} · ${cm(t.w / 10)} x ${cm(t.h / 10)} cm`), {
+        x: pl.x, y: lenMm - pl.y - t.h - 5, size: 2.6, font, color: rgb(0.25, 0.25, 0.28), maxWidth: Math.max(t.w, 60),
+      }))
     }
     page.pushOperators(popGraphicsState())
   }
 
   for (const sheet of specs) specPage(doc, font, bold, meta, sheet)
+
+  // livelli: elenco in Acrobat (dal basso verso l'alto come nel disegno), tutti visibili
+  if (ocgs.size) {
+    const order = (Object.keys(PDF_LAYERS) as LayerKey[]).filter((k) => ocgs.has(k)).map((k) => ocgs.get(k)!)
+    const props = doc.context.register(doc.context.obj(Object.fromEntries([...ocgs].map(([k, ref]) => [`OC_${k}`, ref]))))
+    for (const page of doc.getPages()) page.node.Resources()?.set(PDFName.of('Properties'), props)
+    doc.catalog.set(PDFName.of('OCProperties'), doc.context.obj({
+      OCGs: order,
+      D: { Name: PDFString.of('Livelli'), Order: [...order].reverse(), ON: order, OFF: [] },
+    }))
+  }
 
   const bytes = await doc.save()
   return {
@@ -319,12 +414,14 @@ function summaryPage(
   const line = (t: string, size = 10, f = font, gap = 15) => { if (y < 40) return; page.drawText(safe(t), { x: 42, y, size, font: f, maxWidth: 210 * PT - 84 }); y -= gap }
   const m = (mm: number) => (mm / 1000).toFixed(2).replace('.', ',')
   line(`File di produzione · ${meta.orderRef}`, 16, bold, 26)
+  line(`Versione: ${meta.version ?? 'completa'}`, 10, bold)
   line(`Prodotto: ${meta.productName}`)
   line(`Colore: ${meta.colorName ?? '—'} (${meta.baseColor}${meta.secondaryColor ? `, profili ${meta.secondaryColor}` : ''})`)
   if (plan.jobs.length) {
     line(`Pezzi da sublimare: ${plan.jobs.length} · pagine: ${pages} · lunghezza stimata: ${m(lengthMm)} m`)
     line(`Rotolo ${s.rollWidthMm / 10} cm · abbondanza ${s.bleedMm} mm · distanza tra i pezzi ${s.gapMm} mm${s.mirror ? ' · pagine dei pezzi specchiate per carta transfer' : ''}`)
-    line('Stampa al 100% (scala reale). Linea di taglio sul colore spot "CutContour". Etichette sul tessuto di scarto, sotto ogni pezzo.', 9, font, 20)
+    line('Stampa al 100% (scala reale). Linea di taglio sul colore spot "CutContour". Etichette sul tessuto di scarto, sotto ogni pezzo.', 9, font, 13)
+    line('File vettoriale: in Illustrator ogni pezzo, grafica, nome e numero è un oggetto a sé (nomi e numeri in tracciati). Livelli PDF: Fondo, Grafica all-over, Fasce e righe, Loghi e grafiche, Sponsor, Nomi, Numeri, Linea di taglio, Etichette.', 9, font, 20)
   }
   if (plan.transfers.length) {
     const copies = plan.transfers.reduce((a, t) => a + t.copies, 0)

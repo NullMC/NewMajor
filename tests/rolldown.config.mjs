@@ -8,6 +8,8 @@ export default {
   input: path.join(root, 'tests/patterns.test.ts'),
   platform: 'node',
   resolve: { alias: { '@': path.join(root, 'src') } },
+  // fontkit legge i suoi dati (data.trie) accanto al proprio file: caricato da node_modules
+  external: ['fontkit'],
   output: { file: path.join(root, 'node_modules/.cache/unit/patterns.test.mjs'), format: 'esm' },
   logLevel: 'warn',
 }

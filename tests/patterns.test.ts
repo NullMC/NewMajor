@@ -25,6 +25,11 @@ import { computePrice, vatBreakdown } from '../src/lib/pricing'
 import { kitItemModes, stripForKitModes, withKitModes } from '../src/lib/kitModes'
 import { sizeSummary } from '../src/lib/sizeSummary'
 import { whatsappLink } from '../src/lib/whatsapp'
+import { planForVersion, VERSION_LAYERS } from '../src/lib/production/versions'
+import type { PieceJob, Placement, SpecSheet, TransferItem } from '../src/lib/production/plan'
+import { alphaBox, packBits, unpackBits, writePsd } from '../src/lib/production/psd'
+import { parseTextFonts, pathBox, vectorText } from '../src/lib/production/vectorText'
+import { readFileSync } from 'node:fs'
 
 let failures = 0
 const ok = (m: string) => console.log('  ✓', m)
@@ -668,6 +673,157 @@ console.log('\nListino kit gara (prezzi come public.line_pricing, IVA, composizi
 
   whatsappLink('375 6474412') === 'https://wa.me/393756474412' && whatsappLink('+39 375 647 4412') === 'https://wa.me/393756474412' && whatsappLink('') === null
     ? ok('link WhatsApp dal numero del listino') : fail(String(whatsappLink('375 6474412')))
+}
+
+console.log('\nFile di produzione: versioni, Photoshop e testi vettoriali')
+{
+  // piano sintetico: un pezzo con un elemento per livello, un transfer per livello, una scheda
+  const pl = (layer: Placement['layer'], label: string): Placement => ({ kind: layer === 'name' || layer === 'number' ? 'text' : 'image', layer, text: label, center: [0, 0], w: 10, h: 10, rotation: 0, label })
+  const job = {
+    id: 'j', kitItemId: null, componentLabel: 'Maglia', size: 'M', patternSize: 'M', piece: 'front', pieceName: 'Davanti', copy: 1, copies: 1, mirrored: false,
+    playerName: 'ROSSI', playerNumber: '10', rosterIndex: 0, cut: [], bleed: [], fill: '#FFFFFF', allOver: null, band: null, origin: [0, 0],
+    placements: [pl('logo', 'Logo'), pl('sponsor', 'Sponsor'), pl('name', 'ROSSI'), pl('number', '10')],
+  } as unknown as PieceJob
+  const tr = (layer: TransferItem['layer']) => ({ id: layer, componentLabel: 'Maglia', zone: 'front', label: layer, kind: 'image', layer, w: 1, h: 1, copies: 1 }) as TransferItem
+  const sheet = { id: 's', items: [{ kind: 'logo' }, { kind: 'sponsor' }, { kind: 'text' }] } as unknown as SpecSheet
+  const plan = { jobs: [job], transfers: [tr('logo'), tr('sponsor')], specs: [sheet], warnings: [] }
+  const names = (v: Parameters<typeof planForVersion>[1]) => planForVersion(plan, v).jobs[0].placements.map((p) => p.layer).join()
+  names('full') === 'logo,sponsor,name,number' && planForVersion(plan, 'full') === plan ? ok('versione completa: tutti gli elementi') : fail(names('full'))
+  names('no_names') === 'logo,sponsor' && planForVersion(plan, 'no_names').jobs[0].playerName === null ? ok('loghi e sponsor, senza nomi e numeri (etichetta «capo N»)') : fail(names('no_names'))
+  const ns = planForVersion(plan, 'no_sponsors')
+  names('no_sponsors') === 'logo' && ns.transfers.map((t) => t.layer).join() === 'logo' && ns.specs[0].items.map((i) => i.kind).join() === 'logo,text'
+    ? ok('senza nomi, numeri e sponsor: restano loghi, grafiche e testi (anche DTF e schede)') : fail(JSON.stringify(ns.specs))
+  const bs = planForVersion(plan, 'base')
+  names('base') === '' && !bs.transfers.length && !bs.specs.length && VERSION_LAYERS.base.length === 0
+    ? ok('solo grafica all-over e dettagli: nessun elemento, transfer o scheda') : fail(JSON.stringify(bs))
+  plan.jobs[0].placements.length === 4 ? ok('il piano completo non viene modificato') : fail('piano modificato')
+
+  // PackBits
+  const rnd = new Uint8Array(1000).map((_, i) => (i % 7 === 0 ? 5 : (i * 37) % 251))
+  const flat = new Uint8Array(700).fill(9)
+  const mixed = new Uint8Array([1, 1, 2, 3, 3, 3, 3, 4, 5, 5])
+  ;[rnd, flat, mixed, new Uint8Array([7]), new Uint8Array([7, 7])].every((x) => unpackBits(packBits(x), x.length).every((v, i) => v === x[i]))
+    ? ok('RLE PackBits: compressione reversibile') : fail('packbits')
+  packBits(flat).length <= 12 ? ok(`riga di colore pieno compressa (${packBits(flat).length} byte su ${flat.length})`) : fail(String(packBits(flat).length))
+
+  // PSD: documento 6×4 a 150 dpi, un gruppo con due livelli (uno nascosto) e un fondo
+  const px = (w: number, h: number, rgba: number[]) => { const a = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) a.set(rgba, i * 4); return a }
+  const bytes = (() => {
+    const parts = writePsd({
+      width: 6, height: 4, dpi: 150,
+      nodes: [
+        { type: 'group', name: 'Giocatori', open: true, children: [
+          { type: 'layer', name: 'Numero 10', left: 1, top: 1, width: 2, height: 2, rgba: px(2, 2, [255, 0, 0, 255]) },
+          { type: 'layer', name: 'Numero 7 · più', left: 3, top: 1, width: 2, height: 2, rgba: px(2, 2, [0, 0, 255, 255]), hidden: true },
+        ] },
+        { type: 'layer', name: 'Fondo', left: 0, top: 0, width: 6, height: 4, rgba: px(6, 4, [0, 128, 0, 128]) },
+      ],
+      composite: px(6, 4, [0, 0, 0, 0]),
+    })
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+    let o = 0
+    for (const p of parts) { out.set(p, o); o += p.length }
+    return out
+  })()
+  // lettore minimo
+  const dv = new DataView(bytes.buffer)
+  let o = 0
+  const u8 = () => bytes[o++], u16 = () => { const v = dv.getUint16(o); o += 2; return v }, i16 = () => { const v = dv.getInt16(o); o += 2; return v }
+  const u32 = () => { const v = dv.getUint32(o); o += 4; return v }, str = (n: number) => { const t = String.fromCharCode(...bytes.subarray(o, o + n)); o += n; return t }
+  const sig = str(4), ver = u16(); o += 6
+  const channels = u16(), H = u32(), W = u32(), depth = u16(), mode = u16()
+  sig === '8BPS' && ver === 1 && channels === 3 && W === 6 && H === 4 && depth === 8 && mode === 3 ? ok('PSD: intestazione RGB 8 bit con le misure del documento') : fail(`${sig} ${W}x${H}`)
+  u32() // dati del modo colore (lunghezza 0)
+  const resLen = u32(), resEnd = o + resLen
+  const resSig = str(4), resId = u16(); o += 2
+  o += 4
+  const dpiRead = u32() / 65536
+  o = resEnd
+  resSig === '8BIM' && resId === 1005 && dpiRead === 150 ? ok('PSD: risoluzione 150 dpi (scala reale in Photoshop)') : fail(`${resSig} ${resId} ${dpiRead}`)
+  const lmEnd = o + 4 + u32()
+  o += 4
+  const count = i16()
+  const recs: { name: string; top: number; left: number; flags: number; lens: number[]; uni: string; lsct: number | null; rect: number[] }[] = []
+  for (let r = 0; r < count; r++) {
+    const rect = [u32(), u32(), u32(), u32()]
+    const nch = u16()
+    const lens: number[] = []
+    for (let c = 0; c < nch; c++) { i16(); lens.push(u32()) }
+    o += 8 // firma e metodo di fusione
+    o += 2
+    const flags = u8(); o += 1
+    const exEnd = o + 4 + u32()
+    const maskLen = u32(); o += maskLen // maschera
+    const blendLen = u32(); o += blendLen // intervalli di fusione
+    const nl = u8(); const name = str(nl); o += (4 - ((nl + 1) % 4)) % 4
+    let uni = '', lsct: number | null = null
+    while (o < exEnd) {
+      str(4); const key = str(4); const len = u32(); const end = o + len
+      if (key === 'luni') { const n = u32(); for (let i = 0; i < n; i++) uni += String.fromCharCode(u16()) }
+      if (key === 'lsct') lsct = u32()
+      o = end
+    }
+    o = exEnd
+    recs.push({ name, top: rect[0], left: rect[1], flags, lens, uni, lsct, rect })
+  }
+  // dati dei canali: verifica del rosso di "Numero 10"
+  const chData: Uint8Array[][] = []
+  for (const r of recs) {
+    const list: Uint8Array[] = []
+    const h = r.rect[2] - r.rect[0], w = r.rect[3] - r.rect[1]
+    for (const len of r.lens) {
+      const start = o, comp = u16()
+      if (comp === 1 && h > 0) {
+        const counts = Array.from({ length: h }, () => u16())
+        const rows = counts.map((n) => { const row = unpackBits(bytes.subarray(o, o + n), w); o += n; return row })
+        const ch = new Uint8Array(w * h)
+        rows.forEach((row, y) => ch.set(row, y * w))
+        list.push(ch)
+      }
+      o = start + len
+    }
+    chData.push(list)
+  }
+  const order = recs.map((r) => r.uni).join(' | ')
+  order === 'Fondo | </Layer group> | Numero 7 · più | Numero 10 | Giocatori'
+    ? ok('PSD: livelli dal basso, gruppo con marcatori di inizio e fine, nomi Unicode') : fail(order)
+  recs[1].lsct === 3 && recs[4].lsct === 1 && (recs[2].flags & 2) === 2 && (recs[3].flags & 2) === 0
+    ? ok('PSD: cartella aperta e livello nascosto') : fail(JSON.stringify(recs.map((r) => [r.lsct, r.flags])))
+  const n10 = recs.findIndex((r) => r.uni === 'Numero 10')
+  recs[n10].left === 1 && recs[n10].top === 1 && chData[n10][1]?.every((v) => v === 255) && chData[n10][0]?.every((v) => v === 255) && chData[n10][3]?.every((v) => v === 0)
+    ? ok('PSD: posizione e pixel del livello (alfa, rosso, blu) riletti uguali') : fail(JSON.stringify(chData[n10]))
+  o = lmEnd
+  const compComp = u16()
+  const counts = Array.from({ length: 3 * 4 }, () => u16())
+  const red = unpackBits(bytes.subarray(o, o + counts[0]), 6)
+  compComp === 1 && red.every((v) => v === 255) ? ok('PSD: composita appiattita su bianco') : fail(String(red))
+
+  alphaBox(px(4, 3, [0, 0, 0, 0]).map((v, i) => (i === (1 * 4 + 2) * 4 + 3 ? 255 : v)), 4, 3)?.left === 2 && alphaBox(px(2, 2, [0, 0, 0, 0]), 2, 2) === null
+    ? ok('ritaglio dei livelli sui pixel disegnati') : fail('alphaBox')
+
+  // testo vettoriale con i caratteri dell'anteprima (Archivo e Inter variabili)
+  const file = (p: string) => new Uint8Array(readFileSync(`node_modules/@fontsource-variable/${p}`))
+  const fonts = parseTextFonts({
+    archivo: [file('archivo/files/archivo-latin-wdth-normal.woff2'), file('archivo/files/archivo-latin-ext-wdth-normal.woff2')],
+    inter: [file('inter/files/inter-latin-wght-normal.woff2'), file('inter/files/inter-latin-ext-wght-normal.woff2')],
+  })
+  const style = { color: '#FFFFFF', outline: null, font: 'block' as const }
+  const n = vectorText('10', 'number', 300, 250, style, fonts)!
+  const nb = pathBox(n.path)
+  n.path.length > 10 && n.path.some((c) => c[0] === 'C' || c[0] === 'L') && nb.minY >= -0.5 && nb.maxY <= 250.5 && near(nb.maxY - nb.minY, 250, 8) && near((nb.minX + nb.maxX) / 2, 150, 3)
+    ? ok(`numero in tracciati: alto quanto il riquadro e centrato (${(nb.maxY - nb.minY).toFixed(1)} mm)`) : fail(JSON.stringify(nb))
+  const long = pathBox(vectorText('MARCHETTI', 'name', 360, 70, style, fonts)!.path)
+  near(long.maxX - long.minX, 360, 0.5) && near(long.maxY - long.minY, 70, 4) ? ok('nome lungo stretto in larghezza dentro il riquadro, altezza invariata') : fail(JSON.stringify(long))
+  const wide = pathBox(vectorText('ROSSI', 'name', 400, 70, { ...style, font: 'wide' }, fonts)!.path), cond = pathBox(vectorText('ROSSI', 'name', 400, 70, { ...style, font: 'condensed' }, fonts)!.path)
+  wide.maxX - wide.minX > (cond.maxX - cond.minX) * 1.3 ? ok('caratteri Largo e Stretto: larghezze diverse dello stesso carattere variabile') : fail(`${wide.maxX - wide.minX} ${cond.maxX - cond.minX}`)
+  const ol = vectorText('8', 'number', 200, 200, { ...style, outline: '#000000' }, fonts)!
+  const ob = pathBox(ol.path)
+  ol.outline && ob.minY - ol.outline.width / 2 >= -0.5 && ob.maxY + ol.outline.width / 2 <= 200.5 ? ok('contorno dentro le misure del riquadro') : fail(JSON.stringify([ob, ol.outline]))
+  const accent = vectorText('ŁUKASZ NOVÁK', 'name', 300, 60, style, fonts)
+  accent && accent.path.length > 20 ? ok('lettere accentate e dell’Europa dell’Est (latino esteso)') : fail('accenti')
+  const free = pathBox(vectorText('A.S.D. ROMA', 'text', 200, 40, { ...style, font: 'classic' }, fonts)!.path)
+  free.minX >= 0 && free.maxX <= 200 && free.minY >= 0 && free.maxY <= 40 ? ok('testo delle aree di stampa centrato nel riquadro') : fail(JSON.stringify(free))
+  vectorText('   ', 'name', 100, 50, style, fonts) === null ? ok('testo vuoto: nessun tracciato') : fail('vuoto')
 }
 
 console.log(failures ? `\n${failures} TEST FALLITI` : '\nTutti i test superati')

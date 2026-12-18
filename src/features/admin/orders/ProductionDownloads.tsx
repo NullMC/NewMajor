@@ -1,8 +1,10 @@
 // Download per la produzione di una riga d'ordine (solo admin):
 // 1. anteprima del prodotto finito (foglio unico con tutte le viste salvate);
 // 2. file originali del cliente in un archivio ZIP, con riepilogo di posizioni e misure;
-// 3. file di produzione: PDF con i pezzi del cartamodello 1:1 disposti sul rotolo (sublimazione),
-//    il foglio dei transfer DTF e le schede di posizionamento per serigrafia e ricamo.
+// 3. file di produzione: PDF vettoriale con i pezzi del cartamodello 1:1 disposti sul rotolo
+//    (sublimazione), il foglio dei transfer DTF e le schede di posizionamento per serigrafia e ricamo,
+//    oppure un PSD a livelli per pezzo (Photoshop); in quattro versioni (completa, senza nomi e
+//    numeri, senza nomi, numeri e sponsor, solo grafica all-over e dettagli), vedi lib/production/versions.ts.
 
 import { useEffect, useState } from 'react'
 import { AlertTriangle, FileArchive, FileImage, Printer } from 'lucide-react'
@@ -19,7 +21,7 @@ import type { PrintZone, TechniqueCode } from '@/types/config'
 import type { ModelShape } from '@/types/db'
 import { listTechniques } from '@/features/catalog/techniques'
 import { Button } from '@/components/ui/Button'
-import { Field, Input } from '@/components/ui/Form'
+import { Field, Input, Select } from '@/components/ui/Form'
 import { Modal } from '@/components/ui/Overlay'
 import { useUi } from '@/components/ui/Toast'
 import { previewDisplayUrl } from '@/features/cart/assets'
@@ -28,6 +30,10 @@ import { getProductById } from '@/features/catalog/api'
 import { DEFAULT_BASE } from '@/features/configurator/useConfigurator'
 import type { ProductionPiece } from '@/lib/production/plan'
 import type { ProductionSettings } from '@/lib/production/pdf'
+import { PRODUCTION_VERSIONS, planForVersion, versionInfo, type ProductionVersion } from '@/lib/production/versions'
+
+type OutputFormat = 'pdf' | 'psd'
+const PSD_DPI_OPTIONS = [100, 150, 200]
 
 const VIEWS = [['front', 'Fronte'], ['back', 'Retro'], ['sleeveLeft', 'Manica sinistra'], ['sleeveRight', 'Manica destra']] as const
 const DEFAULT_TEXT = { color: '#FFFFFF', outline: null, font: 'block' as const }
@@ -172,6 +178,10 @@ function ProductionDialog({ item, orderRef, base, onClose }: { item: OrderItem; 
   const [s, setS] = useState<Record<keyof ProductionSettings, string> & { remember: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [report, setReport] = useState<{ warnings: string[]; result?: string } | null>(null)
+  const [version, setVersion] = useState<ProductionVersion>('full')
+  const [format, setFormat] = useState<OutputFormat>('pdf')
+  const [dpi, setDpi] = useState(150)
+  const [progress, setProgress] = useState<string | null>(null)
 
   // impostazioni salvate (nessun valore inventato: i campi restano vuoti finché l'admin non li compila)
   useEffect(() => {
@@ -189,14 +199,16 @@ function ProductionDialog({ item, orderRef, base, onClose }: { item: OrderItem; 
     if (!s) return
     const num = (x: string) => Number(x.replace(',', '.'))
     const settings: ProductionSettings = { rollWidthMm: num(s.rollWidthMm) * 10, bleedMm: num(s.bleedMm), gapMm: num(s.gapMm), maxPageMm: num(s.maxPageMm) * 1000, mirror: s.mirror === '1' }
-    if (!(settings.rollWidthMm > 0 && settings.bleedMm >= 0 && settings.gapMm >= 0 && settings.maxPageMm > 0)) {
-      toast('Compila larghezza del rotolo, abbondanza, distanza e lunghezza massima.', 'error')
+    // il PSD (un file per pezzo) usa solo l'abbondanza; il PDF dispone i pezzi sul rotolo
+    if (format === 'psd' ? !(s.bleedMm.trim() && settings.bleedMm >= 0) : !(settings.rollWidthMm > 0 && settings.bleedMm >= 0 && settings.gapMm >= 0 && settings.maxPageMm > 0)) {
+      toast(format === 'psd' ? 'Compila l’abbondanza oltre il taglio.' : 'Compila larghezza del rotolo, abbondanza, distanza e lunghezza massima.', 'error')
       return
     }
     setBusy(true)
     setReport(null)
+    setProgress(null)
     try {
-      if (s.remember) await supabase.from('settings').upsert({ key: SETTINGS_KEY, value: settings, is_public: false })
+      if (s.remember && format === 'pdf') await supabase.from('settings').upsert({ key: SETTINGS_KEY, value: settings, is_public: false })
       const config = item.configuration as Configuration
       const product = await getProductById(item.product_id!)
       if (!product) throw new Error('Prodotto non trovato.')
@@ -215,20 +227,57 @@ function ProductionDialog({ item, orderRef, base, onClose }: { item: OrderItem; 
       }
       const variant = product.product_variants.find((v) => v.id === config.variantId)
       const baseColor = variant?.color_hex ?? config.baseColor ?? DEFAULT_BASE
-      const [{ buildPlan }, { buildProductionPdf }] = await Promise.all([import('@/lib/production/plan'), import('@/lib/production/pdf')])
+      const { buildPlan } = await import('@/lib/production/plan')
       const techniques = await listTechniques().catch(() => [])
-      const plan = buildPlan({
+      const fullPlan = buildPlan({
         product, config, pieces, referenceSize, baseColor, secondaryColor: variant?.secondary_hex ?? null,
         textStyle: config.textStyle ?? DEFAULT_TEXT, bleedMm: settings.bleedMm, techniques,
       })
-      if (!plan.jobs.length && !plan.transfers.length && !plan.specs.length) {
-        throw new Error(plan.warnings[0] ?? (pieces.length ? 'Nessun pezzo da stampare.' : 'Questo prodotto non ha cartamodelli né aree di stampa: carica il cartamodello nella scheda Cartamodelli del prodotto.'))
+      if (!fullPlan.jobs.length && !fullPlan.transfers.length && !fullPlan.specs.length) {
+        throw new Error(fullPlan.warnings[0] ?? (pieces.length ? 'Nessun pezzo da stampare.' : 'Questo prodotto non ha cartamodelli né aree di stampa: carica il cartamodello nella scheda Cartamodelli del prodotto.'))
       }
+      const plan = planForVersion(fullPlan, version)
+      const info = versionInfo(version)
+      const textStyle = config.textStyle ?? DEFAULT_TEXT
+      const load = (a: AssetRef) => fetchBytes(a.bucket, a.path!)
+
+      if (format === 'psd') {
+        if (!plan.jobs.length) throw new Error(plan.warnings[0] ?? 'Nessun pezzo del cartamodello da sublimare: il PSD si crea dai pezzi del cartamodello (scheda Cartamodelli del prodotto).')
+        const [{ buildProductionPsds }, { default: JSZip }] = await Promise.all([import('@/lib/production/psdPieces'), import('jszip')])
+        const files = await buildProductionPsds(plan.jobs, dpi, textStyle, load, (d, t) => setProgress(`Pezzo ${d} di ${t}`))
+        setProgress('Compressione dell’archivio…')
+        const zip = new JSZip()
+        const used = new Set<string>()
+        for (const f of files) {
+          let name = f.name
+          for (let i = 2; used.has(name); i++) name = f.name.replace(/\.psd$/, `_${i}.psd`)
+          used.add(name)
+          zip.file(name, new Blob(f.parts as BlobPart[]))
+        }
+        zip.file('LEGGIMI.txt', [
+          `File di produzione ${orderRef} – ${item.product_name}`,
+          `Versione: ${info.label}`,
+          `Un file Photoshop (PSD a livelli) per ogni pezzo del cartamodello, in scala reale a ${dpi} dpi, con ${settings.bleedMm} mm di abbondanza oltre la linea di taglio.`,
+          'Livelli: Linea di taglio; Giocatori (un gruppo per giocatore con nome e numero, visibile solo il primo: accendi un giocatore alla volta); Sponsor; Loghi e grafiche; Fasce e righe; Grafica all-over; Fondo.',
+          'Ogni grafica è un livello a sé, già ritagliato sul pezzo. Per i tracciati vettoriali (Illustrator), il foglio DTF e le schede di posizionamento usa il PDF.',
+          ...(plan.warnings.length ? ['', 'Avvisi:', ...plan.warnings.map((w) => `- ${w}`)] : []),
+        ].join('\r\n'))
+        const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } })
+        save(blob, `${base}_photoshop${info.suffix}.zip`)
+        setReport({
+          warnings: plan.warnings,
+          result: `${files.length} ${files.length === 1 ? 'file PSD' : 'file PSD'} a ${dpi} dpi (${info.label.toLowerCase()}), archivio di ${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB.`,
+        })
+        return
+      }
+
+      const { buildProductionPdf } = await import('@/lib/production/pdf')
       const pdf = await buildProductionPdf(plan, settings, {
         orderRef, productName: item.product_name, colorName: variant?.name ?? null, baseColor, secondaryColor: variant?.secondary_hex ?? null,
         notes: config.customDescription ?? null, roster: config.roster ?? [], warnings: plan.warnings,
-      }, config.textStyle ?? DEFAULT_TEXT, (a: AssetRef) => fetchBytes(a.bucket, a.path!))
-      save(new Blob([pdf.bytes as BlobPart], { type: 'application/pdf' }), `${base}_produzione.pdf`)
+        version: version === 'full' ? undefined : info.label,
+      }, textStyle, load)
+      save(new Blob([pdf.bytes as BlobPart], { type: 'application/pdf' }), `${base}_produzione${info.suffix}.pdf`)
       setReport({
         warnings: [...plan.warnings, ...(pdf.tooWide.length ? [`${pdf.tooWide.length} pezzi sono più larghi del rotolo e non sono stati disposti.`] : [])],
         result: [
@@ -241,27 +290,53 @@ function ProductionDialog({ item, orderRef, base, onClose }: { item: OrderItem; 
       toast(errorMessage(e), 'error')
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
   const set = (k: keyof ProductionSettings) => (e: React.ChangeEvent<HTMLInputElement>) => s && setS({ ...s, [k]: e.target.value })
   return (
-    <Modal open onClose={onClose} size="lg" title="File di produzione" description="PDF in scala reale con i pezzi del cartamodello di ogni giocatore nella sua taglia, il foglio dei transfer DTF e le schede di posizionamento per serigrafia e ricamo."
-      footer={<><Button variant="ghost" onClick={onClose}>Chiudi</Button><Button loading={busy} disabled={!s} icon={<Printer className="h-4 w-4" />} onClick={() => void generate()}>Genera PDF</Button></>}>
+    <Modal open onClose={onClose} size="lg" title="File di produzione" description="In scala reale: i pezzi del cartamodello di ogni giocatore nella sua taglia, in vettoriale per Illustrator (PDF) o a livelli per Photoshop (PSD)."
+      footer={<><Button variant="ghost" onClick={onClose}>Chiudi</Button><Button loading={busy} disabled={!s} icon={<Printer className="h-4 w-4" />} onClick={() => void generate()}>{format === 'psd' ? 'Genera PSD' : 'Genera PDF'}</Button></>}>
       {!s ? null : (
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Larghezza utile del rotolo (cm)"><Input inputMode="decimal" value={s.rollWidthMm} onChange={set('rollWidthMm')} /></Field>
-            <Field label="Abbondanza oltre il taglio (mm)"><Input inputMode="decimal" value={s.bleedMm} onChange={set('bleedMm')} /></Field>
-            <Field label="Distanza tra i pezzi (mm)"><Input inputMode="decimal" value={s.gapMm} onChange={set('gapMm')} /></Field>
-            <Field label="Lunghezza massima per pagina (m)" hint="Oltre questa lunghezza il rotolo prosegue su una nuova pagina."><Input inputMode="decimal" value={s.maxPageMm} onChange={set('maxPageMm')} /></Field>
+            <Field label="Versione" hint={PRODUCTION_VERSIONS.find((v) => v.id === version)?.hint}>
+              <Select value={version} onChange={(e) => setVersion(e.target.value as ProductionVersion)}>
+                {PRODUCTION_VERSIONS.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+              </Select>
+            </Field>
+            <Field label="Formato" hint={format === 'psd'
+              ? 'Un PSD a livelli per pezzo (ZIP): fondo, grafica all-over, fasce e righe, ogni logo e sponsor, nome e numero di ogni giocatore.'
+              : 'PDF vettoriale: in Illustrator ogni pezzo, grafica, nome e numero è un oggetto modificabile (nomi e numeri in tracciati).'}>
+              <Select value={format} onChange={(e) => setFormat(e.target.value as OutputFormat)}>
+                <option value="pdf">PDF vettoriale (Illustrator, RIP)</option>
+                <option value="psd">PSD a livelli (Photoshop)</option>
+              </Select>
+            </Field>
+            {format === 'psd' && (
+              <Field label="Risoluzione dei PSD" hint="I PSD sono in scala reale: a risoluzioni alte i file diventano molto pesanti.">
+                <Select value={String(dpi)} onChange={(e) => setDpi(Number(e.target.value))}>
+                  {PSD_DPI_OPTIONS.map((d) => <option key={d} value={d}>{d} dpi</option>)}
+                </Select>
+              </Field>
+            )}
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-ink-900" checked={s.mirror === '1'} onChange={(e) => setS({ ...s, mirror: e.target.checked ? '1' : '' })} /> Specchia le pagine per la stampa su carta transfer (se il RIP non lo fa)</label>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-ink-900" checked={s.remember} onChange={(e) => setS({ ...s, remember: e.target.checked })} /> Ricorda queste impostazioni</label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {format === 'pdf' && <Field label="Larghezza utile del rotolo (cm)"><Input inputMode="decimal" value={s.rollWidthMm} onChange={set('rollWidthMm')} /></Field>}
+            <Field label="Abbondanza oltre il taglio (mm)"><Input inputMode="decimal" value={s.bleedMm} onChange={set('bleedMm')} /></Field>
+            {format === 'pdf' && <Field label="Distanza tra i pezzi (mm)"><Input inputMode="decimal" value={s.gapMm} onChange={set('gapMm')} /></Field>}
+            {format === 'pdf' && <Field label="Lunghezza massima per pagina (m)" hint="Oltre questa lunghezza il rotolo prosegue su una nuova pagina."><Input inputMode="decimal" value={s.maxPageMm} onChange={set('maxPageMm')} /></Field>}
+          </div>
+          {format === 'pdf' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-ink-900" checked={s.mirror === '1'} onChange={(e) => setS({ ...s, mirror: e.target.checked ? '1' : '' })} /> Specchia le pagine per la stampa su carta transfer (se il RIP non lo fa)</label>}
+          {format === 'pdf' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-ink-900" checked={s.remember} onChange={(e) => setS({ ...s, remember: e.target.checked })} /> Ricorda queste impostazioni</label>}
           <p className="text-xs text-ink-500">
-            Ogni pezzo ha la linea di taglio sul colore spot “CutContour” e un’etichetta sotto il pezzo, sul tessuto di scarto. Stampa sempre al 100%.
+            {format === 'pdf'
+              ? 'Ogni pezzo ha la linea di taglio sul colore spot “CutContour” e un’etichetta sotto il pezzo, sul tessuto di scarto. Livelli PDF per fondo, grafica all-over, fasce e righe, loghi, sponsor, nomi, numeri, linea di taglio ed etichette. Stampa sempre al 100%.'
+              : 'Un file per pezzo, valido per tutta la squadra: nel gruppo Giocatori accendi il nome e il numero di un giocatore alla volta.'}
           </p>
-          {report?.result && <p className="rounded-xl bg-success-50 p-3 text-sm text-success-700">PDF scaricato: {report.result}</p>}
+          {progress && <p className="rounded-xl bg-ink-50 p-3 text-sm text-ink-700" role="status">{progress}</p>}
+          {report?.result && <p className="rounded-xl bg-success-50 p-3 text-sm text-success-700">{format === 'psd' ? 'Archivio scaricato' : 'PDF scaricato'}: {report.result}</p>}
           {report?.warnings.map((w) => <p key={w} className="flex gap-2 rounded-xl bg-warning-50 p-3 text-sm text-warning-700"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{w}</p>)}
         </div>
       )}
