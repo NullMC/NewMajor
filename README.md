@@ -83,6 +83,8 @@ Esegui le migration **in ordine** (cartella `supabase/migrations`):
 18. `20261215000018_kit_shorts_all_over.sql` – grafica all-over consentita sui pantaloncini dei kit che hanno le due gambe nel cartamodello (solo dati)
 19. `20261215000019_kit_shorts_front_zone.sql` – area di stampa del davanti dei pantaloncini dei kit spostata sulla gamba destra, lontano dal numero sulla sinistra (solo dati)
 20. `20261217000020_name_number_options.sql` – nomi e numeri: misure scelte dal cliente entro l’area, carattere dei nomi e dei numeri, logo dentro i numeri (gratuito); controlli lato server e dettaglio nell’ordine
+21. `20261218000021_price_list_vat_proofs.sql` – prezzi IVA esclusa con IVA calcolata dal database sul totale degli ordini (`settings.tax`, trigger `orders_totals`); composizioni dei kit (`product_option_values.kit_modes`: capo in tinta unita o escluso); regole del listino per prodotto (supplementi per taglia, ordini sotto N pezzi, promo «1 omaggio ogni N», condizioni di fornitura) con `line_pricing` e dettaglio in `order_items.pricing`; bozza grafica da approvare (stato, tabella `order_proofs`, bucket privato `order-proofs`, approvazione dal sito o registrata dall’admin)
+22. `20261218000022_kit_gara_price_list.sql` – listino «Kit gara personalizzati – stampa sublimatica» sulle quattro divise (calcio, basket, volley maschile e femminile): composizioni Full/Mix/Solo maglia/Solo pantaloncino, taglie 4XS–5XL con supplementi, riordini, promo squadra, condizioni; WhatsApp, banner promo, FAQ e termini aggiornati (solo dati)
 
 Due modi:
 

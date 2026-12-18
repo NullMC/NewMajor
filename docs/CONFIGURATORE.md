@@ -7,13 +7,14 @@ Codice: `src/features/configurator`.
 
 1. **Tipologia di capo** – le tipologie associate al prodotto (Smarcata, adidas, Mizuno…), con eventuale sovrapprezzo.
 2. **Colore base** – varianti con colore principale e colore dei profili (collo, maniche, orli).
-3. **Opzioni** – valori singoli o multipli, obbligatori o facoltativi.
+3. **Opzioni** – valori singoli o multipli, obbligatori o facoltativi. Nei kit un’opzione può cambiare la **composizione** (vedi *Listino e composizioni dei kit*): le scelte mostrano il prezzo finale + IVA e i capi compresi.
 4. **Loghi, sponsor e grafiche** – per ogni area: upload del file o scelta dalla libreria, scala nell’area, controllo qualità.
 5. **Grafica all-over** (articoli abilitati) – grafica su tutto il capo: un **modello pronto** (vedi sotto) oppure la grafica del cliente; per ogni sezione (davanti, dietro, maniche, gambe) un altro modello, un’altra grafica o un colore pieno.
 6. **Aree di stampa** – nelle zone definite dall’admin: grafiche o testi aggiunti accanto o sotto, misure in cm, posizione, centratura, rotazione, tecnica e prezzo per area.
 7. **Fasce e righe** (se attive) – nessuna, **righe** (vedi sotto), fascia in colore o fascia con grafica. La fascia classica è longitudinale, larga quanto impostato dall’admin, dal colletto lungo spalla e manica o lungo il lato esterno della gamba. Sulla canotta, senza maniche, fasce e righe corrono solo lungo la spalla, dal colletto al giromanica (passo «Fasce sulle spalle»).
 8. **Nomi, numeri, taglie e quantità** – attivazione delle aree testo/numero con altezza e larghezza scelte dal cliente (vedi sotto), una riga per capo (nome, numero, taglia o taglie per componente kit, quantità), importazione da elenco incollato, anteprima del giocatore selezionato sul mockup; stile (colore, contorno, carattere dei nomi e dei numeri, logo nei numeri).
-9. **Riepilogo** – dettaglio del prezzo, sconti quantità, indicazioni per la produzione → aggiunta al carrello.
+8b. **Riepilogo taglie** – sotto le righe, pezzi e numeri di maglia per taglia (per componente nei kit), come la distinta del modulo d’ordine, con i supplementi delle taglie.
+9. **Riepilogo** – dettaglio del prezzo IVA esclusa (supplementi taglie, ordini piccoli, omaggi della promo, sconti quantità), totale con IVA, quanti completi mancano al prossimo omaggio, condizioni di fornitura, indicazioni per la produzione → aggiunta al carrello.
 
 Il cliente può configurare **senza account**: le grafiche restano nel browser (IndexedDB) e vengono caricate nel suo spazio privato al login, insieme al carrello.
 
@@ -74,6 +75,15 @@ Implementato in `src/lib/imageQuality.ts`.
 
 Un avviso permanente nella sezione grafiche ricorda che le grafiche devono avere almeno 300 dpi, altrimenti il prodotto risulterà di bassa qualità.
 
+## Listino e composizioni dei kit
+
+Codice: `src/lib/kitModes.ts`, `src/lib/pricing.ts` (`computePrice`, `vatBreakdown`), `src/lib/sizeSummary.ts`; server: `public.line_pricing`, `public.config_kit_modes` (migration 21).
+
+- **Prezzi IVA esclusa** su tutto il sito: il carrello e il checkout mostrano imponibile, IVA e totale stimati; all’ordine il database calcola `vat_amount` e `total` (articoli + spedizione + IVA) con l’aliquota di `settings.tax`.
+- **Composizione** (`product_option_values.kit_modes`, `{ "<kit_item_id>": "plain" | "off" }`): un capo `off` sparisce da anteprima, fasi, taglie e aree; un capo `plain` resta nel colore base, senza aree, aree di stampa, all-over e fasce. Cambiando composizione il configuratore toglie le personalizzazioni e le taglie che non valgono più; il server rifiuta comunque elementi sui capi `off`/`plain` (`kit_item_not_included`) e chiede le taglie solo dei capi presenti. Nel PDF di produzione i capi `off` e `plain` non si stampano (avviso «in tinta unita»).
+- **Regole del listino** (prodotto): `size_surcharges` (es. 3XL/4XL/5XL +3 €, una volta per capo o completo, il più alto tra i capi presenti), `small_order_qty` + `small_order_surcharge` (sotto N pezzi per riga, a pezzo), `promo_free_every` (1 omaggio ogni N, solo composizioni senza capi esclusi, al prezzo unitario), `supply_terms` (testo). `computePrice` restituisce le stesse voci di `line_pricing` (`extras`, `promo`); i test unitari e del database verificano gli stessi casi.
+- **Pagina prodotto**: box *Listino* con le composizioni e il prezzo + IVA, taglie incluse e supplementi, integrazioni e riordini, promo, condizioni di fornitura e link WhatsApp.
+
 ## Configurazione salvata
 
 `src/types/config.ts` – riprodotta integralmente in `cart_items.configuration` e `order_items.configuration`:
@@ -90,7 +100,7 @@ Un avviso permanente nella sezione grafiche ricorda che le grafiche devono avere
 }
 ```
 
-Al checkout il database materializza aree e roster in `order_item_customizations` e `order_item_roster`.
+Al checkout il database materializza aree e roster in `order_item_customizations` e `order_item_roster`, salva il dettaglio del prezzo in `order_items.pricing` e nello snapshot i componenti del kit con la composizione scelta (per il riepilogo taglie).
 
 ## Configurazione da parte dell’admin
 
