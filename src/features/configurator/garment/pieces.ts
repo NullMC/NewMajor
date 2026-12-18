@@ -39,8 +39,8 @@ export const PIECE_MODELS: Partial<Record<string, PieceCanvasKind[]>> = {
  * pezzo del cartamodello si adatta alla gamba con vita, cavallo e orlo allineati (fitTable).
  */
 export const LEG_MODEL_CROTCH: Partial<Record<string, number>> = {
-  shorts: 0.542,
-  short_shorts: 0.746,
+  shorts: 0.565,
+  short_shorts: 0.775,
 }
 
 /** Cavallo della gamba del cartamodello (v dall'alto del pezzo): media delle punte davanti e dietro. */

@@ -67,7 +67,8 @@ export const GARMENT_MODELS: Partial<Record<ModelShape, GarmentModel>> = {
   jacket: fromOutline('/models/jacket.glb', MODEL_OUTLINES.jacket),
   puffer: fromOutline('/models/puffer.glb', MODEL_OUTLINES.puffer),
   shorts: fromOutline('/models/shorts.glb', MODEL_OUTLINES.shorts),
-  // pantaloncino corto: il pantaloncino accorciato e stretto sulla sua dima (scripts/models/shorts_cut.mjs)
+  // pantaloncino corto: il pantaloncino accorciato e stretto sulla sua dima (scripts/models/shorts_cut.mjs);
+  // le gambe di entrambi sono ricostruite come griglia regolare e simmetrica (scripts/models/shorts_rebuild.mjs)
   short_shorts: fromOutline('/models/short_shorts.glb', MODEL_OUTLINES.short_shorts),
   leggings: fromOutline('/models/leggings.glb', MODEL_OUTLINES.leggings),
   skirt: fromOutline('/models/skirt.glb', MODEL_OUTLINES.skirt),
