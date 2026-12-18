@@ -24,6 +24,7 @@ import { ProductImages } from './ProductImages'
 import { AreaCanvasEditor } from './AreaCanvasEditor'
 import { PatternsTab } from './patterns/PatternsTab'
 import { PrintZonesTab } from './PrintZonesTab'
+import { KitModesEditor, PriceRulesCard } from './PriceRulesCard'
 
 type TabKey = 'general' | 'images' | 'configurator' | 'areas' | 'kit' | 'print' | 'patterns' | 'pricing' | 'related'
 
@@ -72,7 +73,7 @@ export default function ProductEditPage() {
     { key: 'slug', label: 'Slug (URL)', type: 'slug', from: 'name', required: true, hint: '/prodotti/slug' },
     { key: 'category_id', label: 'Categoria principale', type: 'select', hint: 'Percorso e scheda prodotto; le altre categorie si aggiungono sotto', options: (categories ?? []).map((c) => ({ value: c.id, label: c.parent_id ? `— ${c.name}` : c.name })) },
     { key: 'product_type', label: 'Tipo', type: 'select', required: true, options: [{ value: 'simple', label: 'Capo singolo' }, { value: 'kit', label: 'Kit composto' }] },
-    { key: 'base_price', label: 'Prezzo base (€ / capo o kit)', type: 'number', step: 0.01, min: 0, required: true },
+    { key: 'base_price', label: 'Prezzo base IVA esclusa (€ / capo o kit)', type: 'number', step: 0.01, min: 0, required: true },
     { key: 'min_quantity', label: 'Quantità minima', type: 'number', step: 1, min: 1 },
     { key: 'availability', label: 'Disponibilità', type: 'select', required: true, options: [{ value: 'in_stock', label: 'Disponibile' }, { value: 'on_request', label: 'Su richiesta' }, { value: 'out_of_stock', label: 'Non disponibile' }] },
     {
@@ -154,7 +155,7 @@ export default function ProductEditPage() {
       ...(isKit ? [{ value: 'kit' as const, label: 'Componenti kit', count: p?.kit_items.length }] : []),
       { value: 'print' as const, label: 'Aree di stampa', count: p?.print_zones?.length },
       { value: 'patterns' as const, label: 'Cartamodelli' },
-      { value: 'pricing' as const, label: 'Sconti quantità' },
+      { value: 'pricing' as const, label: 'Listino e sconti' },
       { value: 'related' as const, label: 'Correlati' },
     ] : []),
   ]
@@ -261,6 +262,10 @@ export default function ProductEditPage() {
                           { key: 'color_hex', label: 'Colore (facoltativo)', type: 'color' },
                           { key: 'is_active', label: 'Attivo', type: 'boolean' },
                         ]}
+                        renderExtra={isKit && p.kit_items.length > 0 ? (vrow) => {
+                          const v = opt?.product_option_values?.find((x) => x.id === vrow.id)
+                          return v ? <KitModesEditor value={v} product={p} onChanged={refresh} /> : null
+                        } : undefined}
                       />
                     </div>
                   )
@@ -317,6 +322,8 @@ export default function ProductEditPage() {
       )}
 
       {tab === 'pricing' && p && (
+        <div className="space-y-6">
+        <PriceRulesCard product={p} onChanged={refresh} />
         <Card>
           <CardHeader title="Sconti a scaglioni" description={`Sconto percentuale applicato al totale della riga quando la quantità raggiunge la soglia. Prezzo base: ${formatPrice(p.base_price)}.`} />
           <div className="p-5">
@@ -332,6 +339,7 @@ export default function ProductEditPage() {
             />
           </div>
         </Card>
+        </div>
       )}
 
       {tab === 'related' && p && <RelatedEditor product={p} />}

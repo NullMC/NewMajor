@@ -15,7 +15,8 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { isEmail } from '@/features/auth/AuthLayout'
 import { useCart } from '@/features/cart/CartProvider'
 import { hasPendingAssets } from '@/features/cart/assets'
-import { ShippingNote, useCartDetails } from '@/features/cart/CartPage'
+import { useCartDetails } from '@/features/cart/CartPage'
+import { CartTotals } from '@/features/orders/components'
 import { useSettings } from '@/features/settings/SettingsProvider'
 import { emptyAddress, listAddresses, saveAddress, toSnapshot, validateAddress } from '@/features/account/api'
 import { AddressFields } from '@/features/account/AddressForm'
@@ -194,7 +195,7 @@ export default function CheckoutPage() {
                     <span>
                       <span className="flex items-center gap-2 font-semibold"><Icon className="h-4 w-4" aria-hidden />{m === 'bank_transfer' ? 'Bonifico bancario' : 'Pagamento alla consegna'}</span>
                       <span className="mt-1 block text-sm text-ink-500">
-                        {note || (m === 'bank_transfer' ? 'Riceverai le coordinate e la causale dopo l’invio dell’ordine.' : 'Paghi al momento della consegna.')}
+                        {note || (m === 'bank_transfer' ? 'Saldo alla conferma dell’ordine, dopo l’approvazione della bozza grafica: le coordinate compaiono nel dettaglio ordine.' : 'Paghi al momento della consegna.')}
                       </span>
                     </span>
                   </label>
@@ -222,12 +223,10 @@ export default function CheckoutPage() {
                 </li>
               ))}
             </ul>
-            <dl className="mt-3 space-y-2 border-t border-ink-200 pt-3 text-sm">
-              <div className="flex justify-between"><dt className="text-ink-500">Subtotale</dt><dd>{formatPrice(subtotal)}</dd></div>
-              <div className="flex justify-between gap-4"><dt className="text-ink-500">Spedizione</dt><dd className="text-right"><ShippingNote /></dd></div>
-              <div className="flex justify-between border-t border-ink-200 pt-3 text-base font-semibold"><dt>Totale</dt><dd>{formatPrice(subtotal + shippingCost)}</dd></div>
-            </dl>
-            <p className="mt-2 text-xs text-ink-500">Il totale definitivo viene calcolato dal sistema all’invio dell’ordine.</p>
+            <div className="mt-3 border-t border-ink-200 pt-3">
+              <CartTotals net={subtotal} shipping={shipping.mode === 'flat' && shipping.amount !== null ? shippingCost : null} rate={settings.tax.rate} />
+            </div>
+            <p className="mt-2 text-xs text-ink-500">Prezzi IVA esclusa; il totale definitivo viene calcolato dal sistema all’invio dell’ordine. Prima della produzione ricevi la bozza grafica da approvare.</p>
             <div className="mt-5 space-y-4">
               <Checkbox
                 checked={terms}

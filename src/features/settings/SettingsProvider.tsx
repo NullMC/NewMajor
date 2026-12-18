@@ -7,7 +7,7 @@ import type { SettingsMap } from '@/types/db'
 // Dati aziendali forniti dal committente: usati anche come fallback se il DB non risponde.
 export const DEFAULT_SETTINGS: SettingsMap = {
   company: {
-    name: 'New Major',
+    name: 'NEW MAJOR SRL',
     legal_address: 'Strada del Carro, 6 – 76011 Bisceglie (BT)',
     alt_address: 'Via Vienna, 6 – Bisceglie (BT)',
     show_alt_address: false,
@@ -15,12 +15,15 @@ export const DEFAULT_SETTINGS: SettingsMap = {
     rea: '616172',
     phone: '080 3956180',
     phone_alt: '+39 375 647 4412',
+    whatsapp: '+39 375 647 4412',
+    email: 'newmajorsrl08270@gmail.com',
   },
   bank_transfer: { account_holder: '', iban: '', bank_name: '', bic: '', instructions: '' },
   payments: { cash_on_delivery: { enabled: true }, bank_transfer: { enabled: true } },
   shipping: { mode: 'quote', amount: null, free_over: null, note: '' },
   catalog: { filters: [] },
   quality: DEFAULT_QUALITY,
+  tax: { rate: 22 },
   cookie: {
     text: 'Questo sito utilizza esclusivamente cookie e archiviazione locale tecnici, necessari al funzionamento del servizio.',
     policy_link: '/cookie-policy',

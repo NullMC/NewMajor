@@ -22,6 +22,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useSettings } from '@/features/settings/SettingsProvider'
 import { listLibraryAssets } from '@/features/catalog/api'
 import { listStatuses } from '@/features/orders/api'
+import { CartTotals } from '@/features/orders/components'
 import { emptyAddress, toSnapshot } from '@/features/account/api'
 import { AddressFields } from '@/features/account/AddressForm'
 import { useConfigurator } from '@/features/configurator/useConfigurator'
@@ -94,7 +95,7 @@ function AdminItemConfigurator({ product, onAdd, onCancel }: { product: ProductD
           </ul>
         )}
         <div className="surface space-y-3 p-4">
-          <p className="text-sm">Prezzo di listino calcolato: <strong>{formatPrice(suggested)}</strong> / capo · totale {formatPrice(api.price.total)}</p>
+          <p className="text-sm">Prezzo di listino calcolato: <strong>{formatPrice(suggested)}</strong> / capo · totale {formatPrice(api.price.total)} + IVA</p>
           <Field label="Prezzo unitario applicato (€)" hint="Lascia vuoto per usare il prezzo calcolato">
             <Input type="number" step="0.01" min={0} value={unit} onChange={(e) => setUnit(e.target.value)} placeholder={String(suggested)} />
           </Field>
@@ -403,10 +404,10 @@ export default function ManualOrderPage() {
               <Input type="number" step="0.01" min={0} value={shipping} onChange={(e) => setShipping(e.target.value)} />
             </Field>
             <Field label="Note"><Textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} /></Field>
-            <dl className="space-y-1 border-t border-ink-100 pt-3 text-sm">
-              <div className="flex justify-between"><dt className="text-ink-500">Subtotale</dt><dd>{formatPrice(subtotal)}</dd></div>
-              <div className="flex justify-between font-semibold"><dt>Totale</dt><dd>{formatPrice(subtotal + (Number(shipping) || 0))}</dd></div>
-            </dl>
+            <div className="border-t border-ink-100 pt-3">
+              <CartTotals net={subtotal} shipping={shipping === '' ? null : Number(shipping) || 0} rate={settings.tax.rate} />
+            </div>
+            <p className="text-xs text-ink-500">Prezzi IVA esclusa: IVA e totale li calcola il sistema alla creazione.</p>
             <FormError message={error} />
             <Button className="w-full" loading={saving} onClick={() => void submit()}>Crea {kind === 'quote' ? 'preventivo' : kind === 'test' ? 'ordine di test' : 'ordine'}</Button>
           </Card>

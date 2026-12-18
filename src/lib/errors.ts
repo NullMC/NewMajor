@@ -30,7 +30,9 @@ const CODES: Record<string, (arg?: string, arg2?: string) => string> = {
   phone_required: () => 'Inserisci un numero di telefono valido: è necessario per inviare l’ordine.',
   unsupported_file_type: (kind) => kind === 'graphic'
     ? 'Formato non supportato: carica un file PNG, JPG, WebP o SVG.'
-    : 'Formato immagine non supportato: usa JPG, PNG, WebP, AVIF o SVG.',
+    : kind === 'proof'
+      ? 'Formato non supportato per la bozza: carica un PDF, PNG, JPG o WebP.'
+      : 'Formato immagine non supportato: usa JPG, PNG, WebP, AVIF o SVG.',
   file_too_large: (mb) => `Il file supera il limite di ${mb} MB.`,
   elements_not_allowed: (n) => `Il prodotto "${n}" non consente loghi o sponsor aggiuntivi.`,
   too_many_elements: (n, m) => `Per "${n}" puoi aggiungere al massimo ${m} loghi e sponsor.`,
@@ -48,6 +50,10 @@ const CODES: Record<string, (arg?: string, arg2?: string) => string> = {
   invalid_text_style: () => 'Il carattere scelto per nomi e numeri non è disponibile: scegline un altro.',
   invalid_number_logo: () => 'Il logo nei numeri non è valido: attiva almeno un numero o ricarica il logo.',
   customization_not_allowed: (n) => `Il prodotto "${n}" si personalizza su consulenza: rimuovi grafiche e testi oppure richiedi una consulenza.`,
+  kit_item_not_included: () => 'Hai personalizzato un capo che non fa parte della composizione scelta (o che è in tinta unita): rimuovi quelle grafiche e riprova.',
+  not_found: () => 'Elemento non trovato.',
+  proof_not_pending: () => 'Questa bozza non è più in attesa di approvazione: ricarica la pagina.',
+  proof_note_required: () => 'Scrivi quali modifiche vuoi alla bozza.',
   username_taken: () => 'Nome utente non disponibile: scegline un altro.',
   username_login_failed: () => 'Nome utente o password non corretti. Se in registrazione hai indicato l’email, prova ad accedere con quella.',
 }

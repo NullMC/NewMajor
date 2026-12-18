@@ -9,6 +9,8 @@ import { Input, Select, Switch, Textarea } from '@/components/ui/Form'
 import { Modal } from '@/components/ui/Overlay'
 import { singleSizes, type ConfiguratorApi } from '../useConfigurator'
 import { textBoxCm, TEXT_MIN_CM } from '@/lib/textFit'
+import { sizeSummary } from '@/lib/sizeSummary'
+import { SizeSummaryTable } from '@/features/orders/components'
 
 function QtyStepper({ value, onChange, min = 1, label }: { value: number; onChange: (v: number) => void; min?: number; label: string }) {
   return (
@@ -154,6 +156,10 @@ export function RosterSection({ api, showAreaToggles = true }: { api: Configurat
   }
 
   const rows = config.roster
+  const summary = sizeSummary(
+    rows.map((r) => ({ size: r.size, sizes: r.sizes, quantity: r.quantity, number: r.number })),
+    isKit ? sizedKitItems.map((k) => ({ id: k.id, label: k.label })) : null,
+  )
   const update = (id: string, p: Partial<RosterEntry>) => api.setRoster(rows.map((r) => (r.id === id ? { ...r, ...p } : r)))
   const remove = (id: string) => api.setRoster(rows.filter((r) => r.id !== id))
   const duplicate = (r: RosterEntry) => {
@@ -280,6 +286,18 @@ export function RosterSection({ api, showAreaToggles = true }: { api: Configurat
       <Button variant="secondary" className="w-full" icon={<Plus className="h-4 w-4" />} onClick={add}>
         Aggiungi {nameArea || numberArea ? 'giocatore' : 'riga'}
       </Button>
+
+      {summary.length > 0 && (
+        <details className="rounded-2xl border border-ink-200 bg-white p-3" open={rows.length > 1}>
+          <summary className="cursor-pointer text-sm font-semibold">Riepilogo taglie</summary>
+          <div className="mt-3"><SizeSummaryTable groups={summary} surcharges={product.size_surcharges} stacked /></div>
+          {Object.values(product.size_surcharges ?? {}).some((v) => Number(v) > 0) && (
+            <p className="mt-2 text-xs text-ink-500">
+              Supplemento taglie {Object.entries(product.size_surcharges ?? {}).filter(([, v]) => Number(v) > 0).map(([k]) => k).join(', ')}: si applica una volta per {isKit ? 'completo' : 'capo'}.
+            </p>
+          )}
+        </details>
+      )}
 
       <Modal
         open={pasteOpen}

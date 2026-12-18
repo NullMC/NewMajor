@@ -114,7 +114,14 @@ export interface ProductOptionValue {
   color_hex: string | null
   sort_order: number
   is_active: boolean
+  /**
+   * Opzioni dei kit (es. Completo Mix, Solo maglia): componenti del kit in tinta unita ('plain', senza
+   * stampe) o esclusi ('off'). I componenti non indicati sono inclusi.
+   */
+  kit_modes?: Record<string, KitItemMode>
 }
+
+export type KitItemMode = 'plain' | 'off'
 
 export interface ProductOption {
   id: string
@@ -224,6 +231,15 @@ export interface Product {
   band_enabled?: boolean
   band_height_cm?: number
   band_price?: number
+  /** Supplementi per taglia (€ IVA esclusa a capo o completo), es. { "3XL": 3 }. */
+  size_surcharges?: Record<string, number>
+  /** Sotto questa quantità per riga si applica small_order_surcharge a pezzo (integrazioni e riordini). */
+  small_order_qty?: number | null
+  small_order_surcharge?: number
+  /** Promo: 1 omaggio ogni N completi (o capi) della stessa riga. */
+  promo_free_every?: number | null
+  /** Condizioni di fornitura mostrate al cliente (pagamento, consegna). */
+  supply_terms?: string | null
   deleted_at: string | null
   created_at: string
   updated_at: string
@@ -322,8 +338,12 @@ export interface Order {
   shipping_address: AddressSnapshot
   billing_address: AddressSnapshot | null
   customer_notes: string | null
+  /** Imponibile delle righe (prezzi IVA esclusa). */
   subtotal: number
   shipping_cost: number | null
+  /** Aliquota e importo IVA; total = subtotal + spedizione + IVA (calcolati dal database). */
+  vat_rate: number
+  vat_amount: number
   total: number
   last_update_request_at: string | null
   created_at: string
@@ -366,8 +386,40 @@ export interface OrderItem {
   quantity: number
   unit_price: number
   line_total: number
+  /** Dettaglio del prezzo calcolato dal database (supplementi, omaggi, sconto). */
+  pricing?: LinePricing | null
   order_item_customizations?: OrderItemCustomization[]
   order_item_roster?: OrderItemRoster[]
+}
+
+/** Dettaglio del prezzo di una riga (public.line_pricing). */
+export interface LinePricing {
+  unit: number
+  quantity: number
+  sizeSurcharge: number
+  sizeSurchargeQty: number
+  smallOrderSurcharge: number
+  promoFree: number
+  promoDiscount: number
+  discountPercent: number
+  total: number
+}
+
+export type ProofStatus = 'pending' | 'approved' | 'changes_requested'
+
+/** Bozza grafica da approvare (file nel bucket privato order-proofs). */
+export interface OrderProof {
+  id: string
+  order_id: string
+  file_path: string | null
+  file_name: string | null
+  mime: string | null
+  admin_note: string | null
+  status: ProofStatus
+  customer_note: string | null
+  decided_via: 'site' | 'admin' | null
+  decided_at: string | null
+  created_at: string
 }
 
 export interface OrderStatusHistory {
@@ -500,7 +552,14 @@ export interface CompanySettings {
   rea: string
   phone: string
   phone_alt?: string
+  /** Numero WhatsApp (link wa.me nel footer, nei contatti e nel listino). */
+  whatsapp?: string
   email?: string
+}
+
+export interface TaxSettings {
+  /** Aliquota IVA in %: i prezzi del catalogo sono IVA esclusa. */
+  rate: number
 }
 
 export interface BankTransferSettings {
@@ -546,4 +605,5 @@ export interface SettingsMap {
   catalog: CatalogSettings
   quality: QualitySettings
   cookie: CookieSettings
+  tax: TaxSettings
 }

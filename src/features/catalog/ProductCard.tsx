@@ -123,7 +123,7 @@ export function ProductCard({ product, eager }: { product: Product; eager?: bool
           <h3 className="mt-1 line-clamp-2 font-display text-white text-[15px] font-bold uppercase leading-tight sm:text-lg" style={{ fontStretch: '108%' }}>{product.name}</h3>
           <div className="mt-2.5 flex items-end justify-between gap-2">
             <p className="text-xs text-white/60">
-              {price ? <>da <span className="font-mono text-base font-semibold tracking-tight text-white sm:text-lg">{price}</span></> : 'Prezzo su richiesta'}
+              {price ? <>da <span className="font-mono text-base font-semibold tracking-tight text-white sm:text-lg">{price}</span> + IVA</> : 'Prezzo su richiesta'}
             </p>
             <span aria-hidden className="glass glass-light flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-900 transition-transform duration-500 group-hover:-rotate-45 sm:h-10 sm:w-10">
               <ArrowUpRight className="h-4 w-4 rotate-45" />

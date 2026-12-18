@@ -8,6 +8,8 @@ import { Dropzone } from '@/components/ui/Dropzone'
 import { QualityBadge, Thumb } from './GraphicsSection'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/format'
+import { isKitOption } from '@/lib/kitModes'
+import type { ProductOption } from '@/types/db'
 import type { ConfiguratorApi } from '../useConfigurator'
 
 const delta = (n: number | null | undefined) => (n && Number(n) !== 0 ? `${Number(n) > 0 ? '+' : ''}${formatPrice(n)}` : null)
@@ -95,6 +97,7 @@ export function OptionsSection({ api }: { api: ConfiguratorApi }) {
             {o.name}{o.is_required && <span className="ml-0.5 text-danger-600" aria-hidden>*</span>}
           </legend>
           {o.help_text && <p className="mt-0.5 text-xs text-ink-500">{o.help_text}</p>}
+          {isKitOption(o) ? <KitOptionCards api={api} option={o} /> : (
           <div className="mt-2 flex flex-wrap gap-2">
             {(o.product_option_values ?? []).map((v) => {
               const active = api.config.optionValueIds.includes(v.id)
@@ -117,8 +120,43 @@ export function OptionsSection({ api }: { api: ConfiguratorApi }) {
               )
             })}
           </div>
+          )}
         </fieldset>
       ))}
+    </div>
+  )
+}
+
+/** Opzioni dei kit (listino): ogni scelta con il prezzo finale e i capi compresi. */
+function KitOptionCards({ api, option }: { api: ConfiguratorApi; option: ProductOption }) {
+  const raw = api.rawProduct
+  const base = Number(raw.base_price)
+  return (
+    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+      {(option.product_option_values ?? []).filter((v) => v.is_active).map((v) => {
+        const active = api.config.optionValueIds.includes(v.id)
+        const modes = v.kit_modes ?? {}
+        const parts = raw.kit_items.filter((k) => modes[k.id] !== 'off').map((k) => (modes[k.id] === 'plain' ? `${k.label} (tinta unita, senza stampe)` : k.label))
+        return (
+          <button
+            key={v.id}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => api.toggleOption(option.id, v.id, false)}
+            className={cn(
+              'flex min-h-[44px] flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-colors',
+              active ? 'border-ink-900 bg-ink-900 text-white' : 'border-ink-200 bg-white hover:border-ink-400',
+            )}
+          >
+            <span className="text-sm font-semibold">{v.label}</span>
+            <span className={cn('mt-0.5 text-xs', active ? 'text-ink-200' : 'text-ink-500')}>{parts.join(' + ')}</span>
+            <span className={cn('mt-1 font-mono text-sm font-semibold', active ? 'text-gold-300' : 'text-ink-900')}>
+              {formatPrice(base + Number(v.price_delta))} <span className="font-sans text-xs font-normal opacity-80">+ IVA</span>
+            </span>
+          </button>
+        )
+      })}
     </div>
   )
 }

@@ -23,6 +23,7 @@ import { Field, Input } from '@/components/ui/Form'
 import { Modal } from '@/components/ui/Overlay'
 import { useUi } from '@/components/ui/Toast'
 import { previewDisplayUrl } from '@/features/cart/assets'
+import { orderItemSizeGroups } from '@/features/orders/components'
 import { getProductById } from '@/features/catalog/api'
 import { DEFAULT_BASE } from '@/features/configurator/useConfigurator'
 import type { ProductionPiece } from '@/lib/production/plan'
@@ -133,6 +134,15 @@ export function ProductionDownloads({ item, orderRef, index }: { item: OrderItem
         for (const c of texts) {
           const m = c.asset_meta as { widthCm?: number; heightCm?: number; font?: string; numberLogo?: boolean }
           lines.push(`- ${c.area_name}: ${m.heightCm ? `altezza ${m.heightCm} cm, larghezza massima ${m.widthCm} cm` : 'misure dell’area'}${m.font ? `, carattere ${TEXT_FONTS.find((f) => f.id === m.font)?.label ?? m.font}` : ''}${m.numberLogo ? ', con il logo in basso in ogni cifra' : ''}`)
+        }
+      }
+      // distinta taglie (come il modulo d'ordine): pezzi e numeri per taglia, per componente
+      const groups = orderItemSizeGroups(item)
+      if (groups.length) {
+        lines.push('', 'Riepilogo taglie:')
+        for (const g of groups) {
+          lines.push(`${g.label ?? 'Capi'} (${g.pieces} pz):`)
+          for (const e of g.sizes) lines.push(`- ${e.size}: ${e.pieces} pz${e.numbers.length ? ` · numeri ${e.numbers.join(', ')}` : ''}`)
         }
       }
       lines.push('', `Posizioni misurate guardando il pezzo dall’esterno, dal punto di riferimento del cartamodello (${[...new Set(rows.map((c) => { const m = c.asset_meta as Record<string, unknown>; return zoneAnchorText(((m.zone as string) ?? c.side ?? 'front') as PrintZone, (m.shape as ModelShape) ?? null) }))].join(', ')}).`)

@@ -14,6 +14,7 @@ import { SHAPE_LABEL } from '@/features/configurator/garment/shapes'
 import type { ModelShape } from '@/types/db'
 import { getProductBySlug, listRelated } from './api'
 import { ProductCard } from './ProductCard'
+import { PriceListBox } from './PriceListBox'
 import { AnimatedPrice, ProductStage } from './ProductStage'
 import { portfolioImages, usePortfolioCover } from './portfolioCover'
 
@@ -66,6 +67,8 @@ export default function ProductPage() {
               '@type': 'Offer',
               priceCurrency: 'EUR',
               price: Number(product.base_price).toFixed(2),
+              // prezzi del catalogo IVA esclusa
+              priceSpecification: { '@type': 'UnitPriceSpecification', price: Number(product.base_price).toFixed(2), priceCurrency: 'EUR', valueAddedTaxIncluded: false },
               url: `${SITE_URL || window.location.origin}/prodotti/${product.slug}`,
               availability:
                 product.availability === 'in_stock' ? 'https://schema.org/InStock'
@@ -145,7 +148,7 @@ export default function ProductPage() {
               <>
                 <span className="pb-1.5 text-sm text-ink-500">a partire da</span>
                 <AnimatedPrice value={Number(product.base_price)} className="font-mono text-4xl font-semibold tabular-nums tracking-tight text-ink-950 sm:text-5xl" />
-                <span className="pb-1.5 text-sm text-ink-500">/ capo</span>
+                <span className="pb-1.5 text-sm text-ink-500">+ IVA / {product.product_type === 'kit' ? 'pezzo' : 'capo'}</span>
               </>
             ) : (
               <span className="text-lg font-semibold text-ink-700">Prezzo su richiesta</span>
@@ -160,6 +163,8 @@ export default function ProductPage() {
               ))}
             </ul>
           )}
+
+          <PriceListBox product={product} />
 
           {/* Colori: la scelta viene passata al configuratore */}
           {variants.length > 0 && (

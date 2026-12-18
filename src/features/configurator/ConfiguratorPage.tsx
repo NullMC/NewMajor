@@ -5,6 +5,7 @@ import type { ProductDetail } from '@/types/db'
 import type { Configuration } from '@/types/config'
 import { cn } from '@/lib/cn'
 import { formatPrice } from '@/lib/format'
+import { vatBreakdown } from '@/lib/pricing'
 import { errorMessage } from '@/lib/errors'
 import { useQuery } from '@/hooks/useQuery'
 import { useMeta } from '@/hooks/useMeta'
@@ -145,16 +146,16 @@ function Configurator({ product: source, editLine, initialVariantId }: { product
 
   // Kit con più capi: una fase per capo. Si tiene traccia dei capi visti, così nessun componente
   // (es. il pantaloncino) resta fuori dall'ordine per distrazione.
-  const kitPhase = !neutral && product.product_type === 'kit' && product.kit_items.length > 1
+  const kitPhase = !neutral && product.product_type === 'kit' && api.product.kit_items.length > 1
   const [visited, setVisited] = useState<Set<string>>(() =>
-    new Set(editLine ? product.kit_items.map((k) => k.id) : api.activeKitItem ? [api.activeKitItem] : []))
+    new Set(editLine ? api.product.kit_items.map((k) => k.id) : api.activeKitItem ? [api.activeKitItem] : []))
   useEffect(() => {
     const k = api.activeKitItem
     if (k) setVisited((v) => (v.has(k) ? v : new Set(v).add(k)))
   }, [api.activeKitItem])
-  const nextUnvisited = kitPhase ? product.kit_items.find((k) => !visited.has(k.id)) ?? null : null
-  const kitIndex = product.kit_items.findIndex((k) => k.id === api.activeKitItem)
-  const nextKit = kitPhase ? product.kit_items[kitIndex + 1] ?? null : null
+  const nextUnvisited = kitPhase ? api.product.kit_items.find((k) => !visited.has(k.id)) ?? null : null
+  const kitIndex = api.product.kit_items.findIndex((k) => k.id === api.activeKitItem)
+  const nextKit = kitPhase ? api.product.kit_items[kitIndex + 1] ?? null : null
   const phaseRef = useRef<HTMLDivElement>(null)
   const viewerRef = useRef<HTMLDivElement>(null)
 
@@ -314,11 +315,24 @@ function Configurator({ product: source, editLine, initialVariantId }: { product
                 ))}
                 <div className="flex justify-between border-t border-ink-200 pt-2"><dt className="text-ink-500">Prezzo unitario</dt><dd className="font-medium">{formatPrice(api.price.unit)}</dd></div>
                 <div className="flex justify-between"><dt className="text-ink-500">Quantità</dt><dd>{api.qty}</dd></div>
+                {api.price.extras.map((e) => (
+                  <div key={e.kind} className={cn('flex justify-between gap-4', e.amount < 0 && 'font-medium text-success-700')}>
+                    <dt className={e.amount < 0 ? undefined : 'text-ink-500'}>{e.label}</dt><dd className="shrink-0">{e.amount < 0 ? '−' : '+'}{formatPrice(Math.abs(e.amount))}</dd>
+                  </div>
+                ))}
                 {api.price.discountPercent > 0 && (
                   <div className="flex justify-between text-success-700"><dt>Sconto quantità</dt><dd>−{api.price.discountPercent}%</dd></div>
                 )}
-                <div className="flex justify-between border-t border-ink-200 pt-2 text-base font-semibold"><dt>Totale</dt><dd>{formatPrice(api.price.total)}</dd></div>
+                <div className="flex justify-between border-t border-ink-200 pt-2 text-base font-semibold"><dt>Totale <span className="text-xs font-normal text-ink-500">IVA esclusa</span></dt><dd>{formatPrice(api.price.total)}</dd></div>
+                <div className="flex justify-between text-xs text-ink-500"><dt>Con IVA {settings.tax.rate}%</dt><dd>{formatPrice(vatBreakdown(api.price.total, settings.tax.rate).gross)}</dd></div>
               </dl>
+              {api.price.promo && (
+                <p className="rounded-xl bg-gold-50 px-3 py-2 text-xs text-gold-800">
+                  <strong>Promo squadra:</strong> ogni {api.price.promo.every} completi, 1 è in omaggio.
+                  {' '}{api.price.promo.free > 0 ? `Ne hai ${api.price.promo.free} in omaggio; ancora` : 'Ancora'} {api.price.promo.toNext} {api.price.promo.toNext === 1 ? 'completo' : 'completi'} per il prossimo omaggio.
+                </p>
+              )}
+              {product.supply_terms && <p className="whitespace-pre-line text-xs text-ink-600"><strong>Condizioni di fornitura:</strong> {product.supply_terms}</p>}
               {product.price_tiers.length > 0 && (
                 <p className="text-xs text-ink-500">
                   Sconti quantità: {product.price_tiers.map((t) => `da ${t.min_quantity} pz −${Number(t.discount_percent)}%`).join(' · ')}
@@ -333,7 +347,7 @@ function Configurator({ product: source, editLine, initialVariantId }: { product
           </Step>
           <div className="hidden lg:block">
             <Button size="lg" className="w-full" loading={submitting} onClick={submit} icon={nextLabel ? <ArrowRight className="h-5 w-5" /> : <ShoppingBag className="h-5 w-5" />}>
-              {nextLabel ?? `${editLine ? 'Salva modifiche' : 'Aggiungi al carrello'} · ${formatPrice(api.price.total)}`}
+              {nextLabel ?? `${editLine ? 'Salva modifiche' : 'Aggiungi al carrello'} · ${formatPrice(api.price.total)} + IVA`}
             </Button>
           </div>
         </div>
@@ -343,7 +357,7 @@ function Configurator({ product: source, editLine, initialVariantId }: { product
         <div className="container flex items-center gap-3 px-0">
           <div className="min-w-0 flex-1">
             <p className="text-xs text-ink-500">{api.qty} {api.qty === 1 ? 'capo' : 'capi'}</p>
-            <p className="text-lg font-bold leading-tight">{formatPrice(api.price.total)}</p>
+            <p className="text-lg font-bold leading-tight">{formatPrice(api.price.total)} <span className="text-xs font-normal text-ink-500">+ IVA</span></p>
           </div>
           <Button size="lg" loading={submitting} onClick={submit} icon={nextLabel ? <ArrowRight className="h-5 w-5" /> : <ShoppingBag className="h-5 w-5" />}>
             {nextLabel ?? (editLine ? 'Salva' : 'Aggiungi')}

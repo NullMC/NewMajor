@@ -102,7 +102,7 @@ export default function OrdersPage() {
             { key: 'customer', header: 'Cliente', cell: (o) => <div className="min-w-0"><p className="truncate font-medium">{o.customer_name}</p><p className="truncate text-xs text-ink-500">{o.customer_phone ?? o.customer_email}</p></div> },
             { key: 'status', header: 'Stato', cell: (o) => <span className="flex flex-wrap gap-1"><StatusBadge status={o.order_statuses} />{o.kind !== 'order' && <Badge tone="dark">{ORDER_KIND_LABEL[o.kind]}</Badge>}</span> },
             { key: 'pay', header: 'Pagamento', hideBelow: 'lg', cell: (o) => <div className="space-y-1"><PaymentBadge status={o.payment_status} /><p className="text-xs text-ink-500">{PAYMENT_METHOD_LABEL[o.payment_method]}</p></div> },
-            { key: 'total', header: 'Totale', className: 'text-right', cell: (o) => <span className="font-semibold">{formatPrice(o.total)}</span> },
+            { key: 'total', header: 'Totale IVA incl.', className: 'text-right', cell: (o) => <span className="font-semibold">{formatPrice(o.total)}</span> },
           ]}
         />
       )}

@@ -14,7 +14,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useSettings } from '@/features/settings/SettingsProvider'
 import { getProductsByIds } from '@/features/catalog/api'
 import { useTechniques } from '@/features/catalog/techniques'
-import { describeConfiguration, PreviewThumbs } from '@/features/orders/components'
+import { CartTotals, describeConfiguration, PreviewThumbs } from '@/features/orders/components'
 import { useCart, type CartLine } from './CartProvider'
 
 export function useCartDetails(lines: CartLine[]) {
@@ -113,8 +113,11 @@ export default function CartPage() {
                         {price && ` · ${formatPrice(price.unit)} cad.`}
                         {price?.discountPercent ? ` · −${price.discountPercent}%` : ''}
                       </p>
+                      {price && price.extras.length > 0 && (
+                        <p className="text-xs text-ink-500">{price.extras.map((e) => `${e.label} ${e.amount < 0 ? '−' : '+'}${formatPrice(Math.abs(e.amount))}`).join(' · ')}</p>
+                      )}
                     </div>
-                    <p className="text-lg font-semibold">{price ? formatPrice(price.total) : '—'}</p>
+                    <p className="text-lg font-semibold">{price ? formatPrice(price.total) : '—'} <span className="text-xs font-normal text-ink-500">+ IVA</span></p>
                   </div>
                   {product && (
                     <dl className="mt-3 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
@@ -139,12 +142,11 @@ export default function CartPage() {
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="surface p-5">
             <h2 className="font-sans text-base font-semibold" style={{ fontStretch: '100%' }}>Riepilogo</h2>
-            <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between"><dt className="text-ink-500">Articoli</dt><dd>{cart.count}</dd></div>
-              <div className="flex justify-between"><dt className="text-ink-500">Subtotale</dt><dd>{formatPrice(subtotal)}</dd></div>
-              <div className="flex justify-between gap-4"><dt className="text-ink-500">Spedizione</dt><dd className="text-right"><ShippingNote /></dd></div>
-              <div className="flex justify-between border-t border-ink-200 pt-3 text-base font-semibold"><dt>Totale stimato</dt><dd>{formatPrice(subtotal + shippingCost)}</dd></div>
-            </dl>
+            <p className="mt-4 flex justify-between text-sm"><span className="text-ink-500">Articoli</span><span>{cart.count}</span></p>
+            <div className="mt-2">
+              <CartTotals net={subtotal} shipping={shipping.mode === 'flat' && shipping.amount !== null ? shippingCost : null} rate={settings.tax.rate} />
+            </div>
+            <p className="mt-2 text-xs text-ink-500">Totale stimato: l’importo definitivo è calcolato all’ordine.</p>
             {settings.shipping.note && <p className="mt-3 text-xs text-ink-500">{settings.shipping.note}</p>}
             <Button
               size="lg"
@@ -154,7 +156,7 @@ export default function CartPage() {
             >
               {user ? 'Procedi all’ordine' : 'Accedi per ordinare'}
             </Button>
-            <p className="mt-3 text-center text-xs text-ink-500">Pagamento alla consegna o con bonifico bancario.</p>
+            <p className="mt-3 text-center text-xs text-ink-500">Prima della produzione ricevi la bozza grafica da approvare. Pagamento alla consegna o con bonifico bancario.</p>
           </div>
         </aside>
       </div>

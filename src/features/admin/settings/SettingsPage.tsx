@@ -74,6 +74,7 @@ export default function SettingsPage() {
           {inp('REA', s.company.rea, (v) => set('company', { rea: v }))}
           {inp('Telefono info e ordini', s.company.phone, (v) => set('company', { phone: v }))}
           {inp('Telefono alternativo', s.company.phone_alt, (v) => set('company', { phone_alt: v }))}
+          {inp('WhatsApp', s.company.whatsapp, (v) => set('company', { whatsapp: v }), { placeholder: '+39 …' })}
           {inp('Email', s.company.email, (v) => set('company', { email: v }), { type: 'email' })}
           {inp('Indirizzo alternativo', s.company.alt_address, (v) => set('company', { alt_address: v }))}
           <div className="flex items-center gap-3 sm:col-span-2"><Switch label="Mostra indirizzo alternativo" checked={!!s.company.show_alt_address} onChange={(v) => set('company', { show_alt_address: v })} /><span className="text-sm">Mostra indirizzo alternativo sul sito</span></div>
@@ -107,6 +108,14 @@ export default function SettingsPage() {
           ))}
         </div>
         <SaveBtn k="payments" />
+      </Card>
+
+      <Card>
+        <CardHeader title="IVA" description="I prezzi del catalogo sono IVA esclusa: l’aliquota si applica al totale di ogni nuovo ordine (articoli + spedizione)." />
+        <div className="grid gap-4 p-5 sm:grid-cols-3">
+          {inp('Aliquota IVA (%)', s.tax.rate, (v) => set('tax', { rate: Math.min(100, Math.max(0, Number(v) || 0)) }), { type: 'number', step: '0.01', min: 0, max: 100 })}
+        </div>
+        <SaveBtn k="tax" />
       </Card>
 
       <Card>

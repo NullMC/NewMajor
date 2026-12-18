@@ -38,6 +38,7 @@ import { isBottomShape } from '@/features/configurator/garment/shapes'
 import { offsetOutline } from './offset'
 import { textBoxCm, type TextKind } from '@/lib/textFit'
 import { seamOrigin } from '@/lib/patterns/seams'
+import { kitItemModes } from '../kitModes'
 
 export interface ProductionPiece {
   kitItemId: string | null
@@ -194,8 +195,14 @@ export function buildPlan(input: PlanInput): PlanResult {
   const transfers: TransferItem[] = []
   const specs: SpecSheet[] = []
   const isKit = product.product_type === 'kit' && product.kit_items.length > 0
+  // composizione scelta (listino kit): i capi esclusi o in tinta unita non si stampano (nell'anteprima
+  // 3D il capo in tinta unita resta, nel colore base e senza stampe)
+  const modes = isKit && !input.preview ? kitItemModes(product, config) : {}
+  for (const k of product.kit_items) {
+    if (modes[k.id] === 'plain') warnings.push(`${k.label}: in tinta unita, nessuna stampa (taglie nel riepilogo dell’ordine).`)
+  }
   const components = isKit
-    ? product.kit_items.map((k) => ({ id: k.id as string | null, label: k.label, shape: (k.model_shape ?? product.model_shape) as ModelShape, src: k as { band_enabled?: boolean; band_height_cm?: number } }))
+    ? product.kit_items.filter((k) => !modes[k.id]).map((k) => ({ id: k.id as string | null, label: k.label, shape: (k.model_shape ?? product.model_shape) as ModelShape, src: k as { band_enabled?: boolean; band_height_cm?: number } }))
     : [{ id: null as string | null, label: product.name, shape: product.model_shape as ModelShape, src: product as { band_enabled?: boolean; band_height_cm?: number } }]
   const firstKit = product.kit_items[0]?.id ?? null
   const roster = config.roster?.length ? config.roster : [{ id: 'single', quantity: 1 }]

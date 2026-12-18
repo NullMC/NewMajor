@@ -5,6 +5,7 @@ import type {
 import { emptyConfiguration } from '@/types/config'
 import type { CustomizationArea, CustomizationAsset, ModelShape, PrintTechnique, PrintZoneRow, ProductDetail, QualitySettings } from '@/types/db'
 import { computePrice, configQuantity } from '@/lib/pricing'
+import { kitItemModes, stripForKitModes, withKitModes } from '@/lib/kitModes'
 import { evaluateQuality, effectiveDpi, readImageInfo, type QualityReport } from '@/lib/imageQuality'
 import { uid } from '@/lib/slug'
 import { PUBLIC_BUCKET, UPLOADS_BUCKET } from '@/lib/storage'
@@ -138,11 +139,12 @@ function pieceCm(piece: ZonePiece) {
 }
 
 export function useConfigurator(
-  product: ProductDetail,
+  rawProduct: ProductDetail,
   opts: { initial?: Configuration | null; userId: string | null; quality: QualitySettings; initialQuantity?: number; initialVariantId?: string | null; zones?: ZonePiece[]; techniques?: PrintTechnique[] },
 ) {
-  const roster = usesRoster(product)
+  const roster = usesRoster(rawProduct)
   const [config, setConfig] = useState<Configuration>(() => {
+    const product = rawProduct
     if (opts.initial) return { ...emptyConfiguration(), ...opts.initial }
     const c = emptyConfiguration()
     c.garmentTypeId = product.product_garment_types?.[0]?.garment_type_id ?? null
@@ -162,8 +164,17 @@ export function useConfigurator(
     }
     return c
   })
-  const [quantity, setQuantity] = useState(Math.max(opts.initialQuantity ?? 1, product.min_quantity))
+  // Opzioni dei kit (es. Completo Mix, Solo maglia): componenti esclusi o in tinta unita
+  const kitModes = useMemo(() => kitItemModes(rawProduct, config), [rawProduct, config])
+  const kitModesKey = JSON.stringify(kitModes)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const product = useMemo(() => withKitModes(rawProduct, kitModes), [rawProduct, kitModesKey])
+  const [quantity, setQuantity] = useState(Math.max(opts.initialQuantity ?? 1, rawProduct.min_quantity))
   const [activeKitItem, setActiveKitItem] = useState<string | null>(product.kit_items[0]?.id ?? null)
+  // componente visualizzato escluso dall'opzione scelta: passa al primo presente
+  useEffect(() => {
+    if (product.product_type === 'kit' && !product.kit_items.some((k) => k.id === activeKitItem)) setActiveKitItem(product.kit_items[0]?.id ?? null)
+  }, [product, activeKitItem])
   const [view, setViewState] = useState<'front' | 'back'>('front')
   /** Vista di un fianco (laterali dello zaino); null = fronte o retro secondo `view`. */
   const [sideView, setSideView] = useState<SideTurn | null>(null)
@@ -516,15 +527,20 @@ export function useConfigurator(
   }, [])
 
   const toggleOption = useCallback((optionId: string, valueId: string, multiple: boolean) => {
-    const opt = product.product_options.find((o) => o.id === optionId)
+    const opt = rawProduct.product_options.find((o) => o.id === optionId)
     const optValueIds = new Set((opt?.product_option_values ?? []).map((v) => v.id))
     setConfig((c) => {
       let ids = c.optionValueIds
       if (multiple) ids = ids.includes(valueId) ? ids.filter((i) => i !== valueId) : [...ids, valueId]
       else ids = [...ids.filter((i) => !optValueIds.has(i)), ...(ids.includes(valueId) && !opt?.is_required ? [] : [valueId])]
-      return { ...c, optionValueIds: ids }
+      // componenti esclusi o in tinta unita: via grafiche, aree, fasce e taglie che li riguardano
+      const next = stripForKitModes(rawProduct, { ...c, optionValueIds: ids })
+      // taglie dei componenti tornati nel kit con una sola taglia
+      const nextModes = kitItemModes(rawProduct, next)
+      const one = singleSizes({ ...rawProduct, kit_items: rawProduct.kit_items.filter((k) => nextModes[k.id] !== 'off') }).sizes
+      return one ? { ...next, roster: next.roster.map((r) => ({ ...r, sizes: { ...one, ...r.sizes } })) } : next
     })
-  }, [product.product_options])
+  }, [rawProduct])
 
   /** Upload di una grafica con controllo qualità. Restituisce il report per la UI. */
   const uploadGraphic = useCallback(async (area: CustomizationArea, file: File) => {
@@ -1134,7 +1150,7 @@ export function useConfigurator(
   }, [buildLayers, product, opts.zones, config, row, imageOf, shapeOf, firstKitItem, baseColor, secondaryColor, silhouetteElements, pieceFor, elements, elementImages, allOverImage, bandImage, bandStripes, legHalves])
 
   return {
-    product, config, setConfig, patch, setArea, toggleOption, uploadGraphic, pickLibraryAsset, setRoster, setTextStyle,
+    product, rawProduct, kitModes, config, setConfig, patch, setArea, toggleOption, uploadGraphic, pickLibraryAsset, setRoster, setTextStyle,
     numberAreas, numberLogoCm, setNumberLogo, uploadNumberLogo, numberLogoUploading, logoChoices,
     roster, quantity, setQuantity, qty, price, issues, qualityIssues,
     kitItem, activeKitItem, setActiveKitItem, shape, areas, view, setView, sideView, setSideView, previewRow, setPreviewRow,

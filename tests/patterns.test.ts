@@ -21,6 +21,10 @@ import { bottomView, type FlatPieces } from '../src/features/configurator/garmen
 import { bottomMapping, legPanelOutline, referencePiece } from '../src/lib/patterns/legPanel'
 import { areaBoxCm, silhouetteMap } from '../src/features/configurator/garment/elements'
 import { fitScale, MIN_SQUEEZE, placeLogos, textBoxCm } from '../src/lib/textFit'
+import { computePrice, vatBreakdown } from '../src/lib/pricing'
+import { kitItemModes, stripForKitModes, withKitModes } from '../src/lib/kitModes'
+import { sizeSummary } from '../src/lib/sizeSummary'
+import { whatsappLink } from '../src/lib/whatsapp'
 
 let failures = 0
 const ok = (m: string) => console.log('  ✓', m)
@@ -588,6 +592,82 @@ console.log('\nPagine che non si scaricano')
   const good = await retryImport(() => Promise.resolve({ default: 1 }))()
   good.default === 1 ? ok('pagina scaricata: passa invariata') : fail('good import')
   errorMessage(chunkErr).includes('ricarica la pagina') ? ok('messaggio leggibile anche per i download dei file di stampa') : fail(errorMessage(chunkErr))
+}
+
+console.log('\nListino kit gara (prezzi come public.line_pricing, IVA, composizioni)')
+{
+  const kitItem = (id: string, label: string, model_shape: string, sizes: string[]) => ({ id, kit_id: 'k', component_product_id: null, label, model_shape, quantity: 1, sizes, sort_order: 0, all_over_enabled: true })
+  const value = (id: string, label: string, price_delta: number, kit_modes: Record<string, string>) => ({ id, option_id: 'o', label, price_delta, color_hex: null, sort_order: 0, is_active: true, kit_modes })
+  const kit = {
+    id: 'k', name: 'Divisa', product_type: 'kit', base_price: 10, model_shape: 'tshirt', sizes: [], min_quantity: 1,
+    size_surcharges: { '3XL': 3, '4XL': 3, '5XL': 3 }, small_order_qty: 5, small_order_surcharge: 5, promo_free_every: 30,
+    product_garment_types: [], product_variants: [], price_tiers: [], print_zones: [
+      { id: 'zt', product_id: 'k', kit_item_id: 'top', zone: 'front', x_cm: -15, y_cm: 5, width_cm: 30, height_cm: 40, max_items: 20, allow_graphic: true, allow_text: true, techniques: ['sublimation'], sort_order: 0 },
+      { id: 'zs', product_id: 'k', kit_item_id: 'short', zone: 'front', x_cm: -12, y_cm: 3, width_cm: 11, height_cm: 11, max_items: 20, allow_graphic: true, allow_text: true, techniques: ['sublimation'], sort_order: 0 },
+    ],
+    kit_items: [kitItem('top', 'Maglia', 'tshirt', ['S', 'M', '3XL', '5XL']), kitItem('short', 'Pantaloncino', 'shorts', ['S', 'M', '3XL'])],
+    customization_areas: [
+      { id: 'nt', product_id: 'k', kit_item_id: 'top', name: 'Numero retro', area_type: 'number', side: 'back', is_active: true, price_delta: 0 },
+      { id: 'ns', product_id: 'k', kit_item_id: 'short', name: 'Numero pantaloncino', area_type: 'number', side: 'front', is_active: true, price_delta: 0 },
+    ],
+    product_options: [{ id: 'o', product_id: 'k', name: 'Composizione', help_text: null, is_required: true, is_multiple: false, sort_order: 0, product_option_values: [
+      value('full', 'Completo Full', 13, {}), value('mix', 'Completo Mix', 8, { short: 'plain' }),
+      value('top', 'Solo maglia', 5, { short: 'off' }), value('short', 'Solo pantaloncino', 0, { top: 'off' }),
+    ] }],
+  } as never
+  const rows = (n: number, sizes: (i: number) => Record<string, string>) => Array.from({ length: n }, (_, i) => ({ id: `r${i}`, number: String(i + 1), sizes: sizes(i), quantity: 1 }))
+  const both = () => ({ top: 'M', short: 'M' })
+  const cfg = (val: string, roster: ReturnType<typeof rows>, extra = {}) => ({ version: 1, optionValueIds: [val], areas: {}, roster, ...extra }) as never
+  const price = (c: never) => computePrice(kit, c, 1, [])
+
+  const t10 = price(cfg('full', rows(10, both)))
+  t10.unit === 23 && t10.total === 230 && !t10.extras.length ? ok('Completo Full: 10 × 23 = 230 €, nessun supplemento') : fail(JSON.stringify(t10))
+  const units = ['mix', 'top', 'short'].map((v) => price(cfg(v, rows(6, () => (v === 'top' ? { top: 'M' } : v === 'short' ? { short: 'M' } : both())))).unit)
+  units.join() === '18,15,10' ? ok('Completo Mix 18 €, solo maglia 15 €, solo pantaloncino 10 €') : fail(units.join())
+  const big = price(cfg('full', rows(6, (i) => (i === 0 ? { top: '3XL', short: '3XL' } : i === 1 ? { top: '5XL', short: 'M' } : both()))))
+  big.total === 144 && big.extras.find((e) => e.kind === 'size')?.amount === 6 ? ok('taglie 3XL–5XL: +3 € una volta per completo (144 €, come il database)') : fail(JSON.stringify(big.extras))
+  const small = price(cfg('full', rows(4, both)))
+  small.total === 112 && small.extras.find((e) => e.kind === 'small')?.amount === 20 ? ok('sotto 5 pezzi: +5 € a pezzo (112 €)') : fail(JSON.stringify(small))
+  price(cfg('full', rows(5, both))).total === 115 ? ok('da 5 pezzi: prezzo di listino') : fail('5 pezzi')
+  const p30 = price(cfg('full', rows(30, both)))
+  const p61 = price(cfg('mix', rows(61, both)))
+  const s30 = price(cfg('top', rows(30, () => ({ top: 'M' }))))
+  p30.total === 667 && p30.promo?.free === 1 && p61.total === 18 * 59 && p61.promo?.free === 2 && p61.promo.toNext === 29 && s30.total === 450 && s30.promo === null
+    ? ok('promo squadra: 30 completi → 1 omaggio, 61 Mix → 2 (29 al prossimo), solo maglie esclusi') : fail(JSON.stringify([p30.promo, p61.promo, s30.promo, p30.total, p61.total, s30.total]))
+  const v = vatBreakdown(95, 22)
+  v.vat === 20.9 && v.gross === 115.9 ? ok('IVA 22% su 95 € = 20,90 → 115,90 (come il trigger orders_totals)') : fail(JSON.stringify(v))
+
+  const modes = kitItemModes(kit, { optionValueIds: ['mix'] } as never)
+  const eff = withKitModes(kit, kitItemModes(kit, { optionValueIds: ['top'] } as never)) as unknown as { kit_items: { id: string }[]; customization_areas: { id: string }[]; print_zones: { id: string }[] }
+  modes.short === 'plain' && eff.kit_items.map((k) => k.id).join() === 'top' && eff.customization_areas.map((a) => a.id).join() === 'nt' && eff.print_zones.map((z) => z.id).join() === 'zt'
+    ? ok('Solo maglia: pantaloncino fuori da capi, aree e zone di stampa del configuratore') : fail(JSON.stringify({ modes, eff }))
+  const dirty = cfg('mix', rows(2, both), {
+    areas: { nt: { enabled: true }, ns: { enabled: true } },
+    elements: [{ id: 'e', kind: 'logo', zone: 'front', kitItemId: 'short', xCm: 0, yCm: 3, widthCm: 5, rotation: 0 }],
+    allOver: [{ kitItemId: 'short', asset: { bucket: 'customer-uploads', path: 'u/a.png', name: 'a.png' } }],
+    bands: [{ kitItemId: 'short', mode: 'color', color: '#000000' }],
+  })
+  const clean = stripForKitModes(kit, dirty) as unknown as { areas: Record<string, unknown>; elements: unknown[]; allOver: unknown[]; bands: unknown[]; roster: { sizes: Record<string, string> }[] }
+  !clean.areas.ns && !!clean.areas.nt && !clean.elements.length && !clean.allOver.length && !clean.bands.length && clean.roster[0].sizes.short === 'M'
+    ? ok('Completo Mix: via stampe, numero e fasce del pantaloncino; la sua taglia resta') : fail(JSON.stringify(clean))
+  const soloTop = stripForKitModes(kit, cfg('top', rows(1, both))) as unknown as { roster: { sizes: Record<string, string> }[] }
+  soloTop.roster[0].sizes.short === undefined && soloTop.roster[0].sizes.top === 'M' ? ok('Solo maglia: taglia del pantaloncino tolta dal roster') : fail(JSON.stringify(soloTop.roster))
+
+  const sum = sizeSummary([
+    { sizes: { top: 'M', short: 'L' }, quantity: 2, number: '10' }, { sizes: { top: '3XL', short: 'L' }, quantity: 1, number: '7' }, { sizes: { top: 'S', short: 'S' }, quantity: 1, number: '1' },
+  ], [{ id: 'top', label: 'Maglia' }, { id: 'short', label: 'Pantaloncino' }])
+  sum.length === 2 && sum[0].sizes.map((e) => `${e.size}:${e.pieces}:${e.numbers.join('/')}`).join() === 'S:1:1,M:2:10,3XL:1:7' && sum[1].sizes.map((e) => `${e.size}:${e.pieces}`).join() === 'S:1,L:3' && sum[1].pieces === 4
+    ? ok('riepilogo taglie per componente, in ordine di taglia, con i numeri di maglia') : fail(JSON.stringify(sum))
+
+  const plan = buildPlan({
+    product: kit, config: cfg('mix', rows(1, both), { areas: { nt: { enabled: true } } }), pieces: [], referenceSize: {},
+    baseColor: '#FFFFFF', secondaryColor: null, textStyle: { color: '#fff', outline: null, font: 'block' }, bleedMm: 5,
+  })
+  plan.warnings.some((w) => w.startsWith('Pantaloncino: in tinta unita')) && !plan.specs.some((x) => JSON.stringify(x).includes('Pantaloncino'))
+    ? ok('produzione: il pantaloncino in tinta unita non si stampa (segnalato)') : fail(JSON.stringify(plan.warnings))
+
+  whatsappLink('375 6474412') === 'https://wa.me/393756474412' && whatsappLink('+39 375 647 4412') === 'https://wa.me/393756474412' && whatsappLink('') === null
+    ? ok('link WhatsApp dal numero del listino') : fail(String(whatsappLink('375 6474412')))
 }
 
 console.log(failures ? `\n${failures} TEST FALLITI` : '\nTutti i test superati')
