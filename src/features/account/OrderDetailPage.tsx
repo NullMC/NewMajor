@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, MessageSquare } from 'lucide-react'
-import { formatDate, formatDateTime, formatPrice, ORDER_KIND_LABEL, PAYMENT_METHOD_LABEL } from '@/lib/format'
+import { formatDate, formatDateTime, ORDER_KIND_LABEL, PAYMENT_METHOD_LABEL } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { useQuery } from '@/hooks/useQuery'
 import { useMeta } from '@/hooks/useMeta'
@@ -13,7 +13,8 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { useUi } from '@/components/ui/Toast'
 import { useSettings } from '@/features/settings/SettingsProvider'
 import { getOrder, listStatuses, requestOrderUpdate } from '@/features/orders/api'
-import { AddressBlock, BankTransferInstructions, OrderItemDetails, OrderProgress, PaymentBadge } from '@/features/orders/components'
+import { AddressBlock, BankTransferBlock, OrderItemDetails, OrderProgress, OrderTotals, PaymentBadge } from '@/features/orders/components'
+import { ProofPanel } from '@/features/orders/ProofPanel'
 
 export default function OrderDetailPage() {
   const { id = '' } = useParams()
@@ -73,8 +74,10 @@ export default function OrderDetailPage() {
         )}
       </Card>
 
+      <ProofPanel order={order} onChanged={() => void reload()} />
+
       {order.payment_method === 'bank_transfer' && order.payment_status === 'awaiting_transfer' && (
-        <BankTransferInstructions bank={settings.bank_transfer} reference={order.reference} total={order.total} />
+        <BankTransferBlock order={order} bank={settings.bank_transfer} />
       )}
 
       <Card>
@@ -82,11 +85,7 @@ export default function OrderDetailPage() {
         <ul className="divide-y divide-ink-100">
           {order.order_items.map((it) => <li key={it.id} className="p-5"><OrderItemDetails item={it} /></li>)}
         </ul>
-        <dl className="space-y-2 border-t border-ink-100 p-5 text-sm">
-          <div className="flex justify-between"><dt className="text-ink-500">Subtotale</dt><dd>{formatPrice(order.subtotal)}</dd></div>
-          <div className="flex justify-between"><dt className="text-ink-500">Spedizione</dt><dd>{order.shipping_cost === null ? 'Da definire' : formatPrice(order.shipping_cost)}</dd></div>
-          <div className="flex justify-between text-base font-semibold"><dt>Totale</dt><dd>{formatPrice(order.total)}</dd></div>
-        </dl>
+        <div className="border-t border-ink-100 p-5"><OrderTotals order={order} /></div>
       </Card>
 
       <div className="grid gap-6 md:grid-cols-3">

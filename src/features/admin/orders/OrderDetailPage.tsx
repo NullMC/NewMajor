@@ -15,6 +15,7 @@ import { useUi } from '@/components/ui/Toast'
 import { getOrder, listStatuses } from '@/features/orders/api'
 import { AddressBlock, OrderItemDetails, OrderProgress, PaymentBadge } from '@/features/orders/components'
 import { ProductionDownloads } from './ProductionDownloads'
+import { ProofPanel } from '@/features/orders/ProofPanel'
 
 const tel = (n: string) => `tel:${n.replace(/[^\d+]/g, '')}`
 
@@ -84,7 +85,8 @@ export default function OrderDetailPage() {
   const saveShipping = async () => {
     const value = shipping === '' ? null : Number(shipping)
     if (value !== null && (Number.isNaN(value) || value < 0)) return toast('Importo non valido', 'error')
-    const { error } = await supabase.from('orders').update({ shipping_cost: value, total: Number(order.subtotal) + (value ?? 0) }).eq('id', order.id)
+    // IVA e totale li ricalcola il database (trigger orders_totals)
+    const { error } = await supabase.from('orders').update({ shipping_cost: value }).eq('id', order.id)
     if (error) return toast(errorMessage(error), 'error')
     toast('Spedizione aggiornata')
     after()
@@ -142,7 +144,7 @@ export default function OrderDetailPage() {
               {order.order_items.map((it, i) => <li key={it.id} className="p-5"><OrderItemDetails item={it} showFiles actions={<ProductionDownloads item={it} orderRef={order.reference} index={i} />} /></li>)}
             </ul>
             <dl className="space-y-2 border-t border-ink-100 p-5 text-sm">
-              <div className="flex justify-between"><dt className="text-ink-500">Subtotale</dt><dd>{formatPrice(order.subtotal)}</dd></div>
+              <div className="flex justify-between"><dt className="text-ink-500">Imponibile articoli</dt><dd>{formatPrice(order.subtotal)}</dd></div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <dt className="text-ink-500">Spedizione</dt>
                 <dd className="flex items-center gap-2">
@@ -150,9 +152,12 @@ export default function OrderDetailPage() {
                   <Button size="sm" variant="secondary" onClick={() => void saveShipping()}>Salva</Button>
                 </dd>
               </div>
-              <div className="flex justify-between text-base font-semibold"><dt>Totale</dt><dd>{formatPrice(order.total)}</dd></div>
+              {Number(order.vat_rate) > 0 && <div className="flex justify-between"><dt className="text-ink-500">IVA {Number(order.vat_rate)}%</dt><dd>{formatPrice(order.vat_amount)}</dd></div>}
+              <div className="flex justify-between text-base font-semibold"><dt>Totale{Number(order.vat_rate) > 0 ? ' IVA inclusa' : ''}</dt><dd>{formatPrice(order.total)}</dd></div>
             </dl>
           </Card>
+
+          <ProofPanel order={order} admin onChanged={after} />
 
           <div className="grid gap-6 md:grid-cols-2">
             <Card className="p-5"><p className="label-caps mb-2">Spedizione</p><AddressBlock a={order.shipping_address} /></Card>
